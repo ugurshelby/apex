@@ -454,7 +454,7 @@ export function GarageTeamPanel({ unit, season, priority = false }: { unit: Gara
             }}
           >
             <div
-              className="relative h-full w-full [mask-image:radial-gradient(ellipse_94%_90%_at_50%_50%,black_74%,transparent_100%)]"
+              className="relative h-full w-full [mask-image:radial-gradient(ellipse_88%_84%_at_50%_50%,black_56%,transparent_98%)]"
               style={{ filter: 'contrast(1.05) saturate(0.9)' }}
             >
               <MediaAssetView

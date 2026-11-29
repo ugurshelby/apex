@@ -84,8 +84,10 @@ export function NewsLeadBlock({
 }) {
   const locale = useLocale();
   const leadTitle = localizedNewsTitle(lead, locale);
-  const leadSummary = localizedNewsSummary(lead, locale);
-  const readMins = estimateReadMinutes(leadSummary, leadTitle);
+  const rawSummary = localizedNewsSummary(lead, locale);
+  // Prevent language bleed: if Turkish title is rendered but Turkish summary is missing, omit raw English excerpt.
+  const leadSummary = locale === 'tr' && lead.titleTr && !lead.summaryTr ? '' : rawSummary;
+  const readMins = estimateReadMinutes(rawSummary, leadTitle);
   const leadHasImage = hasNewsCover(lead);
   const side = secondary.slice(0, 2);
   const leadSourcesCount = lead.sources.length || lead.sourceLinks?.length || 1;

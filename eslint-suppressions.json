@@ -152,14 +152,8 @@
     "@typescript-eslint/no-deprecated": {
       "count": 1
     },
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 2
-    },
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
-    },
-    "@typescript-eslint/restrict-template-expressions": {
-      "count": 4
     }
   },
   "app/[locale]/season/page.tsx": {
@@ -455,10 +449,10 @@
   },
   "components/glossary/TyreThermalWindows.tsx": {
     "@typescript-eslint/no-confusing-void-expression": {
-      "count": 6
+      "count": 4
     },
     "@typescript-eslint/restrict-template-expressions": {
-      "count": 19
+      "count": 12
     },
     "security/detect-object-injection": {
       "count": 6
@@ -519,11 +513,6 @@
       "count": 1
     }
   },
-  "components/home/Countdown.tsx": {
-    "@typescript-eslint/no-confusing-void-expression": {
-      "count": 1
-    }
-  },
   "components/home/HomeWireFeed.tsx": {
     "@typescript-eslint/no-confusing-void-expression": {
       "count": 1
@@ -559,7 +548,7 @@
       "count": 1
     },
     "@typescript-eslint/restrict-template-expressions": {
-      "count": 4
+      "count": 2
     }
   },
   "components/home/OnThisDayCard.tsx": {
@@ -744,19 +733,6 @@
     },
     "security/detect-object-injection": {
       "count": 1
-    }
-  },
-  "components/season/SeasonTitleFightHero.tsx": {
-    "@typescript-eslint/restrict-template-expressions": {
-      "count": 1
-    }
-  },
-  "components/season/TeamTelemetryBars.tsx": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 2
-    },
-    "@typescript-eslint/restrict-template-expressions": {
-      "count": 2
     }
   },
   "components/season/YearScrubber.tsx": {

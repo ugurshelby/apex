@@ -212,6 +212,84 @@ const GLASS =
   'border border-white/[0.07] bg-white/[0.035] shadow-[inset_0_1px_0_rgba(255,255,255,0.07)] backdrop-blur-xl';
 
 /* ------------------------------------------------------------------ */
+/* tactile mechanical physics helpers (Neon §2.1 calibration)          */
+/* ------------------------------------------------------------------ */
+
+const DETENT_STRENGTH = 0.48;
+
+/** Sinusoidal mechanical detent shaping around 1°C notches + gentle peak-grip pull. */
+function shapeDetentTemp(raw: number, peakC: number): number {
+  const nearPeak = raw - peakC;
+  const peakPulled =
+    Math.abs(nearPeak) < 1.35
+      ? peakC + nearPeak * 0.45
+      : raw;
+  const n = Math.round(peakPulled);
+  const f = peakPulled - n;
+  return n + f - (DETENT_STRENGTH / (2 * Math.PI)) * Math.sin(2 * Math.PI * f);
+}
+
+/** Hyperbolic rubber-band elasticity past dial limits (70°C / 150°C). */
+function rubberBandTemp(raw: number): { clamped: number; visual: number; hitLimit: boolean } {
+  if (raw < T_MIN) {
+    const over = T_MIN - raw;
+    return { clamped: T_MIN, visual: T_MIN - 2.4 * Math.tanh(over / 6), hitLimit: true };
+  }
+  if (raw > T_MAX) {
+    const over = raw - T_MAX;
+    return { clamped: T_MAX, visual: T_MAX + 2.4 * Math.tanh(over / 6), hitLimit: true };
+  }
+  return { clamped: raw, visual: raw, hitLimit: false };
+}
+
+let sharedAudioCtx: AudioContext | null = null;
+let lastHapticMs = 0;
+
+/** Short exponentially decaying bandpass white-noise burst — tactile metal click, never a sine beep. */
+function fireMechanicalTick(kind: 'step' | 'peak' | 'limit') {
+  const now = performance.now();
+  if (now - lastHapticMs < 26) return;
+  lastHapticMs = now;
+
+  if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+    navigator.vibrate(kind === 'limit' ? 12 : kind === 'peak' ? 7 : 4);
+  }
+
+  if (typeof window === 'undefined') return;
+  try {
+    const AudioCtor = (window as { AudioContext?: typeof AudioContext }).AudioContext;
+    if (!AudioCtor) return;
+    if (!sharedAudioCtx) sharedAudioCtx = new AudioCtor();
+    if (sharedAudioCtx.state === 'suspended') {
+      void sharedAudioCtx.resume();
+    }
+    const ctx = sharedAudioCtx;
+    const durationSec = kind === 'limit' ? 0.026 : 0.015;
+    const len = Math.max(1, Math.floor(ctx.sampleRate * durationSec));
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const samples = Float32Array.from({ length: len }, (_, i) => (Math.random() * 2 - 1) * Math.pow(1 - i / len, 6.5));
+    buf.copyToChannel(samples, 0);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = kind === 'limit' ? 1350 : kind === 'peak' ? 3200 : 2700;
+    filter.Q.value = 1.25;
+
+    const gain = ctx.createGain();
+    gain.gain.value = kind === 'limit' ? 0.09 : kind === 'peak' ? 0.065 : 0.04;
+
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    src.start();
+  } catch {
+    // Audio playback blocked or unavailable — degrade silently
+  }
+}
+
+/* ------------------------------------------------------------------ */
 /* component                                                           */
 /* ------------------------------------------------------------------ */
 
@@ -226,7 +304,11 @@ export function TyreThermalWindows() {
   const compound = COMPOUNDS.find((c) => c.code === code) ?? COMPOUNDS[2];
   const [temp, setTemp] = useState(compound.peakC);
   const [shown, setShown] = useState(compound.peakC);
+  const [drumDir, setDrumDir] = useState<'up' | 'down'>('up');
   const [open, setOpen] = useState<'graining' | 'blistering' | null>(null);
+
+  const prevShownRef = useRef(compound.peakC);
+  const atLimitRef = useRef(false);
 
   // Springs for everything that moves on the dial (interruptible: a new target mid-flight just bends the motion).
   const minS = useSpring(uOf(compound.windowMinC), APEX_SPRING);
@@ -241,14 +323,30 @@ export function TyreThermalWindows() {
     to(peakS, uOf(compound.peakC));
   }, [compound, reduced, minS, maxS, peakS]);
 
-  useMotionValueEvent(tempS, 'change', (u) => setShown(Math.round(tOf(u))));
+  useMotionValueEvent(tempS, 'change', (u) => {
+    const next = Math.round(Math.min(T_MAX, Math.max(T_MIN, tOf(u))));
+    if (next !== prevShownRef.current) {
+      setDrumDir(next > prevShownRef.current ? 'up' : 'down');
+      prevShownRef.current = next;
+      setShown(next);
+    }
+  });
 
-  const goTo = (t: number, direct = false) => {
+  const goTo = (t: number, direct = false, visualOverride?: number) => {
     const clamped = Math.round(Math.min(T_MAX, Math.max(T_MIN, t)));
+    const prev = prevShownRef.current;
+    if (clamped !== prev) {
+      setDrumDir(clamped > prev ? 'up' : 'down');
+      fireMechanicalTick(clamped === compound.peakC ? 'peak' : 'step');
+    }
     setTemp(clamped);
-    if (direct || reduced) tempS.jump(uOf(clamped));
-    else tempS.set(uOf(clamped));
-    if (direct || reduced) setShown(clamped);
+    const targetVisual = visualOverride ?? clamped;
+    if (direct || reduced) tempS.jump(uOf(targetVisual));
+    else tempS.set(uOf(targetVisual));
+    if (direct || reduced) {
+      prevShownRef.current = clamped;
+      setShown(clamped);
+    }
   };
 
   const selectCompound = (next: CompoundThermal) => {
@@ -256,10 +354,10 @@ export function TyreThermalWindows() {
     goTo(next.peakC);
   };
 
-  const cold = useTransform(minS, (a) => `${a} 360`);
-  const winDash = useTransform([minS, maxS], ([a, b]: number[]) => `${Math.max(0, b - a)} 360`);
+  const cold = useTransform(minS, (a) => `${String(a)} 360`);
+  const winDash = useTransform([minS, maxS], ([a, b]: number[]) => `${String(Math.max(0, b - a))} 360`);
   const winOffset = useTransform(minS, (a) => -a);
-  const hotDash = useTransform(maxS, (b) => `${SWEEP - b} 360`);
+  const hotDash = useTransform(maxS, (b) => `${String(SWEEP - b)} 360`);
   const hotOffset = useTransform(maxS, (b) => -b);
   const peakX = useTransform(peakS, (u) => pointOnDial(u).x);
   const peakY = useTransform(peakS, (u) => pointOnDial(u).y);
@@ -275,29 +373,96 @@ export function TyreThermalWindows() {
         ? shown - compound.windowMaxC
         : Math.abs(compound.peakC - shown);
 
-  /* pointer scrubbing on the dial */
+  /* 1:1 zero-latency pointer scrubbing with cached rect, getCoalescedEvents + rAF, dual-mode center/rim drag, and rubber-band edge */
   const svgRef = useRef<SVGSVGElement>(null);
+  const rectRef = useRef<DOMRect | null>(null);
   const dragging = useRef(false);
-  const tempFromPointer = (e: PointerEvent) => {
-    const rect = svgRef.current?.getBoundingClientRect();
-    if (!rect) return null;
+  const dragMode = useRef<'rotate' | 'linear'>('rotate');
+  const linearOrigin = useRef<{ y: number; temp: number }>({ y: 0, temp: compound.peakC });
+  const pendingPointRef = useRef<{ clientX: number; clientY: number } | null>(null);
+  const paintQueuedRef = useRef(false);
+
+  useEffect(() => {
+    const syncRect = () => {
+      rectRef.current = svgRef.current?.getBoundingClientRect() ?? null;
+    };
+    window.addEventListener('resize', syncRect, { passive: true });
+    return () => {
+      window.removeEventListener('resize', syncRect);
+    };
+  }, []);
+
+  const applyPointerSample = (clientX: number, clientY: number, direct: boolean) => {
+    const rect = rectRef.current;
+    if (!rect || rect.width <= 0 || rect.height <= 0) return;
+
+    const rawTemp =
+      dragMode.current === 'linear'
+        ? linearOrigin.current.temp + (linearOrigin.current.y - clientY) * 0.45
+        : tempAtOffset(
+          ((clientX - rect.left) / rect.width) * SIZE - C,
+          ((clientY - rect.top) / rect.height) * SIZE - C,
+        );
+    if (!Number.isFinite(rawTemp)) return;
+
+    const { clamped, visual, hitLimit } = rubberBandTemp(rawTemp);
+    if (hitLimit && !atLimitRef.current) {
+      atLimitRef.current = true;
+      fireMechanicalTick('limit');
+    } else if (!hitLimit) {
+      atLimitRef.current = false;
+    }
+
+    const detented = hitLimit ? visual : shapeDetentTemp(clamped, compound.peakC);
+    goTo(Math.round(clamped), direct, detented);
+  };
+
+  const onPointerDown = (e: PointerEvent<SVGSVGElement>) => {
+    const rect = svgRef.current?.getBoundingClientRect() ?? null;
+    rectRef.current = rect;
+    if (!rect) return;
+
     const x = ((e.clientX - rect.left) / rect.width) * SIZE - C;
     const y = ((e.clientY - rect.top) / rect.height) * SIZE - C;
-    return tempAtOffset(x, y);
-  };
-  const onPointerDown = (e: PointerEvent<SVGSVGElement>) => {
+    const dist = Math.hypot(x, y);
+
+    // Center drag = 1-hand vertical linear scrub; rim drag = circular rotary scrub (Neon §2.1 #7)
+    dragMode.current = dist < R * 0.42 ? 'linear' : 'rotate';
+    linearOrigin.current = { y: e.clientY, temp };
     dragging.current = true;
+    atLimitRef.current = false;
     e.currentTarget.setPointerCapture(e.pointerId);
-    const t = tempFromPointer(e);
-    if (t != null) goTo(t);
+    if (dragMode.current === 'rotate') {
+      applyPointerSample(e.clientX, e.clientY, false);
+    }
   };
+
   const onPointerMove = (e: PointerEvent<SVGSVGElement>) => {
     if (!dragging.current) return;
-    const t = tempFromPointer(e);
-    if (t != null) goTo(t, true);
+    const native = e.nativeEvent;
+    const coalesced =
+      typeof native.getCoalescedEvents === 'function' ? native.getCoalescedEvents() : [];
+    const latest = coalesced.length > 0 ? coalesced[coalesced.length - 1] : native;
+    pendingPointRef.current = { clientX: latest.clientX, clientY: latest.clientY };
+
+    if (!paintQueuedRef.current) {
+      paintQueuedRef.current = true;
+      requestAnimationFrame(() => {
+        paintQueuedRef.current = false;
+        const pt = pendingPointRef.current;
+        if (pt && dragging.current) {
+          applyPointerSample(pt.clientX, pt.clientY, true);
+        }
+      });
+    }
   };
+
   const onPointerUp = (e: PointerEvent<SVGSVGElement>) => {
     dragging.current = false;
+    atLimitRef.current = false;
+    pendingPointRef.current = null;
+    // Spring smoothly back to exact integer detent on release (rubber-band & detent settle)
+    if (!reduced) tempS.set(uOf(temp));
     if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
   };
   const onSliderKey = (e: KeyboardEvent) => {
@@ -441,9 +606,12 @@ export function TyreThermalWindows() {
                       <feGaussianBlur stdDeviation="7" />
                     </filter>
                   </defs>
-                  <g transform={`rotate(${START_DEG} ${C} ${C})`} fill="none" strokeWidth={14}>
+                  {/* recessed track groove + outer rim */}
+                  <g transform={`rotate(${String(START_DEG)} ${String(C)} ${String(C)})`} fill="none" strokeWidth={14}>
+                    {/* recessed groove shadow */}
+                    <circle cx={C} cy={C} r={R} pathLength={360} stroke="rgba(0,0,0,0.55)" strokeWidth={18} strokeDasharray={`${String(SWEEP)} 360`} strokeLinecap="round" />
                     {/* track */}
-                    <circle cx={C} cy={C} r={R} pathLength={360} stroke="rgba(255,255,255,0.07)" strokeDasharray={`${SWEEP} 360`} strokeLinecap="round" />
+                    <circle cx={C} cy={C} r={R} pathLength={360} stroke="rgba(255,255,255,0.075)" strokeDasharray={`${String(SWEEP)} 360`} strokeLinecap="round" />
                     {/* cold and overheat zones */}
                     <m.circle cx={C} cy={C} r={R} pathLength={360} stroke={COLD} strokeOpacity={0.32} style={{ strokeDasharray: cold }} />
                     <m.circle
@@ -495,11 +663,16 @@ export function TyreThermalWindows() {
                   <m.circle cx={thumbX} cy={thumbY} r={4} fill={zoneColor} style={{ transition: 'fill 400ms' }} />
                 </svg>
 
-                {/* readout in the middle of the dial */}
+                {/* readout in the middle of the dial (directional mechanical drum transition) */}
                 <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center pt-2 text-center">
                   <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-text-low">{copy.dial}</span>
-                  <span className="mt-1 font-condensed text-[3.25rem] font-700 leading-none tabular-nums text-text-hi sm:text-[3.75rem]" style={{ fontFamily: 'var(--font-condensed)' }}>
-                    {shown}
+                  <span className="mt-1 inline-flex items-start overflow-hidden font-condensed text-[3.25rem] font-700 leading-none tabular-nums text-text-hi sm:text-[3.75rem]" style={{ fontFamily: 'var(--font-condensed)' }}>
+                    <span
+                      key={shown}
+                      className={drumDir === 'up' ? 'apex-drum-up' : 'apex-drum-down'}
+                    >
+                      {shown}
+                    </span>
                     <span className="ml-0.5 align-top text-xl text-text-mid">°C</span>
                   </span>
                   <span aria-live="polite" className="mt-2 max-w-[11rem] text-[13px] font-semibold leading-tight transition-colors duration-300" style={{ color: zoneColor }}>
@@ -567,8 +740,10 @@ export function TyreThermalWindows() {
                   </p>
                   <button
                     type="button"
-                    onClick={() => goTo(compound.peakC)}
-                    className="mt-2 inline-flex min-h-8 items-center whitespace-nowrap rounded-full border border-white/10 bg-white/[0.05] px-3 text-xs font-medium text-text-hi transition-colors hover:bg-white/[0.1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                    onClick={() => {
+                      goTo(compound.peakC);
+                    }}
+                    className="apex-tactile-press mt-2 inline-flex min-h-8 items-center whitespace-nowrap rounded-full border border-white/12 bg-white/[0.06] px-3 text-xs font-medium text-text-hi shadow-[inset_1px_1px_0_rgba(255,255,255,0.12)] hover:bg-white/[0.12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
                   >
                     {isTr ? 'Zirveye al' : 'Go to peak'}
                   </button>
