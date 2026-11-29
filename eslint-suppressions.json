@@ -343,11 +343,6 @@
       "count": 1
     }
   },
-  "components/bento/StatusChip.tsx": {
-    "security/detect-object-injection": {
-      "count": 1
-    }
-  },
   "components/circuit/CircuitElevationProfile.tsx": {
     "@typescript-eslint/restrict-template-expressions": {
       "count": 2
@@ -521,7 +516,7 @@
       "count": 3
     },
     "@typescript-eslint/restrict-template-expressions": {
-      "count": 5
+      "count": 1
     }
   },
   "components/home/Countdown.tsx": {
@@ -708,16 +703,6 @@
   "components/profile/LoreSection.tsx": {
     "@typescript-eslint/restrict-template-expressions": {
       "count": 1
-    }
-  },
-  "components/pulse/ChampionBand.tsx": {
-    "@typescript-eslint/restrict-template-expressions": {
-      "count": 2
-    }
-  },
-  "components/season/DriverPodiumStandings.tsx": {
-    "@typescript-eslint/restrict-template-expressions": {
-      "count": 2
     }
   },
   "components/season/HorizontalRaceStrip.tsx": {
@@ -1040,7 +1025,7 @@
       "count": 1
     },
     "security/detect-object-injection": {
-      "count": 2
+      "count": 1
     }
   },
   "lib/f1/power-units.ts": {

@@ -3,8 +3,10 @@ import recordsIndex from '@/data/records/index.json';
 import {
   ageOn,
   compareChampionAge,
+  deriveChampionMilestone,
   findTitleDecider,
   maxPointsAfter,
+  safeAgeOn,
   type ChampionRecord,
 } from '@/lib/pulse/championship';
 import { MEXICO_2026_CALENDAR, MEXICO_2026_ROUND_POINTS } from './fixtures/mexico-2026';
@@ -64,5 +66,92 @@ describe('champion age', () => {
     expect(records[0].season).toBe(1950);
     expect(new Set(records.map((r) => r.season)).size).toBe(records.length);
     expect(records.every((r) => r.season < 2026)).toBe(true);
+  });
+
+  it('rejects missing, malformed, or out-of-range dates in safeAgeOn', () => {
+    expect(safeAgeOn(null, '2026-11-01')).toBeNull();
+    expect(safeAgeOn('not-a-date', '2026-11-01')).toBeNull();
+    expect(safeAgeOn('2027-01-01', '2026-11-01')).toBeNull();
+    expect(safeAgeOn('2020-01-01', '2026-11-01')).toBeNull();
+    expect(safeAgeOn('2006-08-25', '2026-11-01')).toEqual({ years: 20, days: 68 });
+  });
+});
+
+describe('conditional champion milestone derivation', () => {
+  const mostWinsRecord = { wins: 19, season: 2023, name: 'Max Verstappen' };
+
+  it('picks youngest record when rank is 1', () => {
+    const age = { years: 20, days: 68 };
+    const youngest = compareChampionAge(2026, 'Kimi Antonelli', age, records);
+    const milestone = deriveChampionMilestone({
+      age,
+      youngest,
+      wins: 12,
+      seasonMostWins: mostWinsRecord,
+      racesLeft: 4,
+      round: 19,
+      totalRounds: 23,
+    });
+    expect(milestone?.kind).toBe('youngest');
+    if (milestone?.kind === 'youngest') {
+      expect(milestone.rank).toBe(1);
+      expect(milestone.previousYoungest?.season).toBe(2010);
+    }
+  });
+
+  it('returns null for a standard veteran championship clinched near the finale', () => {
+    const age = { years: 31, days: 120 };
+    const youngest = compareChampionAge(2027, 'Experienced Driver', age, records);
+    expect(youngest.rank).toBeGreaterThan(5);
+    const milestone = deriveChampionMilestone({
+      age,
+      youngest,
+      wins: 7,
+      seasonMostWins: mostWinsRecord,
+      racesLeft: 1,
+      round: 22,
+      totalRounds: 23,
+    });
+    expect(milestone).toBeNull();
+  });
+
+  it('surfaces early_clinch when a non-record-age champion settles with 3+ races left', () => {
+    const age = { years: 29, days: 40 };
+    const youngest = compareChampionAge(2027, 'Dominant Driver', age, records);
+    const milestone = deriveChampionMilestone({
+      age,
+      youngest,
+      wins: 14,
+      seasonMostWins: mostWinsRecord,
+      racesLeft: 4,
+      round: 19,
+      totalRounds: 23,
+    });
+    expect(milestone).toEqual({
+      kind: 'early_clinch',
+      racesLeft: 4,
+      round: 19,
+      totalRounds: 23,
+    });
+  });
+
+  it('surfaces season_wins when a driver ties or breaks the single-season win record', () => {
+    const age = { years: 28, days: 10 };
+    const youngest = compareChampionAge(2027, 'Record Winner', age, records);
+    const milestone = deriveChampionMilestone({
+      age,
+      youngest,
+      wins: 20,
+      seasonMostWins: mostWinsRecord,
+      racesLeft: 4,
+      round: 19,
+      totalRounds: 23,
+    });
+    expect(milestone).toEqual({
+      kind: 'season_wins',
+      wins: 20,
+      previousRecord: mostWinsRecord,
+      isNewRecord: true,
+    });
   });
 });

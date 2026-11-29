@@ -28,13 +28,17 @@
   --team-accent: var(--accent);
 
   /* §4 Radius */
-  --radius-lg: 16px; /* kart / büyük container */
-  --radius: 8px; /* buton / çip */
+  --radius-lg: 16px;
+  /* kart / büyük container */
+  --radius: 8px;
+  /* buton / çip */
   --radius-pill: 9999px;
 
   /* §4 Card rhythm */
-  --card-pad: 1.5rem; /* 24px — mobile card padding */
-  --card-pad-md: 2rem; /* 32px — md+ card padding */
+  --card-pad: 1.5rem;
+  /* 24px — mobile card padding */
+  --card-pad-md: 2rem;
+  /* 32px — md+ card padding */
 
   /* §3.2 Grid & ritim */
   --container-max: 1440px;
@@ -88,6 +92,7 @@
 html {
   overflow-x: hidden;
   background-color: var(--bg);
+  scroll-padding-bottom: max(9rem, calc(132px + env(safe-area-inset-bottom, 0px)));
   /* Smooth cross-fade when PageThemeSync swaps --bg/--accent on driver/team pages. */
   transition: background-color 0.3s ease;
 }
@@ -183,14 +188,15 @@ body {
     font-variant-numeric: tabular-nums;
   }
 
-  /* Floating mobile dock clearance (bottom-6 + pill + safe area) */
+  /* Floating mobile dock + consent/banner safe-area clearance so bottom rows stay scrollable above fixed bars */
   .pb-mobile-nav {
-    padding-bottom: max(6.5rem, calc(88px + env(safe-area-inset-bottom, 0px)));
+    padding-bottom: max(9rem, calc(132px + env(safe-area-inset-bottom, 0px)));
   }
 
   .touch-target {
     position: relative;
   }
+
   .touch-target::before {
     content: "";
     position: absolute;
@@ -201,9 +207,18 @@ body {
   }
 
   @media (max-width: 767px) {
-    .label-caps { font-size: 13px; letter-spacing: 0.08em; }
-    .data-tabular { font-size: 13px; }
-    .body-sm { font-size: 13px; }
+    .label-caps {
+      font-size: 13px;
+      letter-spacing: 0.08em;
+    }
+
+    .data-tabular {
+      font-size: 13px;
+    }
+
+    .body-sm {
+      font-size: 13px;
+    }
   }
 
   /* Pit wall compact standings scroll */
@@ -249,6 +264,7 @@ body {
   .story-prose {
     max-width: 68ch;
   }
+
   .story-dropcap::first-letter {
     float: left;
     margin-right: 0.7rem;
@@ -259,12 +275,14 @@ body {
     line-height: 0.78;
     color: var(--text-hi);
   }
+
   @media (min-width: 768px) {
     .story-dropcap::first-letter {
       font-size: 4.25rem;
       margin-right: 0.85rem;
     }
   }
+
   .story-pullquote {
     background: color-mix(in srgb, var(--surface) 70%, transparent);
     border-radius: 0 var(--radius) var(--radius) 0;
@@ -280,12 +298,14 @@ body {
   .interactive-card {
     transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), border-color 180ms ease, box-shadow 180ms ease;
   }
+
   @media (hover: hover) {
     .interactive-card:hover {
       border-color: rgba(255, 255, 255, 0.16);
       box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.5);
     }
   }
+
   .interactive-card:active {
     transform: scale(0.985);
   }
@@ -304,6 +324,7 @@ body {
     -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 42%, #000 100%);
     mask-image: linear-gradient(to bottom, transparent 0%, #000 42%, #000 100%);
   }
+
   .apex-progressive-blur::before,
   .apex-progressive-blur::after {
     content: "";
@@ -312,6 +333,7 @@ body {
     inset-inline: 0;
     bottom: 0;
   }
+
   .apex-progressive-blur::before {
     height: 70%;
     -webkit-backdrop-filter: blur(5.5px);
@@ -319,6 +341,7 @@ body {
     -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 48%, #000 100%);
     mask-image: linear-gradient(to bottom, transparent 0%, #000 48%, #000 100%);
   }
+
   .apex-progressive-blur::after {
     height: 46%;
     -webkit-backdrop-filter: blur(10px) saturate(1.14);
@@ -339,6 +362,7 @@ body {
     -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 45%, #000 100%);
     mask-image: linear-gradient(to bottom, transparent 0%, #000 45%, #000 100%);
   }
+
   .apex-progressive-blur-compact::before,
   .apex-progressive-blur-compact::after {
     content: "";
@@ -347,6 +371,7 @@ body {
     inset-inline: 0;
     bottom: 0;
   }
+
   .apex-progressive-blur-compact::before {
     height: 68%;
     -webkit-backdrop-filter: blur(3.5px);
@@ -354,6 +379,7 @@ body {
     -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 50%, #000 100%);
     mask-image: linear-gradient(to bottom, transparent 0%, #000 50%, #000 100%);
   }
+
   .apex-progressive-blur-compact::after {
     height: 44%;
     -webkit-backdrop-filter: blur(7px) saturate(1.1);
@@ -374,6 +400,7 @@ body {
     -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 45%, #000 100%);
     mask-image: linear-gradient(to right, transparent 0%, #000 45%, #000 100%);
   }
+
   .apex-progressive-blur-right::after {
     content: "";
     pointer-events: none;
@@ -392,14 +419,48 @@ body {
     pointer-events: none;
     position: absolute;
     inset: 0;
-    background: linear-gradient(
-      to top var(--in-oklab),
-      color-mix(in oklab, var(--bg) 93%, var(--card-ambient, var(--surface)) 7%) 0%,
-      color-mix(in oklab, var(--bg) 78%, var(--card-ambient, var(--surface)) 22%) 32%,
-      color-mix(in oklab, var(--card-ambient, var(--bg)) 26%, transparent) 60%,
-      rgba(10, 10, 10, 0.08) 82%,
-      rgba(10, 10, 10, 0.28) 100%
-    );
+    background: linear-gradient(to top var(--in-oklab),
+        color-mix(in oklab, var(--bg) 93%, var(--card-ambient, var(--surface)) 7%) 0%,
+        color-mix(in oklab, var(--bg) 78%, var(--card-ambient, var(--surface)) 22%) 32%,
+        color-mix(in oklab, var(--card-ambient, var(--bg)) 26%, transparent) 60%,
+        rgba(10, 10, 10, 0.08) 82%,
+        rgba(10, 10, 10, 0.28) 100%);
+  }
+
+  /* Calibrated deep atmospheric color bleed for bright venue/daylight photography */
+  .apex-ambient-bleed-deep {
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(to bottom,
+        rgba(8, 10, 14, 0.34) 0%,
+        rgba(8, 10, 14, 0.08) 18%,
+        transparent 34%),
+      radial-gradient(ellipse 88% 52% at 18% 100%,
+        color-mix(in oklab, var(--card-ambient, var(--surface)) 20%, transparent),
+        transparent 72%),
+      linear-gradient(to top var(--in-oklab),
+        color-mix(in oklab, #080a0d 94%, var(--card-ambient, var(--surface)) 6%) 0%,
+        color-mix(in oklab, #090b10 88%, var(--card-ambient, var(--surface)) 12%) 28%,
+        color-mix(in oklab,
+          color-mix(in oklab, #0a0c11 76%, var(--card-ambient, var(--surface)) 24%) 84%,
+          transparent) 46%,
+        color-mix(in oklab,
+          color-mix(in oklab, #0a0c11 60%, var(--card-ambient, var(--surface)) 40%) 34%,
+          transparent) 64%,
+        transparent 80%);
+  }
+
+  /* Level-2 dark frosted glass capsule for metadata & status pills over photography */
+  .apex-glass-pill {
+    background: rgba(11, 13, 18, 0.58);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    -webkit-backdrop-filter: blur(12px) saturate(1.25);
+    backdrop-filter: blur(12px) saturate(1.25);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.16),
+      0 4px 14px rgba(0, 0, 0, 0.34);
   }
 
   /* Subtle top rim & image-card framing border */
@@ -412,6 +473,7 @@ body {
       inset 0 1px 0 rgba(255, 255, 255, 0.09),
       0 14px 38px -18px rgba(0, 0, 0, 0.82);
   }
+
   .apex-image-card:hover {
     border-color: rgba(255, 255, 255, 0.2);
   }
@@ -422,16 +484,15 @@ body {
     overflow: hidden;
     border: 1px solid rgba(255, 255, 255, 0.09);
     background:
-      linear-gradient(
-        180deg var(--in-oklab),
+      linear-gradient(180deg var(--in-oklab),
         color-mix(in oklab, var(--surface) 92%, var(--card-ambient, var(--accent)) 8%) 0%,
         color-mix(in oklab, var(--surface) 97%, var(--bg) 3%) 55%,
-        var(--surface) 100%
-      );
+        var(--surface) 100%);
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.08),
       0 12px 36px -18px rgba(0, 0, 0, 0.78);
   }
+
   .apex-data-card::before {
     content: "";
     pointer-events: none;
@@ -439,16 +500,12 @@ body {
     inset: -1px;
     z-index: 0;
     background:
-      radial-gradient(
-        ellipse 82% 58% at 14% -8%,
+      radial-gradient(ellipse 82% 58% at 14% -8%,
         color-mix(in oklab, var(--card-ambient, var(--accent)) 18%, transparent),
-        transparent 68%
-      ),
-      radial-gradient(
-        ellipse 60% 50% at 92% 108%,
+        transparent 68%),
+      radial-gradient(ellipse 60% 50% at 92% 108%,
         color-mix(in oklab, var(--card-ambient-secondary, var(--card-ambient, var(--accent))) 11%, transparent),
-        transparent 72%
-      );
+        transparent 72%);
     animation: apexAmbientDrift 10s ease-in-out infinite;
   }
 
@@ -458,12 +515,10 @@ body {
     overflow: hidden;
     border: 1px solid rgba(255, 255, 255, 0.14);
     background:
-      linear-gradient(
-        165deg var(--in-oklab),
+      linear-gradient(165deg var(--in-oklab),
         color-mix(in oklab, var(--surface-raised) 64%, var(--card-ambient, var(--accent)) 14%) 0%,
         color-mix(in oklab, var(--surface) 88%, transparent) 55%,
-        color-mix(in oklab, var(--bg) 92%, transparent) 100%
-      );
+        color-mix(in oklab, var(--bg) 92%, transparent) 100%);
     -webkit-backdrop-filter: blur(18px) saturate(1.15);
     backdrop-filter: blur(18px) saturate(1.15);
     box-shadow:
@@ -471,17 +526,16 @@ body {
       inset 0 0 0 1px rgba(255, 255, 255, 0.03),
       0 18px 48px -20px rgba(0, 0, 0, 0.85);
   }
+
   .apex-featured-card::before {
     content: "";
     pointer-events: none;
     position: absolute;
     inset: -1px;
     z-index: 0;
-    background: radial-gradient(
-      ellipse 78% 65% at 12% 0%,
-      color-mix(in oklab, var(--card-ambient, var(--accent)) 22%, transparent),
-      transparent 70%
-    );
+    background: radial-gradient(ellipse 78% 65% at 12% 0%,
+        color-mix(in oklab, var(--card-ambient, var(--accent)) 22%, transparent),
+        transparent 70%);
     animation: apexAmbientDrift 11s ease-in-out infinite;
   }
 
@@ -492,11 +546,9 @@ body {
     gap: 0.5rem;
     border-radius: var(--radius-pill);
     border: 1px solid rgba(255, 255, 255, 0.18);
-    background: linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 0.11) 0%,
-      rgba(255, 255, 255, 0.04) 100%
-    );
+    background: linear-gradient(180deg,
+        rgba(255, 255, 255, 0.11) 0%,
+        rgba(255, 255, 255, 0.04) 100%);
     -webkit-backdrop-filter: blur(12px) saturate(1.2);
     backdrop-filter: blur(12px) saturate(1.2);
     box-shadow:
@@ -508,19 +560,20 @@ body {
       color 180ms ease,
       transform 160ms ease;
   }
+
   .apex-cta-glass:hover {
     border-color: color-mix(in oklab, var(--card-ambient, var(--accent)) 62%, white 20%);
-    background: linear-gradient(
-      180deg,
-      color-mix(in oklab, var(--card-ambient, var(--accent)) 26%, rgba(255, 255, 255, 0.08)) 0%,
-      color-mix(in oklab, var(--card-ambient, var(--accent)) 14%, rgba(10, 10, 10, 0.4)) 100%
-    );
+    background: linear-gradient(180deg,
+        color-mix(in oklab, var(--card-ambient, var(--accent)) 26%, rgba(255, 255, 255, 0.08)) 0%,
+        color-mix(in oklab, var(--card-ambient, var(--accent)) 14%, rgba(10, 10, 10, 0.4)) 100%);
   }
+
   .apex-cta-glass:active {
     transform: scale(0.975);
   }
 
   @media (prefers-reduced-transparency: reduce) {
+
     .apex-progressive-blur,
     .apex-progressive-blur::before,
     .apex-progressive-blur::after,
@@ -532,15 +585,22 @@ body {
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
     }
-    .apex-ambient-bleed {
-      background: linear-gradient(
-        to top,
-        rgba(10, 10, 10, 0.96) 0%,
-        rgba(10, 10, 10, 0.84) 42%,
-        rgba(10, 10, 10, 0.28) 76%,
-        rgba(10, 10, 10, 0.18) 100%
-      );
+
+    .apex-ambient-bleed,
+    .apex-ambient-bleed-deep {
+      background: linear-gradient(to top,
+          rgba(10, 10, 10, 0.96) 0%,
+          rgba(10, 10, 10, 0.86) 44%,
+          rgba(10, 10, 10, 0.3) 76%,
+          rgba(10, 10, 10, 0.24) 100%);
     }
+
+    .apex-glass-pill {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      background: rgba(16, 18, 22, 0.94);
+    }
+
     .apex-featured-card,
     .apex-cta-glass {
       -webkit-backdrop-filter: none;
@@ -578,57 +638,110 @@ body {
 
 /* Mobile nav "+" full-screen menu — overlay fade + staggered card entrance */
 @keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes moreItemIn {
-  from { opacity: 0; transform: translateY(12px) scale(0.96); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 /* Image loading shimmer keyframes */
 @keyframes apexShimmer {
-  from { background-position: 150% 0; }
-  to { background-position: -50% 0; }
+  from {
+    background-position: 150% 0;
+  }
+
+  to {
+    background-position: -50% 0;
+  }
 }
 
 /* Race-day panel (components/home/LiveRaceTracker.tsx) */
 @keyframes apexStartLight {
-  0% { background-color: var(--surface-raised); box-shadow: none; }
-  6%, 96% {
+  0% {
+    background-color: var(--surface-raised);
+    box-shadow: none;
+  }
+
+  6%,
+  96% {
     background-color: var(--accent);
     box-shadow: 0 0 12px 2px color-mix(in srgb, var(--accent) 60%, transparent);
   }
-  100% { background-color: var(--surface-raised); box-shadow: none; }
+
+  100% {
+    background-color: var(--surface-raised);
+    box-shadow: none;
+  }
 }
 
 /* Slow "breathing" glow keyframes */
 @keyframes apexBreathe {
-  0%, 100% { opacity: 0.35; }
-  50% { opacity: 0.8; }
+
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+
+  50% {
+    opacity: 0.8;
+  }
 }
 
 /* Slow, calm atmospheric drift for data and spotlight cards */
 @keyframes apexAmbientDrift {
-  0%, 100% { opacity: 0.62; }
-  50% { opacity: 1; }
+
+  0%,
+  100% {
+    opacity: 0.62;
+  }
+
+  50% {
+    opacity: 1;
+  }
 }
 
 /* Glossary diagram dialog keyframes */
 @keyframes apexDialogIn {
-  from { opacity: 0; transform: translateY(12px) scale(0.96); }
-  to { opacity: 1; transform: none; }
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 /* Circuit page track outline draws itself once keyframes */
 @keyframes apexTrackDraw {
-  from { stroke-dashoffset: 1; }
-  to { stroke-dashoffset: 0; }
+  from {
+    stroke-dashoffset: 1;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
 }
 
 /* §5 reduced-motion zorunlu */
 @media (prefers-reduced-motion: reduce) {
+
   *,
   *::before,
   *::after {
@@ -650,6 +763,7 @@ body {
     animation-delay: calc(var(--i, 0) * 70ms);
   }
 }
+
 @keyframes reveal-up {
   to {
     opacity: 1;

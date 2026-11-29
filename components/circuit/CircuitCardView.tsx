@@ -82,13 +82,27 @@ export function CircuitCardView({
         ? '#ff1801'
         : '#2b3442';
 
+  const secondaryNote = facts?.signatureCorner
+    ? facts.signatureCorner
+    : facts?.lapRecord
+      ? facts.lapRecord.split('—')[0]?.trim()
+      : undefined;
+
+  const hasMetrics = Boolean(facts?.lengthKm || facts?.corners);
+
   return (
     <Link
       href={`/circuits/${card.circuitId}`}
       data-capture="circuit-card"
       style={{ '--card-ambient': ambient } as CSSProperties}
-      className="apex-image-card group relative flex flex-col justify-between rounded-2xl min-h-[268px] sm:min-h-[296px] transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_20px_48px_rgba(0,0,0,0.75)] active:scale-[0.985]"
+      className="apex-image-card @container group relative flex min-h-[272px] sm:min-h-[296px] flex-col justify-between rounded-2xl border-white/[0.12] transition-[transform,border-color,box-shadow] duration-300 ease-out hover:-translate-y-0.5 hover:border-white/[0.24] hover:shadow-[0_22px_48px_-16px_rgba(0,0,0,0.84)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg active:scale-[0.988] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100"
     >
+      {/* Top hairline specular edge highlight */}
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 z-30 h-px bg-gradient-to-r from-transparent via-white/28 to-transparent opacity-75 transition-opacity duration-300 group-hover:opacity-100"
+      />
+
       {/* Atmospheric Real Photography Background with Fallback */}
       <div className="absolute inset-0 overflow-hidden bg-surface-raised">
         {media?.status === 'image' ? (
@@ -100,7 +114,7 @@ export function CircuitCardView({
             name={card.circuitName}
             objectFit="cover"
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-            className="h-full w-full object-cover [filter:contrast(1.05)_saturate(0.95)] transition-transform duration-700 ease-out group-hover:scale-105"
+            className="h-full w-full object-cover [filter:contrast(1.06)_saturate(0.96)] transition-transform duration-700 ease-out group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
             showAttribution={false}
           />
         ) : (
@@ -108,85 +122,94 @@ export function CircuitCardView({
         )}
       </div>
 
-      {/* Progressive mask blur + dominant-tone ambient color bleed */}
+      {/* Progressive mask blur + calibrated dominant-tone atmospheric color bleed */}
       <span aria-hidden className="apex-progressive-blur z-10" />
-      <span aria-hidden className="apex-ambient-bleed z-10" />
+      <span aria-hidden className="apex-ambient-bleed-deep z-10" />
 
-      {/* Floating Track Outline Vector (Luminescent Engineering Blueprint Watermark) */}
+      {/* Subtle hover ambient rim glow seeded from photo dominant color */}
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-0 z-10 rounded-2xl opacity-0 transition-opacity duration-300 group-hover:opacity-100 motion-reduce:transition-none"
+        style={{
+          boxShadow:
+            'inset 0 0 0 1px color-mix(in oklab, var(--card-ambient, #ffffff) 26%, rgba(255,255,255,0.12))',
+        }}
+      />
+
+      {/* Floating Track Outline Vector (kept clear of the top-right status pill) */}
       {card.svgSrc ? (
-        <div className="pointer-events-none absolute right-3.5 top-3.5 z-20 h-14 w-14 sm:h-16 sm:w-16 opacity-50 transition-all duration-300 group-hover:opacity-90 group-hover:scale-110 drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)]">
+        <div className="pointer-events-none absolute right-4 top-14 z-20 h-12 w-12 @[380px]:h-14 @[380px]:w-14 opacity-35 transition-all duration-300 group-hover:opacity-70 group-hover:scale-105 drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)] motion-reduce:transition-none motion-reduce:group-hover:scale-100">
           <Image
             src={card.svgSrc}
             alt=""
             fill
-            sizes="64px"
-            className="object-contain brightness-0 invert drop-shadow-[0_0_10px_rgba(255,255,255,0.25)]"
+            sizes="56px"
+            className="object-contain brightness-0 invert drop-shadow-[0_0_8px_rgba(255,255,255,0.22)]"
           />
         </div>
       ) : null}
 
-      {/* Card Header: Round Badge + Status Chip */}
-      <div className="relative z-20 flex items-center justify-between gap-2 p-4 sm:p-5">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/55 px-2.5 py-1 text-[11px] font-mono uppercase tracking-[0.1em] text-text-hi/90 backdrop-blur-md shadow-sm">
-          <CountryFlag country={card.country} className="h-2.5 w-4 rounded-[2px]" />
+      {/* Card Header: Matching Level-2 Dark Glass Badges */}
+      <div className="relative z-20 flex items-center justify-between gap-2 p-3.5 @[360px]:p-4 @[420px]:p-5">
+        <span className="apex-glass-pill inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 font-mono text-[10.5px] font-semibold uppercase leading-none tracking-[0.11em] text-white/95 tabular-nums">
+          <CountryFlag country={card.country} className="h-2.5 w-3.5 rounded-[2px] ring-1 ring-white/15" />
           <span>R{card.round}</span>
         </span>
-        {status === 'next' ? (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/50 bg-accent/20 px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.1em] text-accent-text backdrop-blur-md">
-            <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-accent animate-pulse" />
-            {t('next')}
-          </span>
-        ) : (
-          <span className="rounded-[var(--radius-chip)] bg-black/55 backdrop-blur-md">
-            <StatusChip status={status} />
-          </span>
-        )}
+        <StatusChip status={status} variant="glass" />
       </div>
 
-      {/* Card Footer: Metadata, Title & Fast Specs */}
-      <div className="relative z-20 flex flex-col gap-1 p-4 pt-6 sm:p-5 sm:pt-8">
-        <div className="flex items-center gap-1.5 font-mono text-xs uppercase tracking-[0.08em] text-text-mid">
-          <span>{countryName(card.country, locale)}</span>
+      {/* Card Footer: Metadata, Balanced Title & Aligned Telemetry Micro-Bar */}
+      <div className="relative z-20 flex flex-col gap-1.5 px-3.5 pb-3.5 pt-8 @[360px]:px-4 @[360px]:pb-4 @[420px]:px-5 @[420px]:pb-5 @[420px]:pt-10">
+        <div className="flex items-center gap-1.5 font-mono text-[11px] @[360px]:text-xs font-medium uppercase tracking-[0.09em] text-white/80 drop-shadow-[0_1px_3px_rgba(0,0,0,0.75)]">
+          <span className="truncate">{countryName(card.country, locale)}</span>
           {card.date && card.date !== '—' ? (
             <>
-              <span aria-hidden className="text-text-low">·</span>
-              <span className="tabular-nums">{formatRaceDate(card.date, locale)}</span>
+              <span aria-hidden className="text-white/45 shrink-0">·</span>
+              <span className="tabular-nums shrink-0">{formatRaceDate(card.date, locale)}</span>
             </>
           ) : null}
         </div>
 
         <h3
           lang="en"
-          className="font-condensed text-[clamp(1.25rem,1.2vw+0.8rem,1.6rem)] font-700 leading-[1.02] tracking-tight uppercase text-text-hi transition-colors group-hover:text-white line-clamp-2 [overflow-wrap:anywhere]"
+          className="font-condensed text-[1.28rem] @[360px]:text-[1.45rem] @[420px]:text-[1.58rem] font-700 leading-[1.06] @[360px]:leading-[1.02] tracking-[-0.01em] uppercase text-white [text-wrap:balance] drop-shadow-[0_2px_10px_rgba(0,0,0,0.5)] line-clamp-2 [overflow-wrap:anywhere]"
           style={{ fontFamily: 'var(--font-condensed)' }}
         >
           {card.circuitName}
         </h3>
 
-        {/* Telemetry Micro-Bar (Length, Corners, Signature Corner / Lap Record) */}
-        {facts ? (
-          <div className="mt-2 flex items-center justify-between gap-2 border-t border-white/[0.1] pt-2 text-[11px] font-mono text-text-low">
-            <div className="flex items-center gap-3 shrink-0">
-              {facts.lengthKm ? (
-                <span className="flex items-center gap-1">
-                  <span className="text-text-hi/90 tabular-nums font-600">{facts.lengthKm}</span>
-                  <span>km</span>
-                </span>
-              ) : null}
-              {facts.corners ? (
-                <span className="flex items-center gap-1">
-                  <span className="text-text-hi/90 tabular-nums font-600">{facts.corners}</span>
-                  <span>{t('cornersShort')}</span>
-                </span>
-              ) : null}
-            </div>
-            {facts.signatureCorner ? (
-              <span className="truncate max-w-[140px] text-text-mid/85 font-normal">
-                {facts.signatureCorner}
-              </span>
-            ) : facts.lapRecord ? (
-              <span className="truncate max-w-[140px] text-text-mid/85 tabular-nums">
-                {facts.lapRecord.split('—')[0]?.trim()}
+        {/* Telemetry Micro-Bar (Length · Corners | Signature Corner / Lap Record) */}
+        {facts && (hasMetrics || secondaryNote) ? (
+          <div className="mt-1.5 flex items-center justify-between gap-3 @[360px]:gap-4 border-t border-white/[0.12] pt-2.5 font-mono text-[10.5px] @[360px]:text-[11px] leading-none text-white/60">
+            {hasMetrics ? (
+              <div className="flex shrink-0 items-center gap-1.5 @[360px]:gap-2 whitespace-nowrap">
+                {facts.lengthKm ? (
+                  <span className="inline-flex items-baseline gap-1">
+                    <span className="font-semibold tabular-nums text-white/95">
+                      {facts.lengthKm}
+                    </span>
+                    <span className="text-white/55">km</span>
+                  </span>
+                ) : null}
+                {facts.lengthKm && facts.corners ? (
+                  <span aria-hidden className="text-white/30">·</span>
+                ) : null}
+                {facts.corners ? (
+                  <span className="inline-flex items-baseline gap-1">
+                    <span className="font-semibold tabular-nums text-white/95">
+                      {facts.corners}
+                    </span>
+                    <span className="text-white/55">{t('cornersShort')}</span>
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
+            {secondaryNote ? (
+              <span
+                title={secondaryNote}
+                className="min-w-0 flex-1 truncate text-right font-normal text-white/75 tabular-nums"
+              >
+                {secondaryNote}
               </span>
             ) : null}
           </div>

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { getSeasonData } from '@/lib/data/f1';
+import { getMediaBatch } from '@/lib/media/read';
 import { CURRENT_SEASON, F1_SEASON_MIN, getNextRace } from '@/lib/f1Calendar';
 import { PageShell, BentoGrid } from '@/components/layout/BentoGrid';
 import { SeasonTitleFightHero } from '@/components/season/SeasonTitleFightHero';
@@ -83,7 +84,12 @@ export default async function HistoricalSeasonPage({ params }: PageProps) {
     // Only the live season: finished seasons show their champion in SeasonChampions.
     year === CURRENT_SEASON ? getTitleDecision(year) : Promise.resolve(null),
   ]);
-  const { standings, constructors, races, raceSummaries, highlights, recap, evolutionSeries } = seasonData;
+  const { standings, constructors, races, raceSummaries, highlights, recap, evolutionSeries, driverStats, constructorStats } = seasonData;
+  const podiumMediaMap = await getMediaBatch(
+    'driver',
+    standings.slice(0, 3).map((d) => d.driverId),
+  );
+  const podiumMedia = Object.fromEntries(podiumMediaMap);
 
   const railYears = seasonRailYears(
     Array.from({ length: CURRENT_SEASON - F1_SEASON_MIN + 1 }, (_, i) => F1_SEASON_MIN + i),
@@ -115,7 +121,7 @@ export default async function HistoricalSeasonPage({ params }: PageProps) {
             <div className="mb-4 md:mb-6">
               <ChampionBand
                 decision={titleDecision}
-                teamColor={resolveTeamUiColor(undefined, titleDecision.constructorName, year)}
+                teamColor={resolveTeamUiColor(titleDecision.constructorId ?? undefined, titleDecision.constructorName, year)}
               />
             </div>
           ) : null}
@@ -150,7 +156,14 @@ export default async function HistoricalSeasonPage({ params }: PageProps) {
           ) : null}
 
           <BentoGrid>
-            <DriverPodiumStandings drivers={standings} season={year} />
+            <DriverPodiumStandings
+              drivers={standings}
+              constructors={constructors}
+              driverStats={driverStats}
+              constructorStats={constructorStats}
+              podiumMedia={podiumMedia}
+              season={year}
+            />
             {constructors.length > 0 ? (
               <TeamTelemetryBars teams={constructors} season={year} />
             ) : null}

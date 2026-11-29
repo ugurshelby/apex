@@ -150,14 +150,14 @@ export function getLastRaceResult(data: MrData | null): LastRaceRecap | null {
 
   const results = (race.Results as
     | Array<{
-        position?: string;
-        number?: string;
-        status?: string;
-        Time?: { time?: string };
-        Driver?: { driverId?: string; givenName?: string; familyName?: string; code?: string };
-        Constructor?: { constructorId?: string; name?: string };
-        FastestLap?: { rank?: string; Time?: { time?: string } };
-      }>
+      position?: string;
+      number?: string;
+      status?: string;
+      Time?: { time?: string };
+      Driver?: { driverId?: string; givenName?: string; familyName?: string; code?: string };
+      Constructor?: { constructorId?: string; name?: string };
+      FastestLap?: { rank?: string; Time?: { time?: string } };
+    }>
     | undefined) ?? [];
 
   if (results.length === 0) return null;
@@ -259,11 +259,11 @@ export function getRaceWinner(data: MrData | null): RaceWinner | null {
 
   const results = (race.Results as
     | Array<{
-        position?: string;
-        laps?: string;
-        Driver?: { givenName?: string; familyName?: string };
-        Constructor?: { name?: string };
-      }>
+      position?: string;
+      laps?: string;
+      Driver?: { givenName?: string; familyName?: string };
+      Constructor?: { name?: string };
+    }>
     | undefined) ?? [];
 
   const winner = results.find((r) => r.position === '1') ?? results[0];
@@ -297,6 +297,8 @@ export type ConstructorSeasonRecord = SeasonRecord;
 
 function extractRoundResults(data: MrData | null): Array<{
   position: string;
+  grid: string;
+  fastestLap: boolean;
   driverName: string;
   constructorName: string;
 }> {
@@ -305,13 +307,17 @@ function extractRoundResults(data: MrData | null): Array<{
   const results =
     (race.Results as
       | Array<{
-          position?: string;
-          Driver?: { givenName?: string; familyName?: string };
-          Constructor?: { name?: string };
-        }>
+        position?: string;
+        grid?: string;
+        FastestLap?: { rank?: string };
+        Driver?: { givenName?: string; familyName?: string };
+        Constructor?: { name?: string };
+      }>
       | undefined) ?? [];
   return results.map((r) => ({
     position: r.position ?? '',
+    grid: r.grid ?? '',
+    fastestLap: r.FastestLap?.rank === '1',
     driverName: `${r.Driver?.givenName ?? ''} ${r.Driver?.familyName ?? ''}`.trim(),
     constructorName: r.Constructor?.name ?? '',
   }));
@@ -388,51 +394,73 @@ export function getDriverSeasonRecords(
 export interface DriverRoundStats {
   wins: number;
   podiums: number;
+  poles?: number;
+  fastestLaps?: number;
 }
 
-/** Per-driver win and podium counts from all finished-round results. */
+function finalizeRoundStats(
+  acc: Map<string, { wins: number; podiums: number; poles: number; fastestLaps: number }>,
+): Record<string, DriverRoundStats> {
+  const entries: Array<[string, DriverRoundStats]> = [];
+  for (const [name, s] of acc) {
+    const out: DriverRoundStats = { wins: s.wins, podiums: s.podiums };
+    if (s.poles > 0) out.poles = s.poles;
+    if (s.fastestLaps > 0) out.fastestLaps = s.fastestLaps;
+    entries.push([name, out]);
+  }
+  return Object.fromEntries(entries);
+}
+
+/** Per-driver wins, podiums, poles (grid P1), and fastest laps from all finished-round results. */
 export function getPerDriverRoundStats(
   allRoundResults: MrData[],
 ): Record<string, DriverRoundStats> {
-  const wins = new Map<string, number>();
-  const podiums = new Map<string, number>();
+  const acc = new Map<string, { wins: number; podiums: number; poles: number; fastestLaps: number }>();
 
   for (const snapshot of allRoundResults) {
     for (const row of extractRoundResults(snapshot)) {
       if (!row.driverName) continue;
       const pos = Number(row.position);
-      if (pos === 1) {
-        wins.set(row.driverName, (wins.get(row.driverName) ?? 0) + 1);
-      }
-      if (pos >= 1 && pos <= 3) {
-        podiums.set(row.driverName, (podiums.get(row.driverName) ?? 0) + 1);
-      }
+      const isWin = pos === 1;
+      const isPodium = pos >= 1 && pos <= 3;
+      const isPole = row.grid === '1';
+      const isFl = row.fastestLap;
+      if (!isWin && !isPodium && !isPole && !isFl) continue;
+      const cur = acc.get(row.driverName) ?? { wins: 0, podiums: 0, poles: 0, fastestLaps: 0 };
+      if (isWin) cur.wins++;
+      if (isPodium) cur.podiums++;
+      if (isPole) cur.poles++;
+      if (isFl) cur.fastestLaps++;
+      acc.set(row.driverName, cur);
     }
   }
 
-  const names = new Set([...wins.keys(), ...podiums.keys()]);
-  const result: Record<string, DriverRoundStats> = {};
-  for (const name of names) {
-    result[name] = { wins: wins.get(name) ?? 0, podiums: podiums.get(name) ?? 0 };
-  }
-  return result;
+  return finalizeRoundStats(acc);
 }
 
-/** Per-constructor win and podium counts from all finished-round results (keyed by constructor name). */
+/** Per-constructor wins, podiums, poles, and fastest laps from all finished-round results (keyed by constructor name). */
 export function getPerConstructorRoundStats(
   allRoundResults: MrData[],
 ): Record<string, DriverRoundStats> {
-  const result: Record<string, DriverRoundStats> = {};
+  const acc = new Map<string, { wins: number; podiums: number; poles: number; fastestLaps: number }>();
   for (const snapshot of allRoundResults) {
     for (const row of extractRoundResults(snapshot)) {
+      if (!row.constructorName) continue;
       const pos = Number(row.position);
-      if (!row.constructorName || !(pos >= 1 && pos <= 3)) continue;
-      const stats = (result[row.constructorName] ??= { wins: 0, podiums: 0 });
-      stats.podiums++;
-      if (pos === 1) stats.wins++;
+      const isWin = pos === 1;
+      const isPodium = pos >= 1 && pos <= 3;
+      const isPole = row.grid === '1';
+      const isFl = row.fastestLap;
+      if (!isWin && !isPodium && !isPole && !isFl) continue;
+      const cur = acc.get(row.constructorName) ?? { wins: 0, podiums: 0, poles: 0, fastestLaps: 0 };
+      if (isWin) cur.wins++;
+      if (isPodium) cur.podiums++;
+      if (isPole) cur.poles++;
+      if (isFl) cur.fastestLaps++;
+      acc.set(row.constructorName, cur);
     }
   }
-  return result;
+  return finalizeRoundStats(acc);
 }
 
 export interface TeamPointsShare {
@@ -904,13 +932,13 @@ export function getQualifyingRows(data: MrData | null): QualifyingRow[] {
   const results =
     (race?.QualifyingResults as
       | Array<{
-          position?: string;
-          Q1?: string;
-          Q2?: string;
-          Q3?: string;
-          Driver?: { givenName?: string; familyName?: string; code?: string };
-          Constructor?: { name?: string };
-        }>
+        position?: string;
+        Q1?: string;
+        Q2?: string;
+        Q3?: string;
+        Driver?: { givenName?: string; familyName?: string; code?: string };
+        Constructor?: { name?: string };
+      }>
       | undefined) ?? [];
   return results.map((r) => {
     const given = r.Driver?.givenName ?? '';

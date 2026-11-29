@@ -253,7 +253,12 @@ async function HomeAnthologyCell({ locale }: { locale: string }) {
 async function HomeChampionBand() {
   const decision = await getTitleDecision(CURRENT_SEASON);
   if (!decision) return null;
-  return <ChampionBand decision={decision} teamColor={resolveTeamUiColor(undefined, decision.constructorName, CURRENT_SEASON)} />;
+  return (
+    <ChampionBand
+      decision={decision}
+      teamColor={resolveTeamUiColor(decision.constructorId ?? undefined, decision.constructorName, CURRENT_SEASON)}
+    />
+  );
 }
 
 async function HomeArchiveBlock() {

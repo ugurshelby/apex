@@ -16,13 +16,17 @@ import {
 } from '@/lib/data/f1';
 import { getDriverStandings, getRacesFromCalendar } from '@/lib/f1/mrdata';
 import {
-  ageOn,
   compareChampionAge,
+  deriveChampionMilestone,
   findTitleDecider,
+  safeAgeOn,
+  YOUNGEST_MILESTONE_MAX_RANK,
   type Age,
   type CalendarRound,
+  type ChampionMilestone,
   type ChampionRecord,
   type RoundPoints,
+  type SeasonMostWinsRecord,
   type YoungestComparison,
 } from '@/lib/pulse/championship';
 
@@ -32,24 +36,33 @@ export interface TitleDecision {
   driverName: string;
   familyName: string;
   permanentNumber: string | null;
+  constructorId: string | null;
   constructorName: string;
-  /** Deciding round. */
+  /** Deciding round and total rounds in the season calendar. */
   round: number;
+  totalRounds: number;
   raceName: string;
   date: string;
   /** Points of the champion and the nearest rival after the deciding round. */
   points: number;
-  rivalName: string;
+  /** Current total points and race wins from live standings (falls back to deciding points / 0). */
+  currentPoints: number;
+  wins: number;
+  rivalName: string | null;
   rivalPoints: number;
   /** Races left after the deciding round and the most points they were worth. */
   racesLeft: number;
   pointsLeft: number;
-  /** Null when the birth date is missing upstream. */
+  /** Null when the birth date is missing or invalid upstream. */
   age: Age | null;
+  /** Only populated when the champion ranks inside the all-time top-5 youngest list. */
   youngest: YoungestComparison | null;
+  /** Single conditional milestone for notable seasons; null for standard championship runs. */
+  milestone: ChampionMilestone | null;
 }
 
 interface RawRow {
+  position?: string;
   points?: string;
   Driver?: { driverId?: string; dateOfBirth?: string };
 }
@@ -74,18 +87,22 @@ export const getTitleDecision = cache(async function getTitleDecision(season: nu
   const [results, sprints] = await Promise.all([fetchAllRoundResults(season, races), fetchAllRoundSprints(season, races)]);
   const perRound = new Map<number, Map<string, number>>();
   const birthDates = new Map<string, string>();
-  const add = (round: number, rows: RawRow[]) => {
+  const winCounts = new Map<string, number>();
+  const add = (round: number, rows: RawRow[], countWins: boolean) => {
     const points = perRound.get(round) ?? new Map<string, number>();
     for (const row of rows) {
       const id = row.Driver?.driverId;
       if (!id) continue;
       points.set(id, (points.get(id) ?? 0) + (Number(row.points) || 0));
       if (row.Driver?.dateOfBirth) birthDates.set(id, row.Driver.dateOfBirth);
+      if (countWins && row.position === '1') {
+        winCounts.set(id, (winCounts.get(id) ?? 0) + 1);
+      }
     }
     perRound.set(round, points);
   };
-  for (const r of results) add(r.round, rowsOf(r.data, 'Results'));
-  for (const s of sprints) add(s.round, rowsOf(s.data, 'SprintResults'));
+  for (const r of results) add(r.round, rowsOf(r.data, 'Results'), true);
+  for (const s of sprints) add(s.round, rowsOf(s.data, 'SprintResults'), false);
   const rounds: RoundPoints[] = [...perRound].map(([round, points]) => ({ round, points }));
 
   const decider = findTitleDecider(calendar, rounds);
@@ -98,27 +115,54 @@ export const getTitleDecision = cache(async function getTitleDecision(season: nu
   const rival = standings.find((s) => s.driverId === decider.rivalId);
 
   const dob = birthDates.get(decider.championId);
-  const age = dob ? ageOn(dob, decider.date) : null;
-  const youngest = age
+  const age = safeAgeOn(dob, decider.date);
+  const rawYoungest = age
     ? compareChampionAge(season, champion.driverName, age, recordsIndex.champions as ChampionRecord[])
     : null;
+  // Only expose the youngest-champions comparison when the champion genuinely makes the top-5 list.
+  const youngest =
+    rawYoungest && rawYoungest.rank <= YOUNGEST_MILESTONE_MAX_RANK ? rawYoungest : null;
+
+  const parsedCurrentPoints = Number(champion.points);
+  const currentPoints =
+    Number.isFinite(parsedCurrentPoints) && parsedCurrentPoints >= decider.championPoints
+      ? parsedCurrentPoints
+      : decider.championPoints;
+  const wins = winCounts.get(decider.championId) ?? 0;
+  const totalRounds = calendar.length;
+  const seasonMostWins = (recordsIndex as { seasonMostWins?: SeasonMostWinsRecord }).seasonMostWins ?? null;
+
+  const milestone = deriveChampionMilestone({
+    age,
+    youngest,
+    wins,
+    seasonMostWins,
+    racesLeft: decider.racesLeft,
+    round: decider.round,
+    totalRounds,
+  });
 
   return {
     season,
     driverId: champion.driverId,
     driverName: champion.driverName,
     familyName: champion.familyName,
-    permanentNumber: champion.permanentNumber,
+    permanentNumber: champion.permanentNumber?.trim() || null,
+    constructorId: champion.constructorId || null,
     constructorName: champion.constructorName,
     round: decider.round,
+    totalRounds,
     raceName: decider.raceName,
     date: decider.date,
     points: decider.championPoints,
-    rivalName: rival?.driverName ?? decider.rivalId,
+    currentPoints,
+    wins,
+    rivalName: rival?.driverName ?? null,
     rivalPoints: decider.rivalPoints,
     racesLeft: decider.racesLeft,
     pointsLeft: decider.pointsLeft,
     age,
     youngest,
+    milestone,
   };
 });

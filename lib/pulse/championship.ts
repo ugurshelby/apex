@@ -88,6 +88,25 @@ export interface Age {
   days: number;
 }
 
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Validated age calculation: returns null on missing, malformed, or out-of-range dates. */
+export function safeAgeOn(dateOfBirth: string | null | undefined, date: string | null | undefined): Age | null {
+  if (!dateOfBirth || !date) return null;
+  if (!ISO_DATE_RE.test(dateOfBirth) || !ISO_DATE_RE.test(date)) return null;
+  const birth = new Date(`${dateOfBirth}T00:00:00Z`);
+  const day = new Date(`${date}T00:00:00Z`);
+  if (!Number.isFinite(birth.getTime()) || !Number.isFinite(day.getTime())) return null;
+  if (day.getTime() <= birth.getTime()) return null;
+  const birthdayIn = (y: number) => Date.UTC(y, birth.getUTCMonth(), birth.getUTCDate());
+  let years = day.getUTCFullYear() - birth.getUTCFullYear();
+  if (birthdayIn(birth.getUTCFullYear() + years) > day.getTime()) years -= 1;
+  if (years < 15 || years > 85) return null;
+  const days = Math.round((day.getTime() - birthdayIn(birth.getUTCFullYear() + years)) / 86_400_000);
+  if (!Number.isFinite(days) || days < 0 || days > 366) return null;
+  return { years, days };
+}
+
 /** Age in whole years plus days since the last birthday, both dates as `YYYY-MM-DD` (UTC). */
 export function ageOn(dateOfBirth: string, date: string): Age {
   const birth = new Date(`${dateOfBirth}T00:00:00Z`);
@@ -143,9 +162,107 @@ export function compareChampionAge(
 ): YoungestComparison {
   const others: RankedChampion[] = records
     .filter((r) => r.season < season)
-    .map((r) => ({ season: r.season, name: r.name, age: ageOn(r.dateOfBirth, r.decidedDate), current: false }));
+    .map((r) => {
+      const parsedAge = safeAgeOn(r.dateOfBirth, r.decidedDate);
+      return parsedAge ? { season: r.season, name: r.name, age: parsedAge, current: false } : null;
+    })
+    .filter((r): r is RankedChampion => r !== null);
   const self: RankedChampion = { season, name, age, current: true };
   const all = [...others, self].sort((a, b) => ageKey(a.age) - ageKey(b.age) || a.season - b.season);
   const previousYoungest = [...others].sort((a, b) => ageKey(a.age) - ageKey(b.age))[0] ?? null;
   return { rank: all.indexOf(self) + 1, previousYoungest, top: all.slice(0, topN) };
+}
+
+export interface SeasonMostWinsRecord {
+  wins: number;
+  season: number;
+  name: string;
+}
+
+export type ChampionMilestone =
+  | {
+      kind: 'youngest';
+      rank: number;
+      age: Age;
+      previousYoungest: RankedChampion | null;
+      top: RankedChampion[];
+    }
+  | {
+      kind: 'season_wins';
+      wins: number;
+      previousRecord: SeasonMostWinsRecord;
+      isNewRecord: boolean;
+    }
+  | {
+      kind: 'early_clinch';
+      racesLeft: number;
+      round: number;
+      totalRounds: number;
+    };
+
+/** Threshold for surfacing an "early clinch" spotlight when no historical age/wins record was set. */
+export const EARLY_CLINCH_MIN_RACES_LEFT = 3;
+
+/** Maximum rank on the all-time youngest list that qualifies as a notable historical milestone. */
+export const YOUNGEST_MILESTONE_MAX_RANK = 5;
+
+/**
+ * Selects at most one genuine historical or season milestone for the champion band.
+ * Standard championship seasons (no age top-5, no wins record, clinched within the
+ * final 2 rounds) return null so the UI stays concise without forced filler rows.
+ */
+export function deriveChampionMilestone(input: {
+  age: Age | null;
+  youngest: YoungestComparison | null;
+  wins: number;
+  seasonMostWins?: SeasonMostWinsRecord | null;
+  racesLeft: number;
+  round: number;
+  totalRounds: number;
+}): ChampionMilestone | null {
+  const { age, youngest, wins, seasonMostWins, racesLeft, round, totalRounds } = input;
+
+  // 1. All-time youngest champion record (rank 1) always leads.
+  if (age && youngest && youngest.rank === 1 && youngest.top.length > 0) {
+    return {
+      kind: 'youngest',
+      rank: youngest.rank,
+      age,
+      previousYoungest: youngest.previousYoungest,
+      top: youngest.top,
+    };
+  }
+
+  // 2. Season wins record (tied or broken).
+  if (seasonMostWins && wins > 0 && wins >= seasonMostWins.wins) {
+    return {
+      kind: 'season_wins',
+      wins,
+      previousRecord: seasonMostWins,
+      isNewRecord: wins > seasonMostWins.wins,
+    };
+  }
+
+  // 3. Top-5 youngest champion in F1 history.
+  if (age && youngest && youngest.rank <= YOUNGEST_MILESTONE_MAX_RANK && youngest.top.length > 0) {
+    return {
+      kind: 'youngest',
+      rank: youngest.rank,
+      age,
+      previousYoungest: youngest.previousYoungest,
+      top: youngest.top,
+    };
+  }
+
+  // 4. Dominant early clinch (3+ races to spare).
+  if (racesLeft >= EARLY_CLINCH_MIN_RACES_LEFT && totalRounds > round) {
+    return {
+      kind: 'early_clinch',
+      racesLeft,
+      round,
+      totalRounds,
+    };
+  }
+
+  return null;
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { getSeasonData } from '@/lib/data/f1';
+import { getMediaBatch } from '@/lib/media/read';
 import { CURRENT_SEASON, F1_SEASON_MIN, getNextRace } from '@/lib/f1Calendar';
 import { PageShell, BentoGrid } from '@/components/layout/BentoGrid';
 import { SeasonTitleFightHero } from '@/components/season/SeasonTitleFightHero';
@@ -46,7 +47,12 @@ export default async function SeasonPage({ params }: { params: Promise<{ locale:
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: 'ui.pages.season' });
   const seasonData = await getSeasonData(CURRENT_SEASON);
-  const { standings, constructors, races, raceSummaries, highlights, recap, evolutionSeries } = seasonData;
+  const { standings, constructors, races, raceSummaries, highlights, recap, evolutionSeries, driverStats, constructorStats } = seasonData;
+  const podiumMediaMap = await getMediaBatch(
+    'driver',
+    standings.slice(0, 3).map((d) => d.driverId),
+  );
+  const podiumMedia = Object.fromEntries(podiumMediaMap);
 
   const nextRace = getNextRace(races);
   const nextRound = nextRace?.round != null ? String(nextRace.round) : undefined;
@@ -86,7 +92,14 @@ export default async function SeasonPage({ params }: { params: Promise<{ locale:
           ) : null}
 
           <BentoGrid>
-            <DriverPodiumStandings drivers={standings} season={CURRENT_SEASON} />
+            <DriverPodiumStandings
+              drivers={standings}
+              constructors={constructors}
+              driverStats={driverStats}
+              constructorStats={constructorStats}
+              podiumMedia={podiumMedia}
+              season={CURRENT_SEASON}
+            />
             <TeamTelemetryBars teams={constructors} />
             <SeasonHighlightTiles highlights={highlights} />
             <BentoCard span={4}>
