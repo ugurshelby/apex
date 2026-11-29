@@ -179,6 +179,70 @@ export function isRaceWeekend(
 /** Duration after race start during which the UI treats the race as "live". */
 export const RACE_LIVE_WINDOW_MS = 4 * 60 * 60 * 1000;
 
+/** Typical live session windows by weekend slot (includes red-flag/post-session buffer). */
+export function getSessionDurationMs(sessionId: string): number {
+  switch (sessionId) {
+    case 'race':
+      return RACE_LIVE_WINDOW_MS;
+    case 'qualifying':
+    case 'sprint':
+      return 90 * 60 * 1000;
+    case 'fp1':
+    case 'fp2':
+    case 'fp3':
+    default:
+      return 75 * 60 * 1000;
+  }
+}
+
+export type WeekendSessionState = 'done' | 'live' | 'next' | 'upcoming';
+
+export interface WeekendSessionStatus extends WeekendSessionChip {
+  state: WeekendSessionState;
+  endMs: number;
+}
+
+/**
+ * Classifies every chronological session chip in a Grand Prix weekend as
+ * `done`, `live`, `next`, or `upcoming` relative to `nowMs`. Works identically
+ * across Practice (FP1–FP3), Sprint, Qualifying, and Race for any round.
+ */
+export function getWeekendSessionsWithState(
+  chips: WeekendSessionChip[],
+  nowMs: number,
+  options?: { isHistorical?: boolean },
+): WeekendSessionStatus[] {
+  const isHistorical = options?.isHistorical === true;
+  let nextAssigned = false;
+
+  return chips.map((chip) => {
+    const endMs = chip.startMs + getSessionDurationMs(chip.id);
+    if (isHistorical) {
+      return { ...chip, endMs, state: 'done' };
+    }
+    if (nowMs >= chip.startMs && nowMs < endMs) {
+      return { ...chip, endMs, state: 'live' };
+    }
+    if (nowMs >= endMs) {
+      return { ...chip, endMs, state: 'done' };
+    }
+    if (!nextAssigned) {
+      nextAssigned = true;
+      return { ...chip, endMs, state: 'next' };
+    }
+    return { ...chip, endMs, state: 'upcoming' };
+  });
+}
+
+/** Returns whichever weekend session (FP1–FP3, Sprint, Qualifying, Race) is currently live. */
+export function getActiveWeekendSession(
+  chips: WeekendSessionChip[],
+  nowMs: number,
+  options?: { isHistorical?: boolean },
+): WeekendSessionStatus | null {
+  return getWeekendSessionsWithState(chips, nowMs, options).find((s) => s.state === 'live') ?? null;
+}
+
 export type RaceCountdownPhase = 'countdown' | 'live' | 'completed';
 
 /** Countdown UI phase relative to race start and the live window. */

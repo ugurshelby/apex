@@ -17,24 +17,23 @@ import {
   CURRENT_SEASON,
   F1_SEASON_MIN,
   weekendSessionChips,
-  raceStartMs,
-  getRaceCountdownPhase,
+  getActiveWeekendSession,
 } from '@/lib/f1Calendar';
 import { getCircuitWeather } from '@/lib/data/circuits';
 import { getCircuitFacts } from '@/data/circuits/facts';
-import { LocalTime } from '@/components/time/LocalTime';
+import { getMedia } from '@/lib/media/read';
+import { circuitIconSrc } from '@/lib/assets/f1-icons';
 import { teamThemeVars } from '@/lib/theme';
 import { BentoGrid } from '@/components/layout/BentoGrid';
 import { BentoCard } from '@/components/bento/BentoCard';
-import { RaceResultsTable, QualifyingTable } from '@/components/season/ResultsTable';
-import { PitStopsTable } from '@/components/season/PitStopsTable';
-import { ProvisionalBadge } from '@/components/season/ProvisionalBadge';
-import { LiveRaceTracker } from '@/components/home/LiveRaceTracker';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { sportsEventJsonLd, localizedAlternates } from '@/lib/seo';
-import { GlossaryLinkedText } from '@/components/glossary/GlossaryLinkedText';
 import { RaceSummaryCard } from '@/components/pulse/RaceSummaryCard';
 import { buildRaceSummary } from '@/lib/pulse/raceSummary';
+import { WeekendSessionStrip } from '@/components/round/WeekendSessionStrip';
+import { RoundLiveControl } from '@/components/round/RoundLiveControl';
+import { RoundSessionHub } from '@/components/round/RoundSessionHub';
+import { CircuitTechnicalBriefCard } from '@/components/round/CircuitTechnicalBriefCard';
 
 // Same dynamic posture as /season: current-season rounds must pass the
 // staleness→live read path on every request; historical rounds are DB-stable.
@@ -82,7 +81,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const raceName = localRaceName(race?.raceName ?? t('fallbackName', { round }), locale);
   const title = t('title', { name: raceName, year });
   const description = t('description', { name: raceName, round, year });
-  const path = `/season/${year}/round/${round}`;
+  const path = `/season/${String(year)}/round/${String(round)}`;
 
   return {
     title,
@@ -104,6 +103,7 @@ export default async function RoundPage({ params }: PageProps) {
   const { locale } = resolved;
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: 'ui.pages.round' });
+  const tHub = await getTranslations({ locale, namespace: 'ui.pages.round.hub' });
   const tc = await getTranslations({ locale, namespace: 'ui.circuit' });
   const parsed = parseParams(resolved);
   if (!parsed) notFound();
@@ -115,16 +115,19 @@ export default async function RoundPage({ params }: PageProps) {
   // An empty calendar means the snapshot is missing, not that the round does not exist.
   if (calendarRaces.length > 0 && !race) notFound();
 
-  const [resultsData, qualiData, sprintData, pitstopsData] = await Promise.all([
+  const circuitId = race?.Circuit?.circuitId;
+
+  const [resultsData, qualiData, sprintData, pitstopsData, weather, circuitMedia] = await Promise.all([
     fetchRoundSnapshot(year, round, 'results'),
     fetchRoundSnapshot(year, round, 'qualifying'),
     fetchRoundSnapshot(year, round, 'sprint'),
     fetchRoundSnapshot(year, round, 'pitstops'),
+    circuitId ? getCircuitWeather(circuitId) : Promise.resolve(null),
+    circuitId ? getMedia('circuit', circuitId) : Promise.resolve(null),
   ]);
 
-  const circuitId = race?.Circuit?.circuitId;
-  const weather = circuitId ? await getCircuitWeather(circuitId) : null;
   const circuitFacts = circuitId ? getCircuitFacts(circuitId, locale) : null;
+  const circuitSvg = circuitId ? circuitIconSrc(circuitId) : null;
   const sessionChips = weekendSessionChips(race, locale);
 
   const results = getRaceResultRows(resultsData);
@@ -132,87 +135,128 @@ export default async function RoundPage({ params }: PageProps) {
   const quali = getQualifyingRows(qualiData);
   const pitstops = getPitStopRows(pitstopsData);
 
-  const winner = results[0];
+  const winner = results.at(0) ?? null;
+  const poleRow = quali.at(0) ?? null;
   const raceSummary = buildRaceSummary(results);
-  const theme = teamThemeVars(winner?.constructorName, year);
+  const theme = teamThemeVars(winner?.constructorName ?? poleRow?.constructorName, year);
 
-  const isCurrentSeason = year === CURRENT_SEASON;
-  const startMs = isCurrentSeason && race ? raceStartMs(race) : null;
-  const isLive = startMs !== null && getRaceCountdownPhase(startMs, nowMs()) === 'live';
+  const isHistorical = year < CURRENT_SEASON;
+  const currentNowMs = nowMs();
+  const activeSession = getActiveWeekendSession(sessionChips, currentNowMs, { isHistorical });
 
   const raceNameValue = race?.raceName?.trim();
   const circuitNameValue = race?.Circuit?.circuitName?.trim();
+  const localityValue = race?.Circuit?.Location?.locality?.trim() ?? null;
   const countryValue = race?.Circuit?.Location?.country?.trim();
   const startDateValue = race?.date?.trim();
+  const localizedCountry = countryValue ? countryName(countryValue, locale) : null;
+  const localizedWeather = weather ? weatherSummary(weather.weatherCode, weather.summary, locale) : null;
 
   const eventJsonLd =
     raceNameValue && circuitNameValue && countryValue && startDateValue
       ? sportsEventJsonLd({
-          name: raceNameValue,
-          startDate: startDateValue,
-          circuitName: circuitNameValue,
-          locality: race?.Circuit?.Location?.locality?.trim(),
-          country: countryValue,
-          round,
-          season: year,
-          url: `/season/${year}/round/${round}`,
-        })
+        name: raceNameValue,
+        startDate: startDateValue,
+        circuitName: circuitNameValue,
+        locality: race?.Circuit?.Location?.locality?.trim(),
+        country: countryValue,
+        round,
+        season: year,
+        url: `/season/${String(year)}/round/${String(round)}`,
+      })
       : null;
+
+  const hasCompanionBrief = Boolean(circuitId && circuitFacts);
 
   return (
     <main
       id="main-content"
       style={theme as React.CSSProperties}
-      className="mx-auto w-full max-w-[var(--container-max)] flex-1 bg-bg px-5 py-8 md:px-8 lg:px-16 lg:py-12"
+      className="mx-auto w-full max-w-[var(--container-max)] flex-1 bg-bg px-5 py-8 pb-mobile-nav md:px-8 md:pb-24 lg:px-16 lg:py-12"
     >
       {eventJsonLd ? <JsonLd data={eventJsonLd} /> : null}
-      <header className="mb-8 flex flex-col gap-2">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <span className="label-caps text-text-mid">
-            {t('header', { round, year })}
-            {race?.Circuit?.Location?.country ? ` · ${countryName(race.Circuit.Location.country, locale)}` : ''}
-          </span>
+
+      <header className="mb-7 flex flex-col gap-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="label-caps text-text-mid">
+              {t('header', { round, year })}
+              {localizedCountry ? ` · ${localizedCountry}` : ''}
+            </span>
+            {activeSession ? (
+              <span className="apex-glass-pill inline-flex items-center gap-1.5 rounded-full border-accent/45 px-2.5 py-1 font-mono text-[10px] font-semibold uppercase leading-none tracking-[0.1em] text-white">
+                <span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent motion-reduce:animate-none" />
+                <span>{tHub('trackActive')}</span>
+                <span aria-hidden className="text-white/35">·</span>
+                <span className="text-accent-text">{activeSession.label}</span>
+              </span>
+            ) : null}
+          </div>
+
           {weather ? (
-            <div className="flex items-center gap-2 rounded-full border border-white/10 bg-surface px-3 py-1 text-xs text-text-mid">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              <span className="font-medium text-text-hi">{weather.temperatureC}°C</span>
-              <span>·</span>
-              <span>{weatherSummary(weather.weatherCode, weather.summary, locale)}</span>
+            <div className="apex-glass-pill inline-flex items-center gap-2 rounded-full px-3 py-1 font-mono text-xs text-text-mid">
+              <span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400 motion-reduce:animate-none" />
+              <span className="font-semibold tabular-nums text-white">{weather.temperatureC}°C</span>
+              <span aria-hidden className="text-white/30">·</span>
+              <span>{localizedWeather}</span>
               {weather.windKmh ? (
                 <>
-                  <span>·</span>
-                  <span>{tc('kmh', { value: weather.windKmh })}</span>
+                  <span aria-hidden className="text-white/30">·</span>
+                  <span className="tabular-nums">{tc('kmh', { value: weather.windKmh })}</span>
                 </>
               ) : null}
             </div>
           ) : null}
         </div>
-        <h1 className="headline-lg uppercase text-text-hi">{displayUpper(localRaceName(race?.raceName ?? t('fallbackName', { round }), locale), locale)}</h1>
+
+        <h1 className="headline-lg uppercase text-text-hi">
+          {displayUpper(localRaceName(race?.raceName ?? t('fallbackName', { round }), locale), locale)}
+        </h1>
+
         {winner ? (
           <p className="data-tabular text-text-mid">
             {t('winner')} <span className="text-text-hi">{winner.driverName}</span> · {winner.constructorName}
           </p>
+        ) : circuitNameValue ? (
+          <p className="font-mono text-xs text-text-mid">
+            {circuitNameValue}
+            {circuitFacts?.lengthKm ? ` · ${String(circuitFacts.lengthKm)} km` : ''}
+            {circuitFacts?.corners ? ` · ${String(circuitFacts.corners)} ${tc('cornersShort')}` : ''}
+          </p>
         ) : null}
 
-        {sessionChips.length > 0 ? (
-          <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-[var(--radius-lg)] border border-hairline bg-surface/30 p-3.5 font-mono text-xs text-text-mid backdrop-blur-sm">
-            <span className="label-caps text-accent shrink-0">{t('schedule')}</span>
-            {sessionChips.map((s) => (
-              <span key={s.id} className="flex items-center gap-1.5">
-                <span className="font-semibold text-text-hi">{s.label}</span>
-                <span className="text-text-low">·</span>
-                <LocalTime startMs={s.startMs} fallback={s.when} circuitTimeZone={circuitFacts?.timeZone} />
-              </span>
-            ))}
-          </div>
-        ) : null}
+        <WeekendSessionStrip
+          sessions={sessionChips}
+          initialNowMs={currentNowMs}
+          isHistorical={isHistorical}
+          circuitTimeZone={circuitFacts?.timeZone}
+        />
       </header>
 
       <BentoGrid>
-        {isLive ? (
-          <BentoCard span={12} className="border-accent/40 bg-accent/5">
-            <LiveRaceTracker />
-          </BentoCard>
+        {activeSession ? (
+          <RoundLiveControl
+            activeSession={activeSession}
+            initialNowMs={currentNowMs}
+            season={year}
+            poleDriver={
+              poleRow
+                ? {
+                  driverName: poleRow.driverName,
+                  constructorName: poleRow.constructorName,
+                  constructorId: poleRow.constructorId,
+                  bestTime: poleRow.q3 || poleRow.q2 || poleRow.q1,
+                }
+                : null
+            }
+            weatherSummaryText={localizedWeather}
+            temperatureC={weather?.temperatureC ?? null}
+            windKmh={weather?.windKmh ?? null}
+            windLabel={weather?.windKmh ? tc('kmh', { value: weather.windKmh }) : null}
+            lengthKm={circuitFacts?.lengthKm ?? null}
+            corners={circuitFacts?.corners ?? null}
+            cornersShortLabel={tc('cornersShort')}
+          />
         ) : null}
 
         {raceSummary ? (
@@ -221,62 +265,33 @@ export default async function RoundPage({ params }: PageProps) {
           </BentoCard>
         ) : null}
 
-        {results.length > 0 ? (
-          <BentoCard span={sprint.length > 0 || quali.length > 0 || pitstops.length > 0 ? 8 : 12}>
-            <span className="label-caps mb-3 block text-text-mid">{t('classification')}</span>
-            {isProvisional(resultsData) ? <ProvisionalBadge /> : null}
-            <RaceResultsTable rows={results} />
-          </BentoCard>
-        ) : null}
+        <RoundSessionHub
+          year={year}
+          results={results}
+          sprint={sprint}
+          qualifying={quali}
+          pitstops={pitstops}
+          provisional={{
+            results: isProvisional(resultsData),
+            sprint: isProvisional(sprintData),
+            qualifying: isProvisional(qualiData),
+          }}
+          activeSessionId={activeSession?.id ?? null}
+          hasCompanionBrief={hasCompanionBrief}
+        />
 
-        {quali.length > 0 ? (
-          <BentoCard span={4}>
-            <span className="label-caps mb-3 block text-text-mid">{t('qualifying')}</span>
-            {isProvisional(qualiData) ? <ProvisionalBadge /> : null}
-            <QualifyingTable rows={quali} />
-          </BentoCard>
-        ) : null}
-
-        {pitstops.length > 0 ? (
-          <BentoCard span={sprint.length > 0 ? 6 : 4}>
-            <div className="mb-3 flex items-center justify-between">
-              <span className="label-caps text-text-mid">{t('pitStops')}</span>
-              <span className="data-tabular text-xs text-text-mid">{t('stopsCount', { count: pitstops.length })}</span>
-            </div>
-            <PitStopsTable rows={pitstops} results={results} />
-          </BentoCard>
-        ) : null}
-
-        {sprint.length > 0 ? (
-          <BentoCard span={6}>
-            <span className="label-caps mb-3 block text-text-mid">{t('sprint')}</span>
-            {isProvisional(sprintData) ? <ProvisionalBadge /> : null}
-            <RaceResultsTable rows={sprint} />
-          </BentoCard>
-        ) : null}
-
-        {results.length === 0 && quali.length === 0 && sprint.length === 0 && pitstops.length === 0 ? (
-          <BentoCard span={12}>
-            <span className="label-caps text-text-low">{t('notAvailable')}</span>
-          </BentoCard>
-        ) : null}
-
-        {circuitFacts?.note ? (
-          <BentoCard span={12} className="border-hairline/80 bg-white/[0.015]">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-hairline/40 pb-2 mb-2">
-              <span className="label-caps text-accent text-xs">
-                {locale === 'tr' ? 'Pist Teknik Notu' : 'Circuit Technical Brief'}
-              </span>
-              {circuitFacts.character ? (
-                <span className="font-mono text-[11px] text-text-low">
-                  {circuitFacts.character}
-                </span>
-              ) : null}
-            </div>
-            <p className="body-sm text-text-mid leading-relaxed">
-              <GlossaryLinkedText text={circuitFacts.note} locale={locale} />
-            </p>
-          </BentoCard>
+        {hasCompanionBrief && circuitId && circuitFacts ? (
+          <CircuitTechnicalBriefCard
+            circuitId={circuitId}
+            circuitName={circuitNameValue ?? circuitId}
+            locality={localityValue}
+            countryLabel={localizedCountry}
+            year={year}
+            facts={circuitFacts}
+            media={circuitMedia}
+            svgSrc={circuitSvg}
+            locale={locale}
+          />
         ) : null}
       </BentoGrid>
     </main>

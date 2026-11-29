@@ -921,6 +921,8 @@ export interface QualifyingRow {
   driverName: string;
   driverCode: string;
   constructorName: string;
+  driverId?: string;
+  constructorId?: string;
   q1: string | null;
   q2: string | null;
   q3: string | null;
@@ -936,8 +938,8 @@ export function getQualifyingRows(data: MrData | null): QualifyingRow[] {
         Q1?: string;
         Q2?: string;
         Q3?: string;
-        Driver?: { givenName?: string; familyName?: string; code?: string };
-        Constructor?: { name?: string };
+        Driver?: { driverId?: string; givenName?: string; familyName?: string; code?: string };
+        Constructor?: { constructorId?: string; name?: string };
       }>
       | undefined) ?? [];
   return results.map((r) => {
@@ -948,6 +950,8 @@ export function getQualifyingRows(data: MrData | null): QualifyingRow[] {
       driverName: `${given} ${family}`.trim() || '—',
       driverCode: (r.Driver?.code ?? '').toLowerCase(),
       constructorName: r.Constructor?.name ?? '—',
+      ...(r.Driver?.driverId ? { driverId: r.Driver.driverId.toLowerCase() } : {}),
+      ...(r.Constructor?.constructorId ? { constructorId: r.Constructor.constructorId.toLowerCase() } : {}),
       q1: r.Q1 ?? null,
       q2: r.Q2 ?? null,
       q3: r.Q3 ?? null,

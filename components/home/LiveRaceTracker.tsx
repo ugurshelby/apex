@@ -23,7 +23,19 @@ function pad(n: number): string {
  * flag it says results are on the way and links to the round page.
  * Polling slows down while the source is locked or failing (plan 1.7).
  */
-export function LiveRaceTracker({ startMs, resultsHref }: { startMs?: number | null; resultsHref?: string }) {
+export function LiveRaceTracker({
+  startMs,
+  initialNowMs,
+  resultsHref,
+  sessionLabel,
+  isRaceSession = true,
+}: {
+  startMs?: number | null;
+  initialNowMs?: number | null;
+  resultsHref?: string;
+  sessionLabel?: string | null;
+  isRaceSession?: boolean;
+}) {
   const t = useTranslations('ui.home.live');
   const [data, setData] = useState<LiveTimingResponse | null>(null);
   const [failed, setFailed] = useState(false);
@@ -63,18 +75,19 @@ export function LiveRaceTracker({ startMs, resultsHref }: { startMs?: number | n
   if (data?.live && !data.restricted && data.rows.length > 0) {
     const rows = data.rows.slice(0, MAX_ROWS);
     return (
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2.5">
         <span className="label-caps flex items-center gap-2 text-accent">
-          <span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent" />
-          {t('live')} · {data.sessionName ?? t('session')}
+          <span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent motion-reduce:animate-none" />
+          {t('live')} · {data.sessionName ?? sessionLabel ?? t('session')}
         </span>
         <ol className="flex max-w-md flex-col gap-1 font-mono text-[13px]">
           {rows.map((row) => (
-            <li key={row.driverNumber} className="flex items-center gap-2 text-text-mid">
-              <span className="w-4 text-right text-text-hi">{row.position}</span>
-              <span aria-hidden className="h-3 w-1 rounded-sm" style={{ backgroundColor: row.teamColour }} />
-              <span className="text-text-hi">{row.code}</span>
-              {row.interval ? <span className="text-text-low">{row.interval}</span> : null}
+            <li key={row.driverNumber} className="flex items-center gap-2.5 rounded-lg border border-white/[0.06] bg-white/[0.025] px-2.5 py-1 text-text-mid">
+              <span className="w-4 text-right font-semibold tabular-nums text-text-hi">{row.position}</span>
+              <span aria-hidden className="h-3.5 w-[3px] rounded-full" style={{ backgroundColor: row.teamColour }} />
+              <span className="font-semibold text-text-hi">{row.code}</span>
+              <span className="min-w-0 flex-1 truncate text-[11px] text-text-mid">{row.fullName}</span>
+              {row.interval ? <span className="tabular-nums text-text-low">{row.interval}</span> : null}
             </li>
           ))}
         </ol>
@@ -102,21 +115,37 @@ export function LiveRaceTracker({ startMs, resultsHref }: { startMs?: number | n
     );
   }
 
-  // Race running without a running order (free tier lock, or the proxy is down / still connecting).
-  return <LightsOutPanel startMs={startMs ?? null} connecting={!data && !failed} resultsHref={resultsHref} />;
+  // Session running without a live timing feed (free tier lock, or proxy connecting).
+  return (
+    <LightsOutPanel
+      startMs={startMs ?? null}
+      initialNowMs={initialNowMs ?? null}
+      connecting={!data && !failed}
+      resultsHref={resultsHref}
+      sessionLabel={sessionLabel}
+      isRaceSession={isRaceSession}
+    />
+  );
 }
 
 export function LightsOutPanel({
   startMs,
+  initialNowMs = null,
   connecting,
   resultsHref,
+  sessionLabel,
+  isRaceSession = true,
 }: {
   startMs: number | null;
+  initialNowMs?: number | null;
   connecting: boolean;
   resultsHref?: string;
+  sessionLabel?: string | null;
+  isRaceSession?: boolean;
 }) {
   const t = useTranslations('ui.home.live');
-  const [now, setNow] = useState<number | null>(null);
+  const tHub = useTranslations('ui.pages.round.hub');
+  const [now, setNow] = useState<number | null>(initialNowMs);
   useEffect(() => {
     const tick = () => setNow(Date.now());
     const first = setTimeout(tick, 0);
@@ -134,37 +163,50 @@ export function LightsOutPanel({
       : `${pad(Math.floor(elapsed / 3_600_000))}:${pad(Math.floor((elapsed % 3_600_000) / 60_000))}:${pad(Math.floor((elapsed % 60_000) / 1000))}`;
 
   return (
-    <div className="flex max-w-md flex-col gap-3" aria-busy={connecting}>
-      <div className="flex items-center gap-4">
+    <div className="flex max-w-lg flex-col gap-3" aria-busy={connecting}>
+      <div className="flex flex-wrap items-center gap-3.5">
+        {isRaceSession ? (
+          <span
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/60 px-2.5 py-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]"
+            role="img"
+            lang="en"
+            aria-label={t('lightsOut')}
+          >
+            {[0, 1, 2, 3, 4].map((i) => (
+              <span
+                key={i}
+                aria-hidden
+                className="h-3 w-3 rounded-full bg-surface-raised ring-1 ring-white/10"
+                style={{
+                  animation: `apexStartLight ${String(LIGHTS_OUT_S - i * LIGHT_STEP_S)}s linear ${String(i * LIGHT_STEP_S)}s both`,
+                }}
+              />
+            ))}
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-3 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-emerald-300">
+            <span aria-hidden className="h-2 w-2 animate-pulse rounded-full bg-emerald-400 motion-reduce:animate-none" />
+            {tHub('trackActive')}
+          </span>
+        )}
+        {/* F1's own phrase ("Lights out") in race mode; active session title during FP/Qualifying/Sprint. */}
         <span
-          className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-black/60 px-2.5 py-1.5"
-          role="img"
-          lang="en"
-          aria-label={t('lightsOut')}
+          lang={isRaceSession ? 'en' : undefined}
+          className="font-condensed text-3xl font-bold uppercase italic leading-none text-white sm:text-4xl"
+          style={{ fontFamily: 'var(--font-condensed)' }}
         >
-          {[0, 1, 2, 3, 4].map((i) => (
-            <span
-              key={i}
-              aria-hidden
-              className="h-3 w-3 rounded-full bg-surface-raised ring-1 ring-white/10"
-              style={{
-                animation: `apexStartLight ${LIGHTS_OUT_S - i * LIGHT_STEP_S}s linear ${i * LIGHT_STEP_S}s both`,
-              }}
-            />
-          ))}
-        </span>
-        {/* F1's own phrase in every locale; lang keeps Turkish casing from turning I into İ. */}
-        <span lang="en" className="font-condensed text-3xl font-bold uppercase italic leading-none text-text-hi" style={{ fontFamily: 'var(--font-condensed)' }}>
-          {t('lightsOut')}
+          {isRaceSession ? t('lightsOut') : `${sessionLabel ?? t('session')} · ${tHub('liveBadge')}`}
         </span>
       </div>
-      <div className="flex items-baseline gap-3">
-        <span className="label-caps text-accent">{t('raceClock')}</span>
-        <span className="font-mono text-[clamp(1.4rem,3.5vw,2.25rem)] leading-none tabular-nums text-text-hi" role="timer" aria-live="off">
+      <div className="flex flex-wrap items-baseline gap-3">
+        <span className="label-caps text-accent">
+          {isRaceSession ? t('raceClock') : tHub('sessionClock')}
+        </span>
+        <span className="font-mono text-[clamp(1.5rem,3.5vw,2.35rem)] font-semibold leading-none tabular-nums text-white" role="timer" aria-live="off">
           {clock}
         </span>
       </div>
-      <span className="text-sm leading-snug text-text-mid">{t('lockedBody')}</span>
+      <span className="text-sm leading-relaxed text-text-mid">{t('lockedBody')}</span>
       {resultsHref ? (
         <Link
           href={resultsHref}
