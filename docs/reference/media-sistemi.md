@@ -1,6 +1,6 @@
 # Medya (görsel) sistemi: pilot, takım, araç, pist
 
-Last verified: 2026-10-28 (§5, §11, §14: 8.1 alias eşleşmesi, 8.5 pilot 1280 px; §1, §4, §7, §8: 8.11b takım logosu durdu)
+Last verified: 2026-10-28 (alias eşleşmesi, 1280 px pilot portreleri, takım logosu devre dışı)
 
 
 > Tek cümlede: Site **hiçbir zaman** Wikimedia'ya (veya başka bir görsel kaynağına) kendi isteğiyle gitmez. Zamanlanmış bir iş (cron) her varlık için lisansı doğrulanmış tek bir görsel bulur, kendi WebP kopyasını Supabase Storage'a yükler, bilgisini `media_assets` tablosuna yazar. Sayfalar yalnızca bu tabloyu okur. Kayıt yoksa **placeholder** çizilir.
@@ -9,14 +9,14 @@ Last verified: 2026-10-28 (§5, §11, §14: 8.1 alias eşleşmesi, 8.5 pilot 128
 
 ## 1. Kararlar ve kapsam
 
-> **2026-10-28 (8.11b, sahip kararı 2026-10-27):** takım logoları artık ne temin edilir ne sunulur. `TEAM_LOGOS_ENABLED = false` (`lib/media/types.ts`): keşif `team` varlığı üretmez (araç varlıkları aynen), `claimDue` `team` satırı almaz (Wikimedia isteği yok, kuyrukta yer tutmaz), `getMediaBatch('team', …)` sorgusuz yer tutucu döner (`/api/media?type=team` dahil). Arayüz kendi takım işaretini gösterir (`TeamPlaceholder`, 8.11). `LOGO_OVERRIDES` ve logo kapıları kodda kalır; geri dönüş tek bayrak. `media_assets` takım satırları ve Storage dosyaları silinmedi (sahip onaylı ayrı veri temizliği). Aşağıdaki §4, §7, §8'deki takım logosu anlatımı bu tarihten beri geçmiştir.
+> **Not (2026-10-28):** takım logoları artık ne temin edilir ne sunulur. `TEAM_LOGOS_ENABLED = false` (`lib/media/types.ts`): keşif `team` varlığı üretmez (araç varlıkları aynen), `claimDue` `team` satırı almaz (Wikimedia isteği yok, kuyrukta yer tutmaz), `getMediaBatch('team', …)` sorgusuz yer tutucu döner (`/api/media?type=team` dahil). Arayüz kendi takım işaretini gösterir (`TeamPlaceholder`). `LOGO_OVERRIDES` ve logo kapıları kodda kalır; geri dönüş tek bayrak. Aşağıdaki §4, §7, §8'deki takım logosu anlatımı tarihsel referans amaçlıdır.
 
 | Konu | Karar |
 |---|---|
 | Pilot / araç | Varlık başına **1 görsel** yeter |
 | Takım | **1 logo** yeter (şeffaf ya da arka planlı) |
 | Pist | Son ~20–30 yılın pistleri + ikonik tarihî pistler (Nürburgring vb.) |
-| Lastik | **Kapsam dışı** (SVG seti sahibin elinde) |
+| Lastik | **Kapsam dışı** (yerel SVG seti `public/tyres/` altında tutulur) |
 | Dönem | Otomatik keşif **2018 → bugün**. Eski sezonlar (1950–2017) sonraki faz |
 | Araç | **Sezona özel**: `mclaren:2025` yalnızca 2025 aracıdır. Önceki/sonraki sezonun aracı **asla** gösterilmez; yoksa placeholder |
 | İkonik araçlar | Sezondan bağımsız, elle derlenmiş liste (`data/media/curated.ts`): F2004, MP4/4, RB19, W05/W11/W14, W196, 312T… |
@@ -70,7 +70,7 @@ Migration: `supabase/migrations/20261006000001_media_assets.sql`
 | `entity_key` | Aşağıdaki anahtar kuralları |
 | `aliases` | Aynı varlığın diğer kimlikleri (F1DB: `lewis-hamilton`, `red-bull`…) |
 | `status` | `pending` (hiç çözülmedi) · `resolved` (görsel var) · `missing` (uygun görsel bulunamadı → placeholder) |
-| `review` | `auto` (sistem seçti) · `approved` (sahip onayladı, yeniden aranmaz) · `rejected` (sahip gizledi; dosya bir daha seçilmez) |
+| `review` | `auto` (sistem seçti) · `approved` (elle onaylandı, yeniden aranmaz) · `rejected` (gizlendi; dosya bir daha seçilmez) |
 | `variants` | `[{w,h,path,bytes}]` WebP varyantları (Storage yolları) |
 | `width`/`height`, `blur_data_url`, `dominant_color` | Layout kayması ve blur-up için |
 | `author`, `license`, `license_url`, `attribution`, `source_page_url`, `source_file` | Atıf ve takedown izi |
@@ -110,7 +110,7 @@ Her aşama toplu (batch) çalışır; ilk **yeterli** aday bulunan aşamada duru
 |---|---|
 | **driver** | ① curated dosya (varsa) → ② Wikidata **P18** (aktif pilotsa ve fotoğraf son 2 yıldan eskiyse sıradaki aşamaları da dener) → ③ aktif pilotlar için Commons `"<isim> <sezon>"` araması → ④ Wikidata Commons kategorisi (P373) → ⑤ Commons `"<isim> Formula 1"` araması → **placeholder** |
 | **team** (logo) | ① curated → ② Wikidata **P154** (logo) → ③ Commons `"<takım> logo"` aramaları (SVG tercih, en yeni yıl, renkli) → **placeholder** |
-| **team** (sahip seçimi) | `data/media/curated.ts` `LOGO_OVERRIDES` içinde `placeholderOnly: true` olan takım hiç aranmaz, her zaman placeholder (McLaren, 2026-10-13: Commons'taki tüm logoları koyu zeminde okunmayan siyah yazı). Canlı satır `review='rejected'` yapılır; bir sonraki `sync-media` onu `missing`'e çevirir. |
+| **team** (katalog istisnası) | `data/media/curated.ts` `LOGO_OVERRIDES` içinde `placeholderOnly: true` olan takım hiç aranmaz, her zaman placeholder (ör. koyu zeminde okunmayan monokrom Commons logoları). Canlı satır `review='rejected'` yapılır; bir sonraki `sync-media` onu `missing`'e çevirir. |
 | **car** (sezonluk) | Commons `"<takım> <sezon> Formula One"` aramaları (takımın Wikipedia başlığı da kullanılır) + varsa `data/media/curated.ts` `CAR_MODELS` şasi adı (`"Red Bull RB16B"`). **Sezon kapısı:** dosya adındaki/metadata'daki yıl sezonla birebir eşleşmeli → **placeholder** |
 | **car** (ikonik) | Yalnızca elle derlenmiş `files` listesi (sırayla) → opsiyonel `query` → placeholder |
 | **circuit** | ① curated → ② Wikidata P18 → ③ P373 kategorisi (kaynak `commons-category`: pistin kendi Commons kategorisine konmuş dosyalar; adında yarış sözcüğü olmayan pistler — Red Bull Ring, Kyalami, AVUS — yalnızca böyle tanınır) → ④ Commons `"<pist> aerial/circuit"` → ⑤ `"<pist> grandstand / paddock pit lane / Formula One"` ve `"<yer> Grand Prix"` → **placeholder** |
@@ -159,7 +159,7 @@ Yerel/kuru deneme (DB'ye yazmaz, env dosyası okumaz): `npx tsx scripts/media-sy
 - **BY-SA:** Bizim yeniden kodladığımız kopya türev sayılabilir; atıf + lisans bağlantısı bu yüzden önemlidir. Görseller yalnızca kendi alanımızda sunulur; yeniden lisanslamıyoruz.
 - **Takım logoları:** Telif hakkı (basit logo → PD) ile **marka hakkı** ayrı şeydir. Logolar `is_trademark = true` işaretlidir. Sitede "bağımsız, resmî olmayan fan projesi; marka ve logolar sahiplerine aittir" notu bulunmalıdır; logo, takımla bağlantı izlenimi vermeyecek şekilde (yalnızca takımı tanımlamak için) kullanılmalıdır.
 - **"Public domain, bilinmeyen yazar" etiketi** (özellikle 1950'ler): Commons etiketine güveniyoruz, hukuki garanti değildir. İkonik eski araçlarda sınırlıdır; şüpheli olanı `review = 'rejected'` ile gizleyin (Bölüm 13).
-- **Takedown:** Hak sahibi talebi → ilgili satırı `rejected` yapıp görseli anında gizleyin; dosya bir daha seçilmez. Politika sayfasında bir iletişim yolu bulunmalı (iletişim adresi sahibin kararıdır).
+- **Takedown:** Hak sahibi talebi → ilgili satırı `rejected` yapıp görseli anında gizleyin; dosya bir daha seçilmez. Politika sayfasında bildirim/iletişim yolu açıkça yer alır.
 - **Kullanılmayanlar:** `media.formula1.com` ve OpenF1 `headshot_url` (FOM'a ait), takım basın portalları (kullanım şartları yeniden dağıtıma izin vermiyor).
 
 Bu bir hukuki görüş değildir; sistem, riski azaltan teknik kapılar ve bir izleme/gizleme kanalı sağlar.
@@ -312,13 +312,12 @@ Boyutlar (en büyük varyant): pilot ort. 44 KB (maks 130), logo ort. 15 KB (mak
 
 ---
 
-## 13. İşletme (sahip için)
+## 13. İşletme ve Bakım
 
-**Canlıya alma sırası (her adım sahibin onayıyla):**
-1. ~~Migration'ı uygulayın~~ **Yapıldı (2026-10-06, sahip onayıyla, Supabase MCP):** `20261006000001_media_assets.sql` + `20261006000002_push_service_role_grants.sql` uygulandı ve `schema_migrations` geçmişine repo sürümleriyle kaydedildi. Doğrulama: RLS, anon'a yalnızca 20 arayüz kolonu açık (gerçek anon REST: genel kolon 200, `last_error` ve `select=*` 401), `media` bucket (public, 3 MB, webp), `service_role` tam yetkili.
-2. `MEDIA_CONTACT` Vercel Production'a eklendi (sahip, 2026-10-06; değer repoda tutulmaz). Anlamı: Değer gizli değildir; Wikimedia'nın User-Agent politikası, isteği yapanın ulaşılabilir olmasını ister. İzlediğiniz bir e-posta adresi (ör. ileride `contact@…`) ya da proje adresi (repo URL'si) olur; boşsa site URL'si kullanılır. Commit edilmez.
-3. Deploy'dan sonra `sync-media` GitHub workflow'u saatlik backlog'u eritir (ilk gün birkaç saat); hemen başlatmak için workflow'u `workflow_dispatch` ile elle tetikleyin (repo secret `CRON_SECRET_KEY` ve var `SITE_URL` diğer workflow'larla ortaktır).
-4. İlerleme: aşağıdaki SQL'ler.
+1. **Uygulanan migration'lar:** `20261006000001_media_assets.sql` + `20261006000002_push_service_role_grants.sql` canlı veritabanında kayıtlıdır (RLS, anon'a yalnızca 20 arayüz kolonu açık, `media` bucket public / 3 MB / webp, `service_role` tam yetkili).
+2. **`MEDIA_CONTACT`:** Vercel Production ortam değişkeni olarak tanımlıdır (repoda tutulmaz). Wikimedia'nın User-Agent politikası gereği iletişim adresi ya da proje URL'si taşır; boşsa site URL'si kullanılır.
+3. Deploy sonrası `sync-media` zamanlayıcısı backlog'u kademeli eritir; istenirse `.github/workflows/sync-media.yml` `workflow_dispatch` ile elle tetiklenebilir.
+4. İlerleme izleme sorguları:
 
 **İzleme:**
 ```sql
@@ -344,7 +343,7 @@ Görsel **anında** herkese kapanır. Bir sonraki cron çalışması dosyayı ka
 
 **2026-10-07 ek arama sonucu (gerçek Wikimedia'ya karşı kuru çalıştırma, DB'ye yazmadan):** 26 `missing` + 5 `pending` varlıktan 14 araç (hepsi) ve 4 pist (Kyalami, Red Bull Ring, Miami, Hockenheimring) çözüldü; Aintree, AVUS, Yeongam, Jeddah, Losail, Madring, Las Vegas ve 6 takım logosu (Ferrari, Racing Bulls, Cadillac, Toro Rosso, AlphaTauri, Force India) bilinçli olarak placeholder'da kaldı (serbest/uygun fotoğraf yok ya da uygun olmayanlar elendi). Canlıya geçince `RESOLVER_VERSION = 2` bu satırları kendiliğinden yeniden dener.
 
-**Eski sezonlar (1950–2017):** Şimdilik kapsam dışı. `MEDIA_MIN_SEASON` (`lib/media/sync.ts`) düşürülünce aynı sistem geriye doğru genişler. **Sistem oturunca bu genişletmeyi hatırlatın.**
+**Eski sezonlar (1950–2017):** Şimdilik kapsam dışı. `MEDIA_MIN_SEASON` (`lib/media/sync.ts`) düşürülünce aynı sistem geriye doğru genişler.
 
 ---
 

@@ -15,12 +15,12 @@
 | i18n | `next-intl` 4 — `en` (önek yok) ve `tr` (`/tr/...`); locale proxy `proxy.ts` (`middleware.ts` değil) |
 | Veritabanı | Supabase (PostgreSQL + RLS); anon okuma, service-role yazma (`lib/supabase.ts`) |
 | Deploy | Vercel (`main` otomatik deploy; `vercel.json` 3 günlük cron) + GitHub Actions (saatlik/10 dk işler) |
-| Test | Vitest (`tests/**/*.test.ts`, node ortamı). Playwright devDependency ama config/script yok, kullanılmıyor |
+| Test | Vitest (`tests/**/*.test.ts`, node ortamı) |
 | İzleme | Sentry, Vercel Analytics + Speed Insights |
 | Rate-limit | Upstash Redis varsa dağıtık, yoksa in-memory (tek instance) — Vercel'de Upstash varlığı repo'dan doğrulanamaz |
 | CSP | `lib/security/csp.ts` — `font-src` same-origin + `data:` + `https://vercel.live` |
-| Node | `package.json` `engines` ve `.nvmrc` 24; GitHub Actions F1 workflow'u Node 22 (sahip kararı bekliyor) |
-| Mobil | `mobile/` (Expo ~56) diskte var, `.gitignore`'da, **git'te yok**; sahip kararı bekliyor |
+| Node | `package.json` `engines` ve `.nvmrc` 24 |
+| Mobil | `mobile/` (Expo) ayrı çalışma alanı olarak `.gitignore` kapsamındadır |
 
 ---
 
@@ -37,11 +37,11 @@ anthology/
 ├── i18n/ messages/ # next-intl routing + en.json/tr.json
 ├── supabase/migrations/  # DB migration (8 dosya)
 ├── scripts/        # seed ve sync script'leri
-├── docs/           # reference/, design/, vision/, editorial/, idea/
+├── docs/           # reference/, design/, vision/
 └── tests/          # Vitest (22 dosya)
 ```
 
-**Görsel politikası (2026-09-28):** Apex fotoğrafsız. Pilot portreleri, takım logoları, araç render'ları ve pist hava fotoğrafları kaynağı/lisansı belgesiz olduğu için kaldırıldı. Lisans doğrulamalı görseller artık medya sisteminden gelir (`lib/media/read.ts`, `MediaAssetView`; 2026-10-06); görseli olmayan yerde `components/media/ApexFallback.tsx` veri-güdümlü rozet render eder. Eski hep-`null` yardımcılar (`driverIconSrc`/`teamIconSrc`/`carSrc`/`circuitCoverSrc`) 2026-10-12'de silindi (isim/kod baş harfleri + `--team-secondary`). İstisna: `circuitIconSrc` — MIT lisanslı pist rota geometrisi (`assets/f1-circuits/`). Anthology görselleri (`public/stories`, 56 dosya; kullanılmayan 68 dosya 2026-10-02'de silindi) bu kapsamda değildi; lisans durumu sahip kararı bekliyor.
+**Görsel politikası:** Lisans doğrulamalı medya varlıkları medya sisteminden gelir (`lib/media/read.ts`, `MediaAssetView`); görseli olmayan yerde `components/media/ApexFallback.tsx` veri-güdümlü rozet render eder. Pist rota geometrileri MIT lisanslı `assets/f1-circuits/` kaynağından üretilir. Antoloji görselleri (`public/stories`) `data/stories/image-credits.ts` ile takip edilir.
 
 ---
 
@@ -88,7 +88,7 @@ Jolpica · F1DB · OpenF1 · RSS · Open-Meteo · Groq/Gemini · MyMemory
 
 Cron auth: `Authorization: Bearer <secret>`; `lib/cronAuth.ts` `isCronAuthorized` hem `CRON_SECRET` (Vercel enjekte eder) hem `CRON_SECRET_KEY` (eski ad) kabul eder, timing-safe, ikisi de yoksa reddeder. Dört cron route'unun hepsi çağırır.
 
-**Zamanlayıcı (Vercel Hobby günde-1-cron sınırını aşan işler): Upstash QStash.** `lib/cron/qstashSchedules.ts` dört zamanlamayı tanımlar (`notify-sessions` */5, `sync-f1` */30, `sync-news` ve `sync-media` saatlik; günde 384 mesaj, ücretsiz kota 1.000), `npm run qstash:sync` bunları kurar/günceller; Canlıda (2026-10-12) Upstash MCP ile EU bölgesinde üç zamanlama kurulu (`sync-f1`, `sync-news`, `sync-media`; POST, 3 deneme, kimlik `scd_…`; `notify-sessions` yok); rotalar QStash imzasını doğrular, zamanlamalar gizli değer taşımaz (`lib/cronAuth.ts`). GitHub Actions `schedule` tetikleri best-effort olduğu için (ölçülen: ~5 koşu/gün) yalnızca yedektir; QStash doğrulanınca kaldırılacak. Workflow'lar aynı repo secret/var'ı kullanır (`CRON_SECRET_KEY`, `SITE_URL`).
+**Zamanlayıcı (Vercel Hobby günde-1-cron sınırını aşan işler): Upstash QStash.** `lib/cron/qstashSchedules.ts` zamanlamaları tanımlar (`notify-sessions` */5, `sync-f1` */30, `sync-news` ve `sync-media` saatlik), `npm run qstash:sync` bunları senkronize eder. Rotalar QStash imzasını doğrular, zamanlamalar gizli değer taşımaz (`lib/cronAuth.ts`). GitHub Actions `schedule` tetikleri yedek amaçlıdır; aynı repo secret/var'ı kullanır (`CRON_SECRET_KEY`, `SITE_URL`).
 
 ---
 

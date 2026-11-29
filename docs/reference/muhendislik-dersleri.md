@@ -23,7 +23,7 @@ Aşağıdaki maddeler log'lardan çıkarılmış gerçek olaylardır. Format: **
 |---|-----------|----------|
 | 1 | `/season`, `/circuits`, `/anthology` `revalidate` olmadan build → **build-time'da donmuş** statik HTML; cron DB'yi güncelliyor ama sayfa eski kalıyordu. | DB okuyan sayfalara **`export const revalidate = 900`** (ISR) veya kritik sayfalara **`revalidate = 0` + `dynamic = 'force-dynamic'`**. `/season` artık force-dynamic; `/circuits` ve `/anthology` ISR 900. `/news` ve `/` → `revalidate = 0`. |
 | 2 | Home `revalidate=0` (canlı) iken `/season` `revalidate=900` → **aynı standings farklı puan** (156 vs 131). | Season'ı home ile aynı tazelik yoluna al: `force-dynamic` + `fetchSeasonSnapshotTyped` staleness/content-invalid guard'ları. |
-| 3 | `npm run build` sırasında paralel build → **"Another next build process is already running"**. | `.next/BUILD_ID` kilidini bekle veya temizle (`Remove-Item .next -Recurse`). Paralel agent'lar aynı anda build koşturmasın. |
+| 3 | `npm run build` sırasında paralel build → **"Another next build process is already running"**. | `.next/BUILD_ID` kilidini bekle veya temizle (`Remove-Item .next -Recurse`). Aynı anda iki `next build` çalıştırma. |
 
 ### 2.2 Veri katmanı: DB vs canlı Jolpica
 
@@ -96,7 +96,7 @@ Aşağıdaki maddeler log'lardan çıkarılmış gerçek olaylardır. Format: **
 | Asset path çözümleme | `lib/assets/f1-icons.ts` | Sezon parametresi zorunlu (tarihsel görünüm) |
 | Takım renkleri (UI bar/chip) | `config/team-colors.ts` | 2026 grid; ikonlardan bağımsız |
 | Constructor palette (SVG üretim) | `assets/data/constructor-palette.json` | `generate-historical-assets.mjs` |
-| Tasarım kuralları | `pre-plans/DESIGN_SYSTEM.md` | Accent yalnız `#ff1801`, 0 radius/shadow |
+| Tasarım kuralları | `docs/design/apex-design.md` | Tek aksiyon rengi `#ff1801`, token kaynağı `app/globals.css` |
 
 **Döngü yasağı:** `f1Calendar.ts` leaf modül — `lib/data/f1.ts` ona bağımlı, tersi yok.
 
@@ -114,8 +114,7 @@ Yeni ortam kurulumu veya deploy sonrası:
 - [ ] **Cron prod teyit:** `curl -H "Authorization: Bearer $CRON_SECRET_KEY" https://<site>/api/cron/sync-f1?scope=season`
 - [ ] **2026 placeholder snapshot temizliği (opsiyonel):** sync-f1 cron tetikle → DB'deki boş F1DB snapshot'larını Jolpica ile güncelle; read-layer guard yine de korunmalı
 - [ ] **GitHub Actions yeniden açma (opsiyonel):** repo secret `CRON_SECRET_KEY` + var `SITE_URL` → `sync-f1-race-aware.yml` schedule geri ekle
-- [ ] **Lighthouse:** prod URL'de manuel ölçüm (otomasyon yok)
-- [ ] **Asset audit:** `npx tsx assets/scripts/audit-missing-assets.ts` → `MISSING_ASSETS.md` (script repo'da; üretim öncesi çalıştır)
+- [ ] **Lighthouse:** prod URL'de ölçüm (`.github/workflows/lighthouse.yml`)
 
 ---
 
@@ -132,10 +131,9 @@ Hobby planda günde 1 cron → yarış haftası için **read-layer staleness** v
 | Ne arıyorsun? | Nereye bak |
 |---------------|------------|
 | Temel Vizyon & Amaç | `docs/vision/apex-vision.md` |
-| Tasarım Sistemi (Master SSOT) | `docs/design/apex-design.md` |
+| Tasarım Sistemi | `docs/design/apex-design.md` |
 | Sistem Referansı & Ölçümler | `docs/reference/apex-reference.md` |
 | Backend & Veri Mimarisi | `docs/reference/mimari.md` |
-| Operasyonel Prosedürler | `docs/procedures.md` |
 | F1 temporal mantık | `lib/f1Calendar.ts` |
 | F1 okuma katmanı | `lib/data/f1.ts`, `lib/f1/snapshotStaleness.ts` |
 | F1 yazma / cron | `lib/f1Ingest.ts`, `app/api/cron/sync-*/route.ts` |

@@ -1,10 +1,7 @@
 # Apex — Siber Güvenlik ve Mimari Durum Tespiti
 
-> **Döküman Kimliği & Amacı:** Bu döküman, Apex projesinin mevcut kod tabanı, veritabanı katmanı, API rotaları ve altyapı konfigürasyonu üzerinden gerçekleştirilen teknik siber güvenlik incelemesinin bulgularını içerir.  
-> **Tarih:** 2026-10-16  
-> **Rol:** Proje Siber Güvenlik Uzmanı  
-> **Kapsam:** DoS/Kaynak Tüketimi, LLM Maliyet Güvenliği (Financial DoS), Dağıtık Hız Sınırlama (Rate Limiting), Veri Şifreleme & Hashing, En Az Yetki İlkesi (Least Privilege), WAF, Girdi Doğrulama (Input Validation) ve Otomasyonlu Güvenlik Denetimleri.  
-> **Kural:** Yorum katılmaksızın, doğrudan kodda ve sistemde ölçülen/görülen somut gerçeklikler referans verilerek kaydedilmiştir.
+> **Kapsam:** Apex kod tabanı, veritabanı katmanı, API rotaları ve altyapı konfigürasyonunun teknik güvenlik değerlendirmesi (DoS/kaynak tüketimi, LLM maliyet koruması, rate limiting, erişim izolasyonu, girdi doğrulama ve CI güvenlik taramaları).  
+> **Tarih:** 2026-10-16 (güncelleme notları ilgili bölümlerde işlenmiştir)
 
 ---
 

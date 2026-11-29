@@ -28,7 +28,7 @@ Formula 1 odaklı arşiv ve canlı veri sitesi. Sezon takvimi, puan durumu, pilo
 | Dil | next-intl (EN + `/tr`) |
 | Veri kaynakları | Jolpica/Ergast, F1DB, OpenF1, Open-Meteo, RSS, Groq/Gemini (haber yazımı), MyMemory (çeviri) |
 | İzleme | Sentry, Vercel Analytics & Speed Insights |
-| Test | Vitest (Playwright kurulu ama kullanılmıyor) |
+| Test | Vitest |
 
 ## Kurulum
 
@@ -97,7 +97,7 @@ Her sayfa `en` (önek yok) ve `tr` (`/tr/...`) olarak vardır.
 | `/news`, `/news/[id]` | Haberler |
 | `/tech-glossary` | Terim sözlüğü |
 | `/disclaimer`, `/privacy`, `/terms`, `/dmca` | Yasal sayfalar |
-| `/api/*` | 13 route handler (4 cron, `f1-season`, `live-timing`, `news`, `push/register`, season/circuit/career) |
+| `/api/*` | 14 route handler (5 cron, `f1-season`, `live-timing`, `media`, `push/register`, season/circuit/career) |
 
 ## Mimari (kısa)
 
@@ -130,7 +130,7 @@ npm run typecheck           # Tip kontrolü
 | [`docs/README.md`](docs/README.md) | Master dokümantasyon indeksi ve haritası |
 | [`docs/PRODUCT.md`](docs/PRODUCT.md) | Proje ve ürün tanıtım vitrini |
 | [`docs/vision/apex-vision.md`](docs/vision/apex-vision.md) | Temel vizyon ve misyon rehberi (Pusula) |
-| [`docs/design/apex-design.md`](docs/design/apex-design.md) | Ana tasarım sistemi mimarisi (SSOT) |
+| [`docs/design/apex-design.md`](docs/design/apex-design.md) | Tasarım sistemi ve token mimarisi |
 | [`docs/reference/apex-reference.md`](docs/reference/apex-reference.md) | Ölçülmüş durum, mimari, veri, güvenlik, boşluklar |
 | [`docs/reference/muhendislik-dersleri.md`](docs/reference/muhendislik-dersleri.md) | Mühendislik dersleri ve geçmiş tuzaklar |
 

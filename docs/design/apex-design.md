@@ -57,7 +57,7 @@ Tasarım araçlarının çelişmesini engellemek için kurulan bağlayıcı katm
 
 ## 3. Renk Mimarisi ve Token'lar
 
-> **Token'ların tek kaynağı koddur: `app/globals.css` (`:root` ve `@theme inline`).** Bu bölüm ve `docs/design/tokens.json` onun aynasıdır; ayrışırlarsa kod doğrudur ve doküman aynı commit'te düzeltilir. `docs/design/apex-design-language.md` token tekrarlamaz, buraya bağlanır.
+> **Token'ların tek kaynağı koddur: `app/globals.css` (`:root` ve `@theme inline`).** Bu bölüm ve `docs/design/tokens.json` onun aynasıdır; ayrışırlarsa kod doğrudur ve doküman aynı commit'te düzeltilir.
 
 Apex karanlık mod öncelikli çalışır. Saf siyah (`#000000`) yerine derin nötrler ve tek bir imza kırmızısı kullanılır.
 
@@ -92,7 +92,7 @@ Kontrast oranları `--bg` / `--surface` / `--surface-raised` zeminlerine göre h
 
 ### 3.4 Telemetri Durum Renkleri (henüz token değil)
 
-Bu renkler kodda bileşen içinde sabit hex olarak kullanılıyor (`components/circuit/CircuitElevationProfile.tsx`, `components/season/ResultsTable.tsx`, `components/standings/GarageTeamPanel.tsx`). Token'a taşınmaları açık iştir; o zamana kadar yeni kod aynı değerleri kullanır, yeni ton eklemez.
+Bu renkler kodda bileşen içinde sabit hex olarak kullanılıyor (`components/circuit/CircuitElevationProfile.tsx`, `components/round/RoundSessionHub.tsx`, `components/standings/GarageTeamPanel.tsx`). Token'a taşınmaları açık iştir; o zamana kadar yeni kod aynı değerleri kullanır, yeni ton eklemez.
 
 | Önerilen token | Değer | Anlam |
 | :--- | :--- | :--- |

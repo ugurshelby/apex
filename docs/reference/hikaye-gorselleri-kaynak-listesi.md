@@ -4,7 +4,7 @@
 
 Durum: **56 görsel, 0 kaynaklı, 56 kaynağı doğrulanmamış.**
 
-## Kurallar (sahip kararı, 2026-10-07)
+## Kurallar
 
 - Hikâye görselleri **gerçek fotoğraf** olmalı: yapay zekâ ile üretilmiş veya SVG/çizim olamaz.
 - Sayfada ticari olmayan, editoryal kullanım belirtilir; kaynağı bilinen görselde kaynak adı yazılır ve görsel özgün sayfaya bağlanır.

@@ -42,15 +42,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
-    // Monorepo siblings, local tooling and archives: not part of the app surface.
-    ".superpowers/**",
-    ".claude/**",
-    ".agents/**",
-    ".work/**",
+    // Local hidden tooling directories and separate workspaces:
+    ".*/**",
     "mobile/**",
-    "old-versions-valuable-files/**",
-    "pre-plans/**",
-    "docs/apex-old-version-valuable-files/**",
   ]),
 ]);
 

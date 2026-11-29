@@ -1,4 +1,4 @@
-/* APEX service worker (Faz 2).
+/* APEX service worker.
  *
  * Strategy:
  *  - Navigations (HTML pages): network-first, fall back to cache, then to the

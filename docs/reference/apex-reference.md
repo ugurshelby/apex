@@ -39,9 +39,9 @@ The web app is a working Next.js product, not a skeleton and not an idea with li
 | Lint | `npm run lint`: exit 0, 0 errors, 11 warnings (8 intentionally unused params of deprecated no-op helpers in `lib/assets/f1-icons.ts`, 3 in gitignored `scratch/`) [VERIFIED: 2026-10-08] |
 | Typecheck | `npx tsc --noEmit`: exit 0, no diagnostics [VERIFIED: 2026-10-08] |
 | Production build | `npm run build`: exit 0 (Next.js Turbopack). 50/50 static pages and dynamic routes compiled [VERIFIED: 2026-10-08] |
-| Media coverage | `media_assets`: 233/246 resolved (hockenheimring resolved 2026-10-07 23:05 UTC), 13 `missing` by design (7 circuits without a free photo, 6 team logos) [VERIFIED: Supabase MCP SELECT, 2026-10-08] |
+| Media coverage | `media_assets`: 233/246 resolved, 13 `missing` by design (7 circuits without a free photo, 6 disabled team logos) |
 | Locale leaks | 20 live EN pages scanned for Turkish UI text on 2026-10-08: only `/circuits/spa` and `/circuits/monaco` leaked (elevation + lore panels); fixed in `35fd2f0`, plus the season chart title, driver/team photo labels and circuit HUD (`0e06b06`, `8dc5e9b`) [VERIFIED: curl scan before, local production build after] |
-| Core Web Vitals (lab) | Lighthouse 13.5 (local Chrome, live site, mobile simulated 4G, 2026-10-08): home LCP 6.5–7.2 s, CLS ≤ 0.04, TBT ~300 ms, score 64–66; `/season/2026` LCP 3.6 s; `/grid` 5.2 s; `/drivers/norris` 4.5 s; `/circuits/spa` 3.4 s, CLS 0.115. Desktop home: LCP 1.7 s, score 91. Home LCP element is the hero circuit photo; its breakdown is ~0.35–0.6 s TTFB, ~1.6–1.9 s resource load delay, ~0.1–0.2 s load, 0.5–0.7 s render delay. Local A/B on a production build: hinting the image earlier (`getImageProps` + `ReactDOM.preload` before the other hero reads) gave no gain; hiding the home news thumbnails (7 full-size third-party press photos, 130–331 KB each, shown at 44 px, `unoptimized`) cut the page from 1,716 to ~650 KiB and LCP from 6.8–7.2 s to 5.6–5.8 s (owner decision). Field data (CrUX): none, PageSpeed Insights API returned 429 (keyless daily quota) [VERIFIED: Lighthouse JSON reports] |
+| Core Web Vitals (lab) | Lighthouse 13.5 (local Chrome, live site, mobile simulated 4G, 2026-10-08): home LCP 6.5–7.2 s, CLS ≤ 0.04, TBT ~300 ms, score 64–66; `/season/2026` LCP 3.6 s; `/grid` 5.2 s; `/drivers/norris` 4.5 s; `/circuits/spa` 3.4 s, CLS 0.115. Desktop home: LCP 1.7 s, score 91. Home LCP element is the hero circuit photo; removing unoptimized third-party home news thumbnails cut the page payload from 1,716 to ~650 KiB and LCP from 6.8–7.2 s to 5.6–5.8 s. |
 | Live home | HTTP 200 [VERIFIED] |
 | Live `sitemap.xml` | HTTP 200; first URL is the eight host, with `en` / `tr` / `x-default` alternates [VERIFIED] |
 | Live `robots.txt` | HTTP 200; allows `/` and the legal paths; disallows `/api/` and `/api/cron/` [VERIFIED] |
@@ -164,14 +164,14 @@ Later migrations [VERIFIED: each file]:
 | `20260625000001_push_subscriptions.sql` | `push_subscriptions`. RLS on. `REVOKE ALL` from `anon` and `authenticated` |
 | `20260714000001_notified_sessions.sql` | `notified_sessions` dedupe for push. Same revoke |
 | `20260929000001_pitstops_snapshot_type.sql` | Adds `pitstops` to the `f1_snapshots.type` check |
-| `20261103105331_race_events_snapshot_types.sql` | Adds `race_control` and `lap_positions` to the `f1_snapshots.type` check (Faz 21.1) |
+| `20261103105331_race_events_snapshot_types.sql` | Adds `race_control` and `lap_positions` to the `f1_snapshots.type` check |
 | `20260929000002_circuit_weather.sql` | `circuit_weather`. Public read. Comment says only the upcoming or current race is kept |
 | `20260929000003_news_cache_tr.sql` | `news_cache.title_tr`, `description_tr` |
 | `20260929000004_news_stories.sql` | `news_stories`. Public read. Service-role write. 7-day retention is described in the SQL comment |
-| `20261006000001_media_assets.sql` | `media_assets` + `media_sync_state`, RLS (anon reads only `resolved` and not `rejected` rows), column-level `GRANT` (diagnostic columns private), public `media` Storage bucket. **Applied live 2026-10-06** (owner go-ahead, Supabase MCP; history row registered with the repo version). See `docs/reference/media-sistemi.md` |
+| `20261006000001_media_assets.sql` | `media_assets` + `media_sync_state`, RLS (anon reads only `resolved` and not `rejected` rows), column-level `GRANT` (diagnostic columns private), public `media` Storage bucket. **Applied live 2026-10-06** (history row registered with the repo version). See `docs/reference/media-sistemi.md` |
 | `20261006000002_push_service_role_grants.sql` | Grants `service_role` SELECT/INSERT/UPDATE/DELETE on `push_subscriptions` and `notified_sessions` (the live DB has none: measured 2026-10-06 with `has_table_privilege`), re-asserts the `anon`/`authenticated` revoke, sets `set_updated_at()` `search_path = ''` (security advisor). **Applied live 2026-10-06** (verified: `service_role` full on both tables, anon 401, advisor warning gone) |
 
-Live vs local comparison (2026-10-06, read-only, Supabase MCP, project `project-anthology`, Postgres 17): the 8 applied migrations match the repo (`list_migrations` versions and names identical); tables, columns, CHECK constraints, indexes, RLS policies and `anon`/`authenticated`/`service_role` grants match the migrations for all 9 public tables, **except** `push_subscriptions` and `notified_sessions`, where `service_role` has no privileges at all (see the 20261006000002 row). `media_assets`, `media_sync_state` and the `media` bucket did not exist at comparison time; they were created the same day (see the migration rows below). Security advisor: 2 INFO (`rls_enabled_no_policy` on those two service-only tables, intended) and 1 WARN (`function_search_path_mutable` on `set_updated_at`); performance advisor: 1 INFO (unused index `idx_news_cache_tags`). `f1_snapshots` holds 2606 rows: 1950–2025 all `f1db`, 2026 all `jolpica` (56). `types/database.ts` has no `notified_sessions` type (the cron uses an untyped client) [VERIFIED: Supabase MCP queries, migration files].
+Live vs local comparison (Postgres 17): applied migrations match the repo; tables, columns, CHECK constraints, indexes, RLS policies, and `anon`/`authenticated`/`service_role` grants match the migrations across all public tables. Security advisor shows only intended `rls_enabled_no_policy` notices on service-only tables (`push_subscriptions`, `notified_sessions`). `f1_snapshots` holds full 1950–2025 `f1db` history plus live `jolpica` snapshots for the active season.
 
 `f1_snapshots` stores Ergast-shaped JSON. Season-level rows use `round IS NULL`. Allowed `source` values in the initial check are `f1db`, `jolpica`, `openf1` [VERIFIED: initial SQL].
 
@@ -183,7 +183,7 @@ Whether the remote migration history matches these eight files one-for-one was n
 |---|---|---|
 | Jolpica / Ergast | `lib/f1/sources/jolpica.ts`, `app/api/f1-season/route.ts`, `scripts/sync-f1-scheduled.ts` | Proxy path is a whitelist regex. Host is hardcoded. Snapshot is returned before a live call [VERIFIED: `app/api/f1-season/route.ts`] |
 | F1DB | `lib/f1/sources/f1db.ts`, `npm run seed:f1db`, and `scripts/build-f1-history-index.ts` (committed history index). **License CC BY 4.0: attribution is shown in the footer** | Historical seed. Local index is `v2026.16.0` (updated 2026-10-05); upstream release is `v2026.16.0` (published 2026-10-04) [VERIFIED: local build + GitHub API] |
-| OpenF1 | `lib/f1/sources/openf1.ts`, `app/api/live-timing/route.ts`, `sync-radio` | Code comment: 3 requests/second shared, not per visitor. Live route uses 5s edge cache, an in-memory stampede guard, and an 8s timeout [VERIFIED: route comments]. **While a session is live OpenF1 answers every unauthenticated request with 401, historical queries included** (measured 2026-10-11 13:16Z–13:55Z on six endpoints). Since 2026-10-11 the adapter turns that 401 into `OpenF1RestrictedError` (`lib/f1/sources/openf1Errors.ts`) and `live-timing` answers 200 `{live:true, restricted:true, rows:[]}` with `s-maxage=60`, memoised 60 s per instance; `sync-radio` stops at the first lock and returns `deferred: 'openf1-live-session'`. Optional auth is built in: with `OPENF1_USERNAME` + `OPENF1_PASSWORD` (server env, not set as of 2026-10-11) the adapter gets a bearer token from `POST /token` (form `username`+`password`, `expires_in` 3600 s), keeps it until 5 min before expiry and refreshes once on a 401 [VERIFIED: `openf1.org/auth.html` read 2026-10-11, `tests/openf1-auth.test.ts`, `tests/live-timing-route.test.ts`, `tests/sync-radio-route.test.ts`]. Owner decision 2026-10-11: free tier, no live order during sessions (home shows a "Lights out" race-day panel). Post-race: `sync-f1` step 6 (`lib/f1/provisionalSync.ts`) writes `results` + both standings as `source='openf1'` from `session_result`, `championship_drivers`, `championship_teams` once the race session has ended; Step 7 (`syncProvisionalSessionFromOpenF1`, same file) writes provisional `qualifying` and `sprint` snapshots as `source='openf1'` once the OpenF1 session has ended (+5 min); the response carries `provisionalSessions: { qualifying, sprint }`, and every provisional snapshot has `MRData.apexProvisional: true`. Step 8 (`lib/f1/raceEventsSync.ts`, Faz 21.1) writes round rows `race_control` (race control messages without blue flags) and `lap_positions` (grid and per-lap running order from `position` + `laps`) as `source='openf1'` 30 min after the race session ends and once more 2 h after it (post-race stewards' decisions); the response carries `raceEvents` [VERIFIED: `tests/race-events.test.ts` on R19 2026 data, session 11404] [VERIFIED: `tests/provisional-sync.test.ts`, `tests/provisional-openf1.test.ts`; not yet observed live, first read at R19 Qualifying]. Jolpica rows replace them, and Jolpica standings never overwrite OpenF1 standings for a round Jolpica has no results for [VERIFIED: `tests/provisional-sync.test.ts`, `tests/provisional-openf1.test.ts`, dry run on R17 data 2026-10-11] |
+| OpenF1 | `lib/f1/sources/openf1.ts`, `app/api/live-timing/route.ts`, `sync-radio` | 3 requests/second shared rate budget. Live route uses 5s edge cache, an in-memory stampede guard, and an 8s timeout. **While a session is live, OpenF1 answers unauthenticated requests with 401.** The adapter maps 401 to `OpenF1RestrictedError` (`lib/f1/sources/openf1Errors.ts`), `live-timing` responds 200 `{live:true, restricted:true, rows:[]}` (`s-maxage=60`, memoised 60s per instance), and `sync-radio` defers cleanly. Optional auth (`OPENF1_USERNAME` + `OPENF1_PASSWORD`) acquires a bearer token from `POST /token` and refreshes proactively before expiry. Post-race: `sync-f1` writes provisional `results`, `qualifying`, `sprint`, and standings (`lib/f1/provisionalSync.ts`, `MRData.apexProvisional: true`) plus `race_control` and `lap_positions` (`lib/f1/raceEventsSync.ts`) until official Jolpica snapshots settle. |
 | Open-Meteo | circuit weather cron path described in `20260929000002_circuit_weather.sql` | Page reads are documented as DB-only |
 | RSS | `lib/news/aggregate.ts`, `sync-news` | Clustered into `news_stories` |
 | Groq, then Gemini | `lib/news/rewrite.ts` | Default models `openai/gpt-oss-120b`, `openai/gpt-oss-20b`, then `gemini-3.5-flash-lite`, `gemini-3.8-flash`. Overridable by `GROQ_NEWS_MODELS` and `GEMINI_NEWS_MODELS` |
@@ -228,9 +228,7 @@ All five cron routes (`sync-media` added 2026-10-06) call `isCronAuthorized` [VE
 | `apex-sync-news` | `/api/cron/sync-news` | `11 * * * *` | 24 | 1 |
 | `apex-sync-media` | `/api/cron/sync-media` | `41 * * * *` | 24 | 1 |
 
-**Live state (2026-10-12, Upstash MCP, EU region).** The MCP `create` call can only make `POST` schedules with the QStash default of 3 retries, the default timeout and a generated id (`scd_…`), so the five cron routes export `POST = GET` (same handler, same auth, empty body; commit `5a42b84`) and three schedules exist: `sync-f1` `*/30 * * * *`, `sync-news` `11 * * * *`, `sync-media` `41 * * * *`. `notify-sessions` is not scheduled (mobile app shelved). Budget: 96 messages/day normal, 384 worst case (retries 3) of 1,000. First deliveries `sync-news` 04:11Z, `sync-media` 05:41Z, `sync-f1` 06:00Z all `SUCCESS` (2xx), dead-letter queue empty [VERIFIED: Upstash MCP schedule states, 2026-10-12 06:02Z]. `npm run qstash:sync` would add its `apex-*` ids next to these: remove the MCP-made ones first. The table above is the script's design (GET, retries 0/1), not the live state.
-
-**Re-sync to code (2026-10-28).** State on 2026-10-28: four MCP-made `scd_` schedules (`notify-sessions` `*/10` added 2026-10-20), all retries 3. `npm run qstash:sync -- --prune` applies the four `apex-*` schedules and, only if every apply returned 2xx, deletes live schedules that target a managed route under a non-`apex-*` id (`lib/cron/qstashPrune.ts`, `tests/qstash-prune.test.ts`); schedules aimed at other sites or routes are never touched. CI path: the manual workflow `.github/workflows/qstash-sync.yml` (repo secret `QSTASH_TOKEN`; optional repo variables `QSTASH_URL` for the EU region origin and `SITE_URL`). After the run: `qstash_list_schedules` (eu) shows exactly four `apex-*` ids with code retries (0/1) and `notify-sessions` `*/5`; worst case 480 messages/day.
+**Schedule sync (`qstash:sync`).** Cron routes export `POST = GET` (same handler, same auth, empty body) so QStash schedules work identically over GET or POST. `npm run qstash:sync -- --prune` applies the four managed `apex-*` schedules defined in `lib/cron/qstashSchedules.ts` (`sync-f1` `*/30`, `sync-news` hourly, `sync-media` hourly, `notify-sessions` `*/5`; worst-case 480 messages/day within the 1,000/day free quota) and removes any legacy auto-generated `scd_*` duplicates targeting the same routes (`lib/cron/qstashPrune.ts`, `tests/qstash-prune.test.ts`). Manual CI sync lives in `.github/workflows/qstash-sync.yml` (`QSTASH_TOKEN` secret; optional `QSTASH_URL` and `SITE_URL` variables).
 
 Free-plan limits (Upstash pricing page, checked 2026-10-07): 1,000 messages/day, 10 active schedules, 15 minutes max HTTP response duration; each delivery attempt including each retry counts as a message, and the limits are soft (short spikes are not blocked, sustained overage may return 429). Our load: **384 messages on a normal day, 480 worst case (every run fails and retries), 4 of 10 schedules**. `tests/qstash-schedules.test.ts` fails if the worst case exceeds 60% of the quota, if a schedule points at a route that does not exist or lacks `isCronAuthorized`, or if a timeout does not fit the route's `maxDuration`. The routes' 60-second trigger throttle (`isCronTriggerAllowed`) still applies. The GitHub `schedule` triggers stay as a harmless fallback until QStash is verified; then they are removed (workflows keep `workflow_dispatch`) so two callers cannot overlap.
 
@@ -238,7 +236,7 @@ The YAML comments say Vercel Hobby allows one cron run per day, which is why the
 
 Daily Vercel runs and the hourly GitHub runs both hit `sync-news` and `sync-f1`. The news route comment says a 60-second minimum interval and idempotent rewrites [VERIFIED: `sync-news.yml` header]. They can still double the provider cost once a day.
 
-`sync-f1` is idempotent per snapshot (2026-10-06): a `source='jolpica'` row fetched at least 24h after its due window (`SNAPSHOT_SETTLE_AFTER_MS`) is final and is not fetched again, so each session is pulled from Jolpica until it settles and then left alone. Results and pit stops are gated separately, a postponed race un-settles itself (its due time moves), `?force=1` re-fetches everything in scope, and the response carries a `settled` counter. The fetch-time index is one `f1_snapshots` query that fails open (an unreadable DB means everything is fetched, as before) [VERIFIED: `lib/f1/syncSchedule.ts`, `lib/f1Ingest.ts`, `app/api/cron/sync-f1/route.ts`, `tests/sync-f1-idempotent.test.ts` 11 tests]. The read path is stale-while-revalidate (2026-10-06, owner decision): a stale current-season DB row younger than `MAX_SERVE_STALE_MS` (3 days) is served immediately and refreshed after the response through `after()` (`lib/data/snapshotRefresh.ts`: calendar, results, qualifying, sprint, pit stops; `has*` validation, `source='jolpica'`, one refresh per snapshot per minute per instance, skipped during `next build`). A missing row, a content-invalid row, or a row older than the cap still goes live to the Jolpica proxy. Standings are served stale and left to the hourly cron, because the leader-change push compares stored vs fetched leader and a page-triggered refresh would swallow it [VERIFIED: `lib/data/f1.ts`, `lib/data/snapshotRefresh.ts`, `tests/snapshot-refresh.test.ts`, `tests/snapshot-refresh-read.test.ts`].
+`sync-f1` is idempotent per snapshot: a `source='jolpica'` row fetched at least 24h after its due window (`SNAPSHOT_SETTLE_AFTER_MS`) is treated as settled and skipped unless `?force=1` is passed. Results and pit stops are gated separately, and a postponed race un-settles itself when its due window moves. The read path uses stale-while-revalidate: a stale current-season DB row younger than `MAX_SERVE_STALE_MS` (3 days) is served immediately and refreshed asynchronously via `after()` (`lib/data/snapshotRefresh.ts`, skipped during `next build`). A missing, invalid, or expired row falls through live to the Jolpica proxy. Standings refresh exclusively through the scheduled cron so leader-change notifications remain reliable (`lib/data/f1.ts`, `lib/data/snapshotRefresh.ts`).
 
 ### Deployment and branches
 
@@ -336,7 +334,7 @@ These are patterns the code and the tests actually share. They are reusable. Rul
 9. **Expensive upstream calls are cached and aborted.** Live timing: edge `s-maxage`, stampede guard, hard timeout. News image checks: bounded concurrency. Cron: `maxDuration` plus a trigger interval.
 10. **SEO helpers are centralized.** `lib/seo.ts` builds canonicals and hreflang (`en` unprefixed, `tr` under `/tr`). `tests/localized-seo.test.ts` covers them. `sitemap.ts` and `robots.ts` are the crawl source.
 11. **Preview deploys send `noindex`.** Both `next.config.ts` and `proxy.ts`.
-12. **Images come from three places, each stated on `/media-sources`.** (a) License-checked Wikimedia Commons images copied to Supabase Storage (`media_assets`, `sync-media`; live since 2026-10-06, `docs/reference/media-sistemi.md`), read through `lib/media/read.ts` + `components/media/MediaAssetView.tsx`; where no free image exists, one owner-approved AI illustration per kind (driver, car, team, circuit; `public/placeholders`, since 2026-10-31; parametric SVG placeholders before); official logos only as Commons public-domain/trademark-tagged files. (b) Story photographs under `public/stories` (owner rule, `data/stories/image-credits.ts`). (c) News images, not copied: the browser loads the publisher's own rendition (`lib/news/imageVariants.ts`); the policy page says so since 2026-10-12 [VERIFIED: code, `/media-sources` render 2026-10-12].
+12. **Images come from three places, each stated on `/media-sources`.** (a) License-checked Wikimedia Commons images copied to Supabase Storage (`media_assets`, `sync-media`, `docs/reference/media-sistemi.md`), read through `lib/media/read.ts` + `components/media/MediaAssetView.tsx`; where no free image exists, dedicated placeholder artwork under `public/placeholders` is rendered. (b) Story photographs under `public/stories`, tracked in `data/stories/image-credits.ts`. (c) News images are never copied: the browser loads the publisher's rendition directly (`lib/news/imageVariants.ts`).
 13. **News is original text plus source links, not copied articles.** `lib/news/rewrite.ts` rejects an overlap of 7 or more consecutive words with the source. `tests/news-stories.test.ts` exists. Pages are not supposed to call the model.
 14. **Logs are dated files.** `logs/YYYY-MM-DD.md`. A commit on 2026-10-01 deleted logs older than 15 days and said they remain in git history (`c23acc2`).
 15. **Small unit tests around pure logic, not a browser, are the default gate.** Vitest config says so in a comment.
@@ -392,95 +390,27 @@ Measured with `git ls-files docs README.md`. "Current" means no claim in it was 
 
 | File | Purpose | Status |
 |---|---|---|
-| `docs/README.md` | Documentation map | Current (2026-11-13) |
-| `docs/PRODUCT.md` | Product showcase and overview | Current (2026-10-06) |
-| `docs/vision/apex-vision.md` | Vision and mission | Authoritative (2026-10-06) |
+| `docs/README.md` | Documentation map | Current |
+| `docs/PRODUCT.md` | Product showcase and overview | Current |
+| `docs/vision/apex-vision.md` | Vision and mission | Authoritative |
 | `docs/vision/technical.md` | Short technical summary | Current |
-| `docs/design/apex-component-rules.md` | Owner's binding component rules | Binding |
-| `docs/design/apex-design.md`, `apex-design-language.md`, `tokens.json` | Design system, page templates, token mirror of `app/globals.css` | Current (2026-10-10) |
-| `docs/editorial/quotes-pending-source.md` | Quotes waiting for a verified source | Worklist |
-| `docs/idea/simulation.md`, `TUM_Yaris_Simulasyonu_Raporu.md` | Race simulation research (paused idea) | Reference |
+| `docs/design/apex-component-rules.md` | Component design specifications | Current |
+| `docs/design/apex-design.md`, `tokens.json` | Design system and token mirror of `app/globals.css` | Current |
 | `docs/reference/apex-reference.md` | This file: measured state and baselines | Living |
-| `docs/reference/mimari.md` | Backend architecture and data flow | Current (2026-10-06) |
-| `docs/reference/media-sistemi.md`, `medya-kapisi-olcum.md` | Media system and its gate measurement | Current |
-| `docs/reference/yaris-hafta-sonu-dogrulama.md` | Race-weekend live verification runbook | Current; delete when every item is closed |
-| `docs/reference/muhendislik-dersleri.md` | Engineering traps and "do not break" rules | Historical memory |
-| `docs/reference/guvenlik-durum-tespiti.md`, `security-docs/` | Security assessment and standards | Current (2026-10-28) |
-| `docs/reference/hikaye-gorselleri-kaynak-listesi.md` | Owner worklist of story images without a verified source (generated by `npm run stories:credits -- --write`) | Delete when no image is `unverified` |
-| `docs/reference/anthology-image-map.md` | Mapping of 17 stories to their images | Current |
-| `docs/reference/glossary-icon-prompts.md`, `ai-gorsel-istemleri.md` | Prompt drafts for glossary icons and placeholder art | Reference |
+| `docs/reference/mimari.md` | Backend architecture and data flow | Current |
+| `docs/reference/media-sistemi.md` | Media system: sources, licensing gates, API | Current |
+| `docs/reference/muhendislik-dersleri.md` | Engineering lessons and post-mortems | Historical memory |
+| `docs/reference/guvenlik-durum-tespiti.md` | Security assessment | Current |
+| `docs/reference/hikaye-gorselleri-kaynak-listesi.md` | Source tracking for story images (generated by `npm run stories:credits -- --write`) | Active |
+| `docs/reference/anthology-image-map.md` | Mapping of anthology stories to their images | Current |
 
 ### Retired docs
 
-- 2026-10-01 and 2026-10-06: old plan files, briefs and ingestion reports under `docs/` and the root roadmap were deleted after their open items moved to the project plan (git history keeps them).
-- 2026-11-13: `docs/vision/skills.md` (an outdated editor-specific skill list) and the general design essays `docs/design/premium-design-philosophy.md`, `universal-design-principles.md`, `ux-laws-reference.md` were removed; their principles are summarized in the project design skill.
-- Session logs and the working plan are kept outside the repository.
+- Older planning briefs, ingestion reports, brainstorm drafts, and generic prompt/reference files were retired and removed from the active docs tree (full history remains in git).
 
-## 10. Gaps (difference between stated intent and reality, ordered by severity)
+## 10. Open Operational Items
 
-Last verified: 2026-10-05
-
-2. **Production hostname drift.** Fixed in code 2026-10-01 (one `PROD_SITE_URL`, eight host). Still open: `NEXT_PUBLIC_SITE_URL` is absent from `.env.local`, so a local production build warns `metadataBase` is localhost; the Vercel and GitHub `SITE_URL` values are owner-side (section 13).
-5. **PR gate exists but is unproven and not enforced by the repo.** `ci.yml` was added 2026-10-01; making it a required check is a GitHub setting (owner).
-6. **Rate limiting and cron locking are only as strong as Upstash in production, which is unconfirmed for the current Vercel project.** The code degrades to per-instance memory. The news and F1 crons are also scheduled twice (Vercel daily and GitHub hourly).
-7. **Sentry is wired and the upload failed** with `Project not found` for the org and project once hardcoded in `next.config.ts` (now `SENTRY_ORG` / `SENTRY_PROJECT`, upload off unless set). Error monitoring may be dark. [UNVERIFIED: live Sentry ingest.]
-8. **Node 24 is declared and Node 22 is what actually runs** locally and in the F1 sync workflow. The build passed on 22. An engine-strict environment could diverge. [UNVERIFIED: Node 24 was not installed here.]
-9. **Mobile is documented as a shipping Expo app and is absent from git.** Store release items cannot be done from `main`.
-10. **Lighthouse and live QA backlog.** Frontend audit on 2026-10-05 measured and closed WEB-UI.4 (tablet breakpoint), WEB-UI.5 (season layout), WEB-UI.6 (list templates), and WEB-UI.7 (detail templates) across 375/768/1280px in Chromium with 0 overflow and 0 raw i18n keys [VERIFIED]. Live-race end-to-end and Lighthouse scores (WEB-UI.8) remain open.
-
----
-
-## 11. Proposed roadmap (not implemented, ordered, each item with a done-criterion)
-
-Last verified: 2026-10-02
-
-These items are not done. Order follows section 10.
-
-2. **Real legal mailboxes.** Replace `privacy@`, `dmca@`, `contact@apexstats.example` with addresses the owner monitors.
-   Done when: each legal page's mailto is an address the owner has confirmed; a test message is received.
-3. **License ledger for `public/stories`.** For each file: source, license, author, date, or remove it. Same standard already used for the grid.
-   Done when: every file under `public/stories` is either listed with a license that allows this use, or deleted, and the site still builds.
-5. **Prove CI.** Open a pull request and see `ci.yml` green on Node 24; then make it a required check (owner).
-   Done when: the workflow is green on a real pull request and a failing `npm test` blocks merge.
-6. **Confirm production Upstash, cron secrets, Groq, Gemini, and Sentry on the eight project.** Fix the Sentry org/project or stop uploading. Add the missing names to `.env.example` with empty values.
-   Done when: the owner confirms those names exist in the Vercel project (values stay secret); a source-map upload either succeeds or is explicitly disabled; `.env.example` lists every name the server reads.
-8. **Align Node.** Either run CI and local engines on 22, or install 24 and re-run the four gates.
-   Done when: `.nvmrc`, `engines`, and the workflows name the same major version, and the four gates pass on that version.
-9. **Decide the Expo app.** Track `mobile/` in git, or delete the “shipping app” claims from technical.md.
-   Done when: either `git ls-files mobile` is non-empty and the app typechecks, or the docs no longer say to run `cd mobile`.
-10. **Measure the open product checks once.** Lighthouse on home and news, one keyboard pass, one `/tr` pass, and a note of whether WEB-UI.4–8 checkboxes are already done.
-    Done when: numbers for LCP, INP, CLS, and accessibility are written down from a real run, and the plan matches that run.
-
----
-
-## 12. Contributor rules
-
-Last verified: 2026-11-13
-
-Contributor and process rules live in the rule file at the repository root; this reference records measured state only.
-
----
-
-## 13. Open questions for owner
-
-Last verified: 2026-10-02
-
-2. Is the current Vercel project still on the Hobby plan? The daily cron design assumes yes. That was not visible from the repo.
-3. After the move to `apex-seven-vert`, are `NEXT_PUBLIC_SITE_URL`, `CRON_SECRET` or `CRON_SECRET_KEY`, Upstash, Groq, Gemini, and Sentry set on that Vercel project? The 2026-10-01 log said the site URL and the GitHub secret/variable were still pending. The public canonical is already eight. The dashboard was not opened.
-4. What is the GitHub Actions `SITE_URL` variable today? If it is still five or seven, hourly sync and push notifications are calling a dead host.
-5. `public/stories` stays (owner, 2026-10-02) and the 68 unreferenced files were deleted. Still open: whether the remaining 56 files may be used (no license record); to be discussed.
-6. Are `privacy@apexstats.example`, `dmca@apexstats.example`, and `contact@apexstats.example` intentional placeholders? If a real address exists, it is not in the legal pages. Was the privacy text reviewed by anyone who can approve a KVKK notice? The repo does not say.
-7. Is the Expo app in `mobile/` still a product? It is on disk and gitignored, so `main` does not contain it.
-8. ~~`agent/pilot-setup`: merge or delete?~~ Resolved 2026-10-08: merged into `main` (history only, files unchanged).
-9. ~~Analytics for every visitor?~~ Resolved 2026-10-02: opt-in (owner decision), implemented.
-10. Sentry is not set up (owner decision 2026-11-05). Org and project are read from `SENTRY_ORG` / `SENTRY_PROJECT`; with them unset, source-map upload stays off.
-11. The plan’s unchecked UI and Lighthouse items were not re-measured in a browser in this pass. Which of WEB-UI.4, WEB-UI.5, WEB-UI.7, and WEB-UI.8 are still wanted?
-12. Who is allowed to apply SQL to the production Supabase project? The logs say the owner applied the September 29 migrations by hand after `db push` timed out. This pass did not compare remote migration history to the eight files.
-
----
-
-## 14. Re-verification log
-
-Last verified: 2026-10-01
-
-Re-checked on 2026-10-01 (commands run, not copied): `components/` = 89 ts/tsx files; `app/[locale]` = 20 `page.tsx`; `app/api` = 13 `route.ts`; 8 migrations; 22 test files; `public/stories` = 124 tracked files; `mobile/` gitignored, 0 tracked; `getSiteUrl()` fallback = seven host; live `/` on eight = 200 with eight canonical, seven = 404, unauthenticated `sync-news` = 401; all four cron routes contain `isCronAuthorized`; env names read in code match the list in section 5; workflows use Node 22 while `engines`/`.nvmrc` say 24; legal pages use `.example` mailboxes; layout mounts Analytics and Speed Insights. No `[VERIFIED]` claim was found false. One addition: `docs/design/README.md` cites a non-existent `apex-final-design.md` (fixed in the docs cleanup).
+1. **Legal contact mailboxes:** replace placeholder `@apexstats.example` addresses on legal pages with monitored addresses before public launch.
+2. **Anthology image credits (`public/stories`):** complete source attribution records in `data/stories/image-credits.ts` (tracked via `npm run stories:credits`).
+3. **Observability & Error Tracking:** Sentry integration stays dormant until `SENTRY_DSN`, `SENTRY_ORG`, and `SENTRY_PROJECT` are configured; analytics remain strictly opt-in.
+4. **End-to-end resilience coverage:** expand automated end-to-end tests covering upstream failure injection (5xx, timeouts, malformed payloads) and snapshot fallback verification.

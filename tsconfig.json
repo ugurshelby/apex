@@ -32,10 +32,6 @@
   ],
   "exclude": [
     "node_modules",
-    "mobile",
-    "old-versions-valuable-files",
-    "pre-plans",
-    "docs/apex-old-version-valuable-files",
-    ".superpowers"
+    "mobile"
   ]
 }
