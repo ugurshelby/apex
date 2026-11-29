@@ -1,5 +1,5 @@
 /**
- * Home page layout constants (owner rules, docs/design/apex-component-rules.md §2).
+ * Home page layout constants (see docs/design/apex-component-rules.md §2).
  * Kept outside client components so server code can import plain values.
  */
 

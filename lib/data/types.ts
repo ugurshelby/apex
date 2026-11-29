@@ -23,7 +23,7 @@ export interface NewsItem {
   /**
    * Licensed archive image for an item without a usable publisher photo: the
    * driver, team car or circuit the headline is about. Team matches use the season's car photo,
-   * never a team logo (owner decision 2026-10-27, 8.11b).
+   * never a trademarked team logo.
    */
   fallbackMedia?: { type: MediaEntityType; key: string; result: MediaResult };
 }

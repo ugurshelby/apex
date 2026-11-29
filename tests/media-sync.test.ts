@@ -207,12 +207,12 @@ describe('runMediaSync', () => {
     expect(repo.records.get('driver|norris')!.status).toBe('missing');
   });
 
-  it('an owner-rejected image is never re-picked and the replacement is not left hidden', async () => {
+  it('a manually rejected image is never re-picked and the replacement is not left hidden', async () => {
     resolveEntity.mockResolvedValueOnce({ best: candidate('File:Wrong.jpg'), inspected: 1, notes: [] });
     discoverSeason.mockResolvedValue([driver('norris')]);
     const repo = createMemoryRepo();
     await run(repo);
-    // owner marks it rejected (what `update media_assets set review='rejected'` does) and makes it due
+    // operator marks it rejected (what `update media_assets set review='rejected'` does) and makes it due
     const original = repo.claimDue.bind(repo);
     repo.claimDue = async (limit, now) => (await original(limit, now)).map((r) => ({ ...r, review: 'rejected' as const, status: 'resolved' as const }));
     for (const r of repo.records.values()) r.nextCheckAt = new Date(0).toISOString();
@@ -270,7 +270,7 @@ describe('runMediaSync', () => {
 });
 
 describe('variant ladder (8.5)', () => {
-  // A circuit stands in for "another type": team rows are no longer processed (8.11b).
+  // A circuit stands in for "another type": team rows are no longer processed.
   const circuit = (key: string): MediaEntity => ({ type: 'circuit', key, season: 2025, displayName: key, wikipediaUrl: `https://en.wikipedia.org/wiki/${key}` });
 
   it('needsLargerVariants compares the stored widest variant with what the source supports now', () => {
@@ -382,7 +382,7 @@ describe('uploadWithRetry (Storage gateway errors are transient)', () => {
   });
 });
 
-describe('team logos are neither sourced nor served (8.11b)', () => {
+describe('team logos are neither sourced nor served', () => {
   it('never claims a due team row, so it costs no Wikimedia request', async () => {
     discoverSeason.mockResolvedValue([driver('norris')]);
     const repo = createMemoryRepo();

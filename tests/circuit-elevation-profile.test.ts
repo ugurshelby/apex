@@ -45,7 +45,7 @@ describe('CircuitElevationProfile', () => {
     expect(html).toContain('Yüksek');
   });
 
-  it('does not repeat lap length or DRS (they live in the facts strip and map, Faz 13)', () => {
+  it('does not repeat lap length or DRS (they live in the facts strip and map)', () => {
     const html = render({ circuitId: 'monza' }, 'en');
     expect(html).not.toContain(' km');
     expect(html).not.toContain('DRS');

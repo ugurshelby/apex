@@ -46,7 +46,7 @@ export const DEADLINE_MARGIN_MS = 3_000;
 export const REWRITE_MAX_CHARS = { titleEn: 140, summaryEn: 700, titleTr: 160, summaryTr: 800 } as const;
 /**
  * Vertex AI requests per UTC day across all runs. The GCP project is shared with other apps, so the
- * spend guard lives here (DECISIONS 2026-10-27; 9.4 2026-10-28: 2 x the measured peak of ~8-10/day).
+ * spend guard lives here (~2x the observed daily peak of 8-10 calls/day).
  */
 export const VERTEX_DAILY_CALL_CAP = 16;
 /** Redis key TTL for the daily counter: two days, so yesterday's count is still readable. */
@@ -251,7 +251,7 @@ function groqProvider(model: string): Provider {
 }
 
 /**
- * Provider order (owner decision 2026-10-26): Vertex (paid, capped) -> Gemini free
+ * Provider order: Vertex (paid, capped) -> Gemini free
  * tier -> Groq. Every free model has its OWN quota, so the chain multiplies capacity.
  */
 const PROVIDERS: Provider[] = [

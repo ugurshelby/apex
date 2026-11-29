@@ -1,9 +1,9 @@
 /**
- * Race fact extractor (Faz 21.2). Pure: turns the official classification, the
+ * Race fact extractor. Pure: turns the official classification, the
  * OpenF1 race control snapshot and the lap-by-lap running order into plain
  * facts (safety cars, red flag, penalties, incidents, lead changes). Every
  * fact is read from a row or a message; nothing is inferred. The narrator
- * (Faz 21.5) may only retell what is in here.
+ * narrator may only retell what is in here.
  */
 
 import type { LapPositionsSnapshot, RaceControlMessage, RaceControlSnapshot } from '@/lib/f1/raceEvents';

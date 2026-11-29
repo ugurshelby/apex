@@ -1,5 +1,5 @@
 /**
- * Audits the story images against their source records and (re)writes the owner's worklist.
+ * Audits the story images against their source records and updates the tracking list.
  *
  *   npm run stories:credits            print the summary and what is still unverified
  *   npm run stories:credits -- --write also rewrite docs/reference/hikaye-gorselleri-kaynak-listesi.md
@@ -57,7 +57,7 @@ function renderDoc(slots: Slot[]): string {
     '',
     `Durum: **${entries.length} görsel, ${entries.length - unverified.length} kaynaklı, ${unverified.length} kaynağı doğrulanmamış.**`,
     '',
-    '## Kurallar (sahip kararı, 2026-10-07)',
+    '## Kurallar',
     '',
     '- Hikâye görselleri **gerçek fotoğraf** olmalı: yapay zekâ ile üretilmiş veya SVG/çizim olamaz.',
     '- Sayfada ticari olmayan, editoryal kullanım belirtilir; kaynağı bilinen görselde kaynak adı yazılır ve görsel özgün sayfaya bağlanır.',

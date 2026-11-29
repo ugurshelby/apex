@@ -137,7 +137,7 @@ function keyVariants(key: string): string[] {
 export async function getMediaBatch(type: MediaEntityType, keys: string[]): Promise<Map<string, MediaResult>> {
   const out = new Map<string, MediaResult>();
   for (const k of keys) out.set(k, placeholderResult(type, k));
-  // Team logos are not served (owner decision 2026-10-27, 8.11b): placeholders, no query.
+  // Team logos are disabled: return placeholders directly without querying storage.
   if (type === 'team' && !TEAM_LOGOS_ENABLED) return out;
   // Keys end up inside a PostgREST filter expression: anything outside the strict key alphabet
   // (commas, parentheses, quotes…) is never sent to the database, it just stays a placeholder.

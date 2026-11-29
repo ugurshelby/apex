@@ -407,7 +407,7 @@ describe('MediaAssetView image output (8.2)', () => {
   });
 });
 
-describe('image load errors (8.2, K4)', () => {
+describe('image load errors', () => {
   let root: Root | null = null;
   let host: HTMLElement | null = null;
   afterEach(() => {

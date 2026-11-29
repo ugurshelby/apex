@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_BACKOFF_MS, POLL_INTERVAL_MS, RESTRICTED_POLL_MS, nextPollDelay } from '@/lib/home/livePoll';
 
-describe('live tracker poll pacing (plan 1.7)', () => {
+describe('live tracker poll pacing', () => {
   it('polls every 12s while healthy', () => {
     expect(nextPollDelay({ failures: 0, restricted: false })).toBe(POLL_INTERVAL_MS);
   });

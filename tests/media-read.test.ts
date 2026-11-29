@@ -84,7 +84,7 @@ describe('getMediaBatch', () => {
   });
 });
 
-describe('team logos are not served (8.11b)', () => {
+describe('team logos are not served', () => {
   it('answers team keys with placeholders without querying the database', async () => {
     orFilter.mockClear();
     const map = await getMediaBatch('team', ['mercedes', 'ferrari']);

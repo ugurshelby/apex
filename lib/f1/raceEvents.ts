@@ -1,8 +1,8 @@
 /**
- * Race events snapshots (Faz 21.1), built from OpenF1 after a race:
+ * Race events snapshots, built from OpenF1 after a race:
  * - `race_control`: the race control messages (flags, safety car, red flag,
  *   stewards' investigations and penalties), trimmed to the fields the fact
- *   extractor (Faz 21.2) reads. Blue flags are dropped: dozens per race, no story.
+ *   extractor reads. Blue flags are dropped: dozens per race, no story.
  * - `lap_positions`: each driver's running order at the end of every lap and on
  *   the grid, derived from OpenF1 `position` changes and `laps` start times.
  * Pure functions; lib/f1/raceEventsSync.ts fetches and writes them.

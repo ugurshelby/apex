@@ -5,7 +5,7 @@ import { storyContent } from '@/data/stories/content';
 import { STORY_IMAGE_CREDITS, getStoryImageCredit, isSourcedStoryImage } from '@/data/stories/image-credits';
 
 /**
- * Owner rule 2026-10-07: story images are real photographs, never AI-generated and never SVG / drawn illustrations,
+ * Editorial policy: story images are real photographs, never AI-generated and never SVG / drawn illustrations,
  * and each one has a source record (`data/stories/image-credits.ts`).
  */
 

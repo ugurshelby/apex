@@ -1,5 +1,5 @@
 /**
- * Circuit page (plan Faz 13): the facts strip only shows numbers we have (laps and
+ * Circuit page: the facts strip only shows numbers we have (laps and
  * distance after the race is run), parses the lap record, and the track outline is
  * read from the licensed SVG path.
  */

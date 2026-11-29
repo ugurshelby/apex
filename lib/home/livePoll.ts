@@ -1,6 +1,6 @@
 /**
  * Poll pacing for the home live tracker (components/home/LiveRaceTracker.tsx).
- * Plan 1.7: slow down while the live source is locked or failing, so race-day
+ * Slow down polling while the live source is locked or failing, so race-day
  * viewers do not hammer /api/live-timing (and through it, OpenF1).
  */
 

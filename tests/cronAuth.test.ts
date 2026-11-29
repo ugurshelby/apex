@@ -63,7 +63,7 @@ describe('isCronAuthorized — Bearer secret', () => {
   });
 });
 
-// ── QStash signature (plan 1.6) ──────────────────────────────────────────────
+// ── QStash signature verification ────────────────────────────────────────────
 
 const b64url = (v: string | Buffer) => Buffer.from(v).toString('base64url');
 const NOW = 1_791_700_000;

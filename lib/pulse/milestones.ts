@@ -1,10 +1,10 @@
 /**
- * Milestone finder (Faz 21.3): compares one race's outcome with the history
+ * Milestone finder: compares one race's outcome with the history
  * index (data/records/index.json, built by scripts/build-records-index.ts) and
  * with the live season so far, and lists what was historic about it. Pure; the
- * caller (race story builder, Faz 21.4) supplies the counts before the race.
+ * caller (race story builder) supplies the counts before the race.
  *
- * Every milestone is computed, never phrased: the narrator (Faz 21.5) turns
+ * Every milestone is computed, never phrased: the narrator turns
  * them into words and may only use these facts.
  */
 

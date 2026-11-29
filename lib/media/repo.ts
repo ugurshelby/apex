@@ -145,7 +145,7 @@ export function createSupabaseRepo(): MediaRepo {
           'entity_type, entity_key, season, display_name, wikipedia_url, extra, status, review, rejected_files, source_file, attempts, variants, content_sha256',
         )
         .lte('next_check_at', now);
-      // Team logos are not sourced (8.11b): their rows must not take the oldest due slots.
+      // Team logos are not sourced: their rows must not take the oldest due slots.
       if (!TEAM_LOGOS_ENABLED) query = query.neq('entity_type', 'team');
       const { data, error } = await query.order('next_check_at', { ascending: true }).limit(limit);
       if (error) throw new Error(`media_assets claimDue: ${error.message}`);

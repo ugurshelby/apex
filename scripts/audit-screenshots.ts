@@ -10,8 +10,7 @@
  *   npx tsx scripts/audit-screenshots.ts --dry-run
  *   npx tsx --env-file=.env.local scripts/audit-screenshots.ts [--page <id>] [--max-requests 48]
  *
- * tsx `.env.local`'ı kendiliğinden okumaz: anahtar `--env-file` ile gelir. Gerçek koşuyu sahip yapar
- * (ajanlar gerçek env yüklemez). --dry-run env gerektirmez.
+ * tsx `.env.local`'ı kendiliğinden okumaz: anahtar `--env-file` ile verilir. --dry-run env gerektirmez.
  */
 
 import * as fs from 'fs';
@@ -28,7 +27,7 @@ export interface Provider {
   key: string;
 }
 
-/** Vertex first (credit, 9.4), the free Gemini tier otherwise; null when neither key is set. */
+/** Vertex first when configured, free Gemini tier otherwise; null when neither key is set. */
 export function pickProvider(env: Record<string, string | undefined>): Provider | null {
   const vertex = env.VERTEX_API_KEY?.trim();
   if (vertex) {

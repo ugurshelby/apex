@@ -88,7 +88,7 @@ function sortNews(items: NewsItem[]): NewsItem[] {
 
 /**
  * News items mentioning an entity (driver surname or team name), for profile
- * pages (Faz 3). MVP: filter the already-fetched latest-news set in memory
+ * pages. Filters the already-fetched latest-news set in memory
  * (case-insensitive substring on title/summary), so no extra DB round trip and
  * the same DB → static fallback chain is reused. Only meaningful for the
  * current season; callers gate on that.
@@ -177,7 +177,7 @@ export async function withFallbackMedia(items: NewsItem[]): Promise<NewsItem[]> 
     for (const item of imageless) {
       const hit = pickNewsEntity(item.title, item.summary, entities);
       if (!hit) continue;
-      // A team is shown by its season car, never its logo (owner decision 2026-10-27, 8.11b).
+      // A team is represented by its season car, never its trademarked logo.
       picks.set(item.id, hit.type === 'team' ? { type: 'car', key: `${hit.key}:${CURRENT_SEASON}` } : hit);
     }
     const byType = new Map<MediaEntityType, string[]>();

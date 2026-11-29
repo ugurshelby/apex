@@ -35,7 +35,7 @@ const LOOKBACK_MS = 12 * 60 * 60 * 1000;
 
 async function fetchCalendarRaces(): Promise<CalendarRace[]> {
   const res = await fetch(JOLPICA_CALENDAR, {
-    headers: { Accept: 'application/json', 'User-Agent': 'ProjectAnthology/sync-f1-scheduled' },
+    headers: { Accept: 'application/json', 'User-Agent': 'ApexF1/sync-f1-scheduled' },
     signal: AbortSignal.timeout(15_000),
   });
   if (!res.ok) throw new Error(`Jolpica calendar ${res.status}`);

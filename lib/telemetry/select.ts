@@ -6,7 +6,7 @@
 
 import type { LapMetrics } from './types';
 
-/** Integrated lap length must be within this share of `CIRCUIT_FACTS` length (DECISIONS 2026-10-28 "13.3 Suzuka"). */
+/** Integrated lap length must be within this share of `CIRCUIT_FACTS` length to reject mismatched layouts. */
 export const TELEMETRY_LENGTH_TOLERANCE = 0.03;
 /** Share of lap time on the brake above which the lap's channels are treated as broken. */
 export const TELEMETRY_MAX_BRAKING_PCT = 35;

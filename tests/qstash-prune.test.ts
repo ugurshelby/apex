@@ -5,7 +5,7 @@ import { QSTASH_SCHEDULES } from '@/lib/cron/qstashSchedules';
 const SITE = 'https://apex-seven-vert.vercel.app';
 
 describe('schedulesToPrune (1.8)', () => {
-  it('returns the MCP-made scd_ duplicates of managed routes and keeps the apex-* ids', () => {
+  it('returns legacy scd_* duplicates of managed routes and keeps the apex-* ids', () => {
     const live = [
       { scheduleId: 'scd_5SQ', destination: `${SITE}/api/cron/sync-f1` },
       { scheduleId: 'scd_6H9', destination: `${SITE}/api/cron/notify-sessions` },

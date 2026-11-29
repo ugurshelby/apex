@@ -35,7 +35,7 @@ const ENTITIES: NewsEntity[] = [
   { type: 'circuit', key: 'rodriguez', names: ['Mexico City', 'Mexico City Grand Prix'] },
 ];
 
-describe('pickNewsEntity (8.9)', () => {
+describe('pickNewsEntity', () => {
   it('finds a driver, a team and a calendar circuit', () => {
     expect(pickNewsEntity('Verstappen eyes podium in Mexico', '', ENTITIES)).toEqual({ type: 'driver', key: 'max_verstappen' });
     expect(pickNewsEntity('Ferrari confirms upgrade plan', '', ENTITIES)).toEqual({ type: 'team', key: 'ferrari' });
@@ -59,7 +59,7 @@ function item(id: string, title: string, image = ''): NewsItem {
 
 const IMAGE: MediaResult = { status: 'image' } as unknown as MediaResult;
 
-describe('withFallbackMedia (8.9, K6 news)', () => {
+describe('withFallbackMedia', () => {
   it('attaches the archive image of the matched driver to an imageless item, and the car for a team', async () => {
     mockSnapshot.mockImplementation(async (_season: number, type: string) => {
       if (type === 'standings_drivers') {
@@ -91,7 +91,7 @@ describe('withFallbackMedia (8.9, K6 news)', () => {
   });
 });
 
-describe('buildStoryRows re-probes stored covers (8.9, K4)', () => {
+describe('buildStoryRows re-probes stored covers', () => {
   const now = Date.now();
   const member = (url: string, image: string, sourceName = 'RaceFans'): RawNewsItem => ({
     title: 'Antonelli wins in Austin',

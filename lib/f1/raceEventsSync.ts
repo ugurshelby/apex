@@ -1,7 +1,7 @@
 /**
- * sync-f1 step (Faz 21.1): after a race, store OpenF1 race control messages
+ * sync-f1 step: after a race, store OpenF1 race control messages
  * (`race_control`) and the lap-by-lap running order (`lap_positions`) for the
- * fact extractor (Faz 21.2). Pure builders in lib/f1/raceEvents.ts.
+ * fact extractor. Pure builders live in lib/f1/raceEvents.ts.
  *
  * Fires for the latest started race within RACE_EVENTS_WINDOW_MS of its start,
  * once the OpenF1 race session ended FIRST_READ_AFTER_MS ago. Writes both rows

@@ -1,5 +1,5 @@
 /**
- * Drivers' title maths and the "youngest champion" comparison (Faz 21.0).
+ * Drivers' title maths and the "youngest champion" comparison.
  * Pure functions: the data layer (lib/data/pulse.ts) feeds them snapshot rows.
  *
  * A title is decided after a round when the leader's lead over EVERY other
@@ -181,24 +181,24 @@ export interface SeasonMostWinsRecord {
 
 export type ChampionMilestone =
   | {
-      kind: 'youngest';
-      rank: number;
-      age: Age;
-      previousYoungest: RankedChampion | null;
-      top: RankedChampion[];
-    }
+    kind: 'youngest';
+    rank: number;
+    age: Age;
+    previousYoungest: RankedChampion | null;
+    top: RankedChampion[];
+  }
   | {
-      kind: 'season_wins';
-      wins: number;
-      previousRecord: SeasonMostWinsRecord;
-      isNewRecord: boolean;
-    }
+    kind: 'season_wins';
+    wins: number;
+    previousRecord: SeasonMostWinsRecord;
+    isNewRecord: boolean;
+  }
   | {
-      kind: 'early_clinch';
-      racesLeft: number;
-      round: number;
-      totalRounds: number;
-    };
+    kind: 'early_clinch';
+    racesLeft: number;
+    round: number;
+    totalRounds: number;
+  };
 
 /** Threshold for surfacing an "early clinch" spotlight when no historical age/wins record was set. */
 export const EARLY_CLINCH_MIN_RACES_LEFT = 3;

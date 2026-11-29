@@ -2,7 +2,7 @@ import type { QStashSchedule } from './qstashSchedules';
 
 /**
  * Live schedules that duplicate a managed one: same destination as a managed `path`,
- * but not one of our fixed `apex-*` ids (the `scd_…` ones made through the Upstash MCP).
+ * but not one of our fixed `apex-*` ids (such as legacy auto-generated `scd_…` ids).
  * Schedules aimed anywhere else are never touched.
  */
 export function schedulesToPrune(

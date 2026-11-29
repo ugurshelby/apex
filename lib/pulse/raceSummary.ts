@@ -1,5 +1,5 @@
 /**
- * Race summary from the official classification (Faz 21.0): where the winner
+ * Race summary from the official classification: where the winner
  * started, what became of the pole sitter, fastest lap, biggest gain and the
  * drivers who did not finish. Pure; input is `getRaceResultRows` output.
  */

@@ -25,7 +25,7 @@ beforeEach(() => {
 const queriesSent = (): string[] => searchCommonsFiles.mock.calls.map((c) => String(c[0]));
 
 describe('resolveEntity stages', () => {
-  it('searches nothing for an owner-chosen placeholder logo (McLaren, 2026-10-13)', async () => {
+  it('searches nothing for a placeholder-only logo entry (McLaren)', async () => {
     const team: MediaEntity = { type: 'team', key: 'mclaren', season: 2026, displayName: 'McLaren', extra: {} }; // flag comes from the registry (data/media/curated.ts)
     const out = await resolveEntity(team, [], { fetchOpts: {}, wikidata: { p18: [], p154: ['File:McLaren Racing logo.png'], commonsCategory: null } });
     expect(searchCommonsFiles).not.toHaveBeenCalled();

@@ -1,6 +1,6 @@
 /**
  * Builds data/records/index.json, the history index the race pulse compares
- * live results against (Faz 21.3), from the F1DB GitHub release. Needs NO
+ * live results against, from the F1DB GitHub release. Needs NO
  * secrets and NO database: it only downloads the public release zip.
  *
  *   npx tsx scripts/build-records-index.ts

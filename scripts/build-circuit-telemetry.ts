@@ -11,7 +11,7 @@
  * Qualifying at the circuit (2023 or later): Jolpica gives the pole car and
  * time, OpenF1 gives the lap whose duration matches it within 1.5 ms.
  *
- * Plausibility gates (DECISIONS 2026-10-28 "13.3 Suzuka"): the built lap's
+ * Plausibility gates: the built lap's
  * integrated length must be within ±3 % of CIRCUIT_FACTS and brakingPct ≤ 35.
  * A lap that fails tries the same circuit's pole lap one, then two seasons
  * back; if none passes, the circuit is skipped with the reasons in the table.

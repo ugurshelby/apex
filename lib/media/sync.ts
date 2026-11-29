@@ -18,7 +18,7 @@ import { classifyLicense } from '@/lib/media/license';
  * repeated transient failures instead of hammering Wikimedia.
  */
 
-/** First season the automatic discovery covers (owner decision 2026-10: 2018 → present). */
+/** First season covered by automatic media discovery (2018 -> present). */
 export const MEDIA_MIN_SEASON = 2018;
 
 /**
@@ -196,7 +196,7 @@ export async function runMediaSync(opts: SyncOptions): Promise<SyncReport> {
   const now = opts.now ?? new Date();
   const deadlineMs = startedAt + opts.budgetMs;
   const repo = opts.repo ?? createSupabaseRepo();
-  const log = opts.log ?? (() => {});
+  const log = opts.log ?? (() => { });
   const fetchOpts: FetchOptions = { deadlineMs: deadlineMs - RESERVE_MS };
   const report: SyncReport = {
     discoveredSeasons: [],

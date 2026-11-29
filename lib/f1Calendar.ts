@@ -31,7 +31,7 @@ export const F1_SEASON_MIN = 1950;
  */
 export const CURRENT_SEASON: number = new Date().getUTCFullYear();
 
-/** Last season with DRS; the 2026 regulations removed it (OpenF1 2026 `drs: null`, DECISIONS 13.1). */
+/** Last season with DRS; the 2026 regulations removed it (OpenF1 2026 returns `drs: null`). */
 export const DRS_LAST_SEASON = 2025;
 
 export function seasonHasDrs(season: number): boolean {

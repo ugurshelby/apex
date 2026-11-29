@@ -11,7 +11,7 @@ import { HOME_ITEM, NAV_PAGES_BY_RANK, navLabelLang } from '@/components/layout/
 
 /** One-race snapshot with Jolpica 2026 row shapes. */
 function race(rows: Array<Record<string, unknown>>, key: 'Results' | 'SprintResults' = 'Results'): MrData {
-  return { MRData: { RaceTable: { Races: [{ raceName: 'Test GP', [key]: rows }] } } } as unknown as MrData;
+  return { MRData: { RaceTable: { Races: [{ raceName: 'Test GP', [key]: rows }] } } };
 }
 
 const row = (
@@ -89,7 +89,9 @@ describe('Turkish uppercase of English words', () => {
   });
 
   it('marks a nav label that is the English word itself', () => {
-    const grid = NAV_PAGES_BY_RANK.find((p) => p.key === 'grid')!;
+    const grid = NAV_PAGES_BY_RANK.find((p) => p.key === 'grid');
+    expect(grid).toBeDefined();
+    if (!grid) return;
     expect(navLabelLang(grid, 'Grid')).toBe('en');
     expect(navLabelLang(HOME_ITEM, 'Ana Sayfa')).toBeUndefined();
   });

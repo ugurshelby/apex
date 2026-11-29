@@ -1,7 +1,7 @@
 /**
  * Source record of every image under public/stories (the anthology story photographs).
  *
- * Owner rules (2026-10-07):
+ * Editorial image policy:
  *  - Story images are REAL photographs only: never AI-generated, never SVG or drawn illustrations. A new file needs an
  *    entry here in the same change; tests/story-images.test.ts fails otherwise.
  *  - They are used editorially, not commercially. The story pages say so, name the source where it is known and link
@@ -120,7 +120,7 @@ export function formatStoryImageCredit(credit: SourcedStoryImage): string {
   return credit.license ? `${who} · ${credit.license}` : who;
 }
 
-/** Counts for the public /media-sources page (unverified entries are the owner's internal list and stay private). */
+/** Counts for the public /media-sources page (unverified entries remain internal). */
 export function storyImageCreditSummary(credits: Record<string, StoryImageCredit> = STORY_IMAGE_CREDITS): {
   total: number;
   sourced: number;

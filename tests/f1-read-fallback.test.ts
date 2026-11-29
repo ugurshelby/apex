@@ -1,5 +1,5 @@
 /**
- * Read-layer fallback contract for lib/data/f1.ts (Council KRİTİK #4):
+ * Read-layer fallback contract for lib/data/f1.ts:
  * DB → static → live proxy, with the live tier reserved for the current
  * season, plus the staleness bypass and content-invalid guard.
  *

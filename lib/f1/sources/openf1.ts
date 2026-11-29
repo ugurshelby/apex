@@ -6,7 +6,7 @@
  * - Historical data needs no auth. While a live session runs, OpenF1 answers
  *   401 to every unauthenticated request (past sessions included) — surfaced
  *   as OpenF1RestrictedError so callers can degrade instead of failing.
- * - Optional auth (plan 1.7): when OPENF1_USERNAME and OPENF1_PASSWORD are set
+ * - Optional auth: when OPENF1_USERNAME and OPENF1_PASSWORD are set
  *   (server env only, never sent to the browser), a bearer token is fetched
  *   from POST /token (form fields `username`, `password`; `expires_in` 3600 s,
  *   https://openf1.org/auth.html), kept in memory until shortly before expiry
@@ -265,7 +265,7 @@ export async function fetchLiveDrivers(sessionKey: number | 'latest' = 'latest')
 }
 
 // ── Post-session results & championship (free tier, after the session ends) ──
-// Plan 1.7 follow-up: OpenF1 publishes these a few minutes after the official
+// OpenF1 publishes these a few minutes after the official
 // classification, usually well before Jolpica (R17 2026: results + standings
 // available ~1 h after the flag while Jolpica still had none).
 
@@ -330,7 +330,7 @@ export async function fetchChampionshipTeams(sessionKey: number): Promise<OpenF1
   return openf1Fetch<OpenF1ChampionshipTeam>('championship_teams', { session_key: sessionKey });
 }
 
-// ── Race events (Faz 21.1): race control messages and lap-by-lap order ──────
+// ── Race events: race control messages and lap-by-lap order ──────────────────
 
 export interface OpenF1RaceControl {
   date: string;

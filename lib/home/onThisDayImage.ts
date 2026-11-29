@@ -7,7 +7,7 @@ export type OnThisDayImage = Extract<MediaResult, { status: 'image' }>;
 
 /**
  * Picks the most event-specific licensed image we already have for an
- * On This Day entry (owner rule, apex-component-rules.md §2.2):
+ * On This Day entry (see docs/design/apex-component-rules.md §2.2):
  *   1. the winning car of that season (`constructorId:season`),
  *   2. the winning driver,
  *   3. the circuit.

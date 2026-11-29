@@ -45,7 +45,7 @@ function buildStages(entity: MediaEntity, ctx: ResolveContext): Stage[] {
   const season = entity.season ?? null;
   const extra = entity.extra ?? {};
   const stages: Stage[] = [];
-  // Owner-chosen placeholder (data/media/curated.ts LOGO_OVERRIDES.placeholderOnly): no source is searched.
+  // Curated placeholder-only override (data/media/curated.ts LOGO_OVERRIDES.placeholderOnly): no source is searched.
   // Read from the registry too, because rows stored before the entry existed carry no such flag.
   const placeholderOnly =
     extra.placeholderOnly === true ||

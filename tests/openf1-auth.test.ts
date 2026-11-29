@@ -1,5 +1,5 @@
 /**
- * OpenF1 adapter: live-session lock and optional bearer auth (plan 1.7).
+ * OpenF1 adapter: live-session lock and optional bearer auth.
  * fetch is stubbed; the module is re-imported per test because the token
  * cache is module-scoped (so the error class is matched by shape, not identity).
  */
@@ -34,7 +34,7 @@ async function loadAdapter() {
 
 describe('OpenF1 adapter — live-session lock and optional auth', () => {
   beforeEach(() => {
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.spyOn(console, 'warn').mockImplementation(() => { });
   });
 
   afterEach(() => {

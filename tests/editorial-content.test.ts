@@ -11,9 +11,8 @@ import { buildTeamDna } from '@/lib/history/dna';
 import { CURRENT_SEASON } from '@/lib/f1Calendar';
 
 /**
- * Review gate for the editorial profiles (plan Faz 11, 11.4 "Doğrulanmış Olgu
- * Disiplini"; style guide the editorial style guide §9.3 and §16):
- * both languages complete, no cliché / AI-template phrases, direct quotes carry
+ * Editorial quality gate for driver and team profiles:
+ * both languages complete, no cliché phrases, direct quotes carry
  * a source, and the hard facts the prose states (birth year, title years, first
  * season) agree with the F1DB history index.
  */
@@ -24,7 +23,7 @@ const ids = (file: string, key: string) => [...src(file).matchAll(new RegExp(`${
 const DRIVER_IDS = ids('data/drivers/index.ts', 'driverId');
 const TEAM_IDS = ids('data/teams/index.ts', 'constructorId');
 
-/** Style guide §9.3 blacklist + AI-template words named in plan Faz 11 "Kritik Kısıtlar". */
+/** Editorial cliché and filler phrase blocklist. */
 const BANNED_EN = [
   /\bdelv(e|es|ed|ing)\b/i,
   /\bshowcas(e|es|ed|ing)\b/i,

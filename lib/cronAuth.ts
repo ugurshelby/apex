@@ -1,5 +1,5 @@
 /**
- * Shared cron-route auth (Council B-5 + B-6).
+ * Shared cron-route auth.
  *
  * Two ways in, both fail-closed:
  *  1. `Authorization: Bearer <secret>` — Vercel Cron injects it when the env
@@ -7,7 +7,7 @@
  *     it too (legacy CRON_SECRET_KEY still accepted).
  *  2. A QStash request signature (`Upstash-Signature`, HS256 JWT) verified with
  *     QSTASH_CURRENT_SIGNING_KEY / QSTASH_NEXT_SIGNING_KEY. QStash schedules
- *     therefore carry no shared secret at all (plan 1.6). Checked like
+ *     therefore carry no shared secret at all. Checked like
  *     Upstash's own Receiver (sdk-qstash-ts src/receiver.ts): issuer "Upstash",
  *     exp/nbf, body = base64url(SHA-256(raw body)); additionally the `sub` URL
  *     must name the same route path, so a signature for one route cannot be
@@ -110,7 +110,7 @@ function hasQStashSignature(req: CronRequest): boolean {
   } catch {
     return false;
   }
-  // Cron routes take GET (script-made schedules) or POST (Upstash MCP schedules); both carry an empty body.
+  // Cron routes accept GET or POST (QStash schedules); both carry an empty body.
   return verifyQStashSignature({ token, keys, pathname, body: '' });
 }
 

@@ -10,7 +10,7 @@ import {
   type NavItem,
 } from '@/components/layout/nav-items';
 
-/** Owner rules: docs/design/apex-component-rules.md §1 (navigation). */
+/** Navigation layout invariants (see docs/design/apex-component-rules.md §1). */
 
 const page = (n: number): NavItem => ({ href: `/p${n}`, label: `P${n}` });
 

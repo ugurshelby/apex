@@ -167,7 +167,7 @@ export async function buildStoryRows(
   // Image probes run with bounded concurrency (sequential probing made a run take minutes).
   // A story without a cover gets the best reachable member image. A recent story whose stored
   // cover no longer answers (404, pulled by the publisher) falls back to another member's image,
-  // else to none, so pages never show a broken cover (8.9, K4).
+  // else to none, so pages never show a broken cover.
   const now = Date.now();
   const imageTasks = rows
     .map((row, i) => ({ row, d: drafts[i] }))

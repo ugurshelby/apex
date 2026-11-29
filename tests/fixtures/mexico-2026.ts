@@ -1,6 +1,6 @@
 /**
  * Mexico City GP 2026 (R19), the race that settled Antonelli's title: real rows
- * read 2026-11-03 from `f1_snapshots` (Jolpica). Kept as the Faz 21 regression fixture.
+ * read 2026-11-03 from `f1_snapshots` (Jolpica). Kept as a race-events regression fixture.
  */
 
 import type { CalendarRound, RoundPoints } from '@/lib/pulse/championship';

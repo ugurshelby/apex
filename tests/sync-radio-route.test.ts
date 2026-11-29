@@ -1,5 +1,5 @@
 /**
- * sync-radio during OpenF1's live-session lock (plan 1.7): the run stops at
+ * sync-radio during OpenF1's live-session lock: the run stops at
  * the first 401 and reports `deferred` with HTTP 200 instead of failing or
  * spending one locked request per session.
  */

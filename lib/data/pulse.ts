@@ -1,5 +1,5 @@
 /**
- * Title decision for the live season (Faz 21.0, champion band): reads the
+ * Title decision for the live season (champion band): reads the
  * calendar, every finished round's race and sprint classification and the
  * driver standings, then runs the pure maths in lib/pulse/championship.ts.
  * Only the points of the current rules are modelled, so callers use it for

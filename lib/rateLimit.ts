@@ -1,5 +1,5 @@
 /**
- * Distributed rate limiting for API routes (Council ÖNEMLİ / APEX Faz 0 §2.3).
+ * Distributed rate limiting for API routes.
  *
  * Uses Upstash Redis (sliding window) when UPSTASH_REDIS_REST_URL +
  * UPSTASH_REDIS_REST_TOKEN are set, so the limit holds ACROSS serverless
