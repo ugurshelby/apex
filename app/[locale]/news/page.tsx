@@ -33,7 +33,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 // DB-backed (news_stories, filled by the sync-news cron) — no live RSS on the request path. Cached, rebuilt at
-// most every 5 minutes and right after each sync-news run (caching design, DECISIONS 2026-10-28).
+// most every 5 minutes and right after each sync-news run.
 export const revalidate = 300;
 
 export default async function NewsPage({ params }: PageProps) {

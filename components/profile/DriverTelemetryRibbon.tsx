@@ -8,7 +8,7 @@ export interface DriverTelemetryRibbonProps {
 }
 
 /**
- * Career strip (plan 12.3): career totals through the selected year. Season numbers
+ * Career strip: career totals through the selected year. Season numbers
  * live in the season card only, so no figure appears twice on the page
  * (owner, 2026-10-14).
  */

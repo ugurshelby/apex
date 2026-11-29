@@ -9,7 +9,7 @@ import { displayUpper } from '@/lib/i18n/caps';
 import { APEX_MOTION } from '@/lib/motion';
 
 /**
- * Pirelli range as one "tyre rack" (owner rules, apex-component-rules.md §6):
+ * Pirelli range as one "tyre rack" (see docs/design/apex-component-rules.md §6):
  * seven compact tyres you tap, one detail panel that tells that tyre's story.
  * Replaces the old card grid + sheet + the mobile snap row that also showed on
  * desktop (an unlayered `.snap-row { display:flex }` beat `md:hidden`).

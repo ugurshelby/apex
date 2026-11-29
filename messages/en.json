@@ -89,8 +89,7 @@
   "common": {
     "loading": "Loading…",
     "error": "Something went wrong",
-    "retry": "Retry",
-    "circuitLocalTime": "Track time"
+    "retry": "Retry"
   },
   "consent": {
     "title": "Analytics",

@@ -16,7 +16,7 @@ import { CURRENT_SEASON } from '@/lib/f1Calendar';
 export const F1_TEAM_COLORS_SEASON = 2026;
 
 /**
- * Season-aware 60-30-10 palette for profile-page theming (Faz 3).
+ * Season-aware 60-30-10 palette for profile-page theming.
  * primary = 60% dark background tone, secondary = 30% team brand,
  * accent = 10% highlight/glow.
  */
@@ -40,7 +40,7 @@ export type TeamColorSet = {
   aliases: readonly string[];
   carAsset: string;
   /**
-   * Historical season palettes keyed by year (Faz 3). A profile page resolves
+   * Historical season palettes keyed by year. A profile page resolves
    * the nearest year ≤ the selected season; absent → falls back to the team's
    * current primary/secondary/accent. Only a few flagship teams are populated.
    */
@@ -285,7 +285,7 @@ export function resolveTeamUiColor(apiColor: unknown, teamName?: string, season?
 }
 
 /**
- * Resolve the 60-30-10 palette for a team in a given season (Faz 3):
+ * Resolve the 60-30-10 palette for a team in a given season:
  *   1. exact season match in seasonPalettes
  *   2. nearest populated year ≤ season (era continuity)
  *   3. the team's current primary/secondary/accent

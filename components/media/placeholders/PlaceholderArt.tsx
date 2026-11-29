@@ -3,7 +3,7 @@ import Image from 'next/image';
 export type PlaceholderKind = 'driver' | 'car' | 'team' | 'circuit';
 
 /**
- * Owner-supplied artwork (Google Flow, approved for this use 2026-10-31; sources in assets/placeholders/) shown only
+ * Fallback placeholder artwork (sources in assets/placeholders/) shown only
  * where no licensed photo exists. One image per kind; the large width is served everywhere (at most 11 KB, so a
  * srcset would save almost nothing). The small widths stay in public/placeholders for a later srcset.
  */

@@ -21,7 +21,7 @@ function pad(n: number): string {
  * shows the race-day panel instead: start lights going out, a race clock
  * counting from the green light, and where results will appear. After the
  * flag it says results are on the way and links to the round page.
- * Polling slows down while the source is locked or failing (plan 1.7).
+ * Polling slows down while the upstream source is locked or failing.
  */
 export function LiveRaceTracker({
   startMs,

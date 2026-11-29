@@ -39,7 +39,7 @@ interface PageProps {
   params: Promise<{ id: string; locale: string }>;
 }
 
-/** Cached per URL, rebuilt at most every hour (caching design, DECISIONS 2026-10-28). */
+/** Cached per URL, rebuilt at most every hour. */
 export const revalidate = 3600;
 
 /** No build-time prerender: each URL is rendered on its first request, then served from the cache. */
@@ -95,7 +95,7 @@ export default async function CircuitDetailPage({ params }: PageProps) {
   const lengthKm = num(facts?.lengthKm) ?? num(circuit.editorial.lapLengthKm);
   const drsZones = seasonHasDrs(CURRENT_SEASON) ? (num(facts?.drsZones) ?? num(circuit.editorial.drsZones)) : null;
 
-  // Plan Faz 13 (component rules §9). One home per figure: hero = place, date, status;
+  // One home per figure: hero = place, date, status;
   // strip = lap and race numbers; map = outline + DRS; guide = character text.
   return (
     <PageShell>

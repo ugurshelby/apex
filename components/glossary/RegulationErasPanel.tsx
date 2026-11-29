@@ -161,11 +161,11 @@ const REGULATION_ERAS: RegulationEra[] = [
 ];
 
 /**
- * How rule changes shaped F1 (owner rules, apex-component-rules.md §6: "çok metin
- * olduğu için buna uygun düşün"). A timeline track picks the era; the era reads
+ * How rule changes shaped F1: keeps long regulatory text scannable by splitting eras into cards.
+ * A timeline track picks the era; the era reads
  * as a short story — what the rule said, then how engineers answered — set at a
  * comfortable line length, with the measurable impact in cards beside it and
- * previous / next to keep reading. The texts are editorial (plan 7.2).
+ * previous / next to keep reading. The texts are editorial.
  */
 export function RegulationErasPanel() {
   const locale = useLocale();

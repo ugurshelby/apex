@@ -29,7 +29,7 @@ export type NavIconKey =
   | 'glossary';
 
 /**
- * Owner rule (docs/design/apex-component-rules.md §1): every page except Home,
+ * Navigation rank order (see docs/design/apex-component-rules.md §1): every page except Home,
  * ordered by meaning and importance — index 0 is the most important. This is
  * the ONLY place the order is decided; the desktop and mobile layouts below
  * are derived from it. A new page is added here at its importance rank, never

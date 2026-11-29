@@ -82,7 +82,7 @@ export function SeasonRail({ years, selected, hrefTemplate, className = '' }: Pr
         style={{ WebkitOverflowScrolling: 'touch' }}
       >
         {decades.map((group) => (
-          // Owner rule (apex-component-rules.md §1.2.1): years only, no decade headings; a slightly wider gap still groups decades.
+          // Years only, no decade headings; a slightly wider gap still groups decades.
           <div key={group.decade} className="flex shrink-0">
             <ol className="flex gap-1">
               {group.items.map((y) => {

@@ -6,7 +6,7 @@ import type { WeekendSessionChip } from '@/lib/f1Calendar';
 import { intlTag } from '@/lib/i18n/format';
 
 /**
- * Hero weekend schedule (owner rule, apex-component-rules.md §2.3): a reader
+ * Hero weekend schedule (see docs/design/apex-component-rules.md §2.3): a reader
  * must see at a glance WHEN each session is and IN WHICH TIMEZONE. The panel
  * states the timezone once in its header (the visitor's own, e.g. GMT+3); each
  * row shows day + time large, the circuit's local time small underneath, and

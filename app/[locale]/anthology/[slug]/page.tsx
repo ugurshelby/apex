@@ -16,7 +16,7 @@ interface PageProps {
 }
 
 /** Vercel @vercel/next + Next 16 segment SSG packaging bug — force server render. */
-/** Cached per URL, rebuilt at most every hour (caching design, DECISIONS 2026-10-28). */
+/** Cached per URL, rebuilt at most every hour. */
 export const revalidate = 3600;
 
 /** No build-time prerender: each URL is rendered on its first request, then served from the cache. */

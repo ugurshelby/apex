@@ -15,7 +15,7 @@ interface TeamPlaceholderProps {
 }
 
 /**
- * Team mark (owner decisions 2026-10-27, 8.11, and 2026-10-31): every team shows the same shield artwork in place
+ * Team shield mark: every team shows the same shield artwork in place
  * of a logo, never an official mark; the caption names the team outside compact slots.
  */
 export function TeamPlaceholder({ seed, name, priority = false, className = 'h-full w-full', compact = false }: TeamPlaceholderProps) {

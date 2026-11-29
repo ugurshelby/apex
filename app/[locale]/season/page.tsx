@@ -16,7 +16,7 @@ import { LatestRaceCard } from '@/components/home/LatestRaceCard';
 import { localizedAlternates } from '@/lib/seo';
 import { FilmGrain } from '@/components/layout/FilmGrain';
 
-/** Cached per URL, rebuilt at most every 5 minutes (caching design, DECISIONS 2026-10-28). */
+/** Cached per URL, rebuilt at most every 5 minutes. */
 export const revalidate = 300;
 
 export async function generateMetadata({

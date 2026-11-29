@@ -32,7 +32,7 @@ import { ChampionBand } from '@/components/pulse/ChampionBand';
 import { getTitleDecision } from '@/lib/data/pulse';
 import { resolveTeamUiColor } from '@/config/team-colors';
 
-/** Cached per URL, rebuilt at most every 5 minutes (caching design, DECISIONS 2026-10-28). */
+/** Cached per URL, rebuilt at most every 5 minutes. */
 export const revalidate = 300;
 
 /** No build-time prerender: each URL is rendered on its first request, then served from the cache. */

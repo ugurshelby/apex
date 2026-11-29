@@ -89,8 +89,7 @@
   "common": {
     "loading": "Yükleniyor…",
     "error": "Bir şeyler ters gitti",
-    "retry": "Yeniden Dene",
-    "circuitLocalTime": "Pist saati"
+    "retry": "Yeniden Dene"
   },
   "consent": {
     "title": "Analitik",

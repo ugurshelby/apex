@@ -21,7 +21,7 @@ type FilterState = 'all' | 'upcoming' | 'done';
 type ViewMode = 'cards' | 'compact';
 
 /**
- * Apple WWDC Segmented & Fluid Circuits Directory:
+ * Segmented & Fluid Circuits Directory:
  * Provides real-time filtering (All / Upcoming / Completed), layout view switching (Cards / Compact List),
  * and high-performance deferred rendering for below-the-fold venue cards.
  */

@@ -9,7 +9,7 @@ import type { MediaResult } from '@/lib/media/read';
 import type { CircuitDetail } from '@/lib/data/circuits';
 
 /**
- * Circuit poster hero (plan 13.2): full-bleed venue photo, or the track outline on
+ * Circuit poster hero: full-bleed venue photo, or the track outline on
  * the surface when there is none, under a dark vignette; the circuit name at
  * display scale; country, round, race date and race status. Apex red appears only
  * on the "next race" status (component rules §9, accent discipline).

@@ -150,7 +150,7 @@ function DriverBay({
         />
       </div>
 
-      {/* Compact 3-stage progressive blur strictly in the lower label zone + team-tinted ambient bleed (owner rule §4.2) */}
+      {/* Compact 3-stage progressive blur strictly in the lower label zone + team-tinted ambient bleed */}
       <span aria-hidden className="apex-progressive-blur-compact z-[2]" />
       <span
         aria-hidden
@@ -445,7 +445,7 @@ export function GarageTeamPanel({ unit, season, priority = false }: { unit: Gara
             </span>
           </div>
 
-          {/* Owner rule (apex-component-rules.md §4): 16:9 slot, car contained with >=10% breathing room on a dark team-tinted panel; soft edge mask prevents rectangular cut */}
+          {/* 16:9 slot, car contained with >=10% breathing room on a dark team-tinted panel; soft edge mask prevents rectangular cut */}
           <div
             aria-hidden
             className="relative hidden aspect-[16/9] w-full overflow-hidden rounded-[var(--radius-card)] p-[10%] sm:block lg:mt-auto"

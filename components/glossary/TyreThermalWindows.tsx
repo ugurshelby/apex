@@ -17,14 +17,14 @@ import { APEX_MOTION, APEX_SPRING, APEX_SPRING_SNAPPY } from '@/lib/motion';
 import { START_DEG, SWEEP, T_MAX, T_MIN, pointAt, tOf, tempAtOffset, uOf, zoneOf } from '@/lib/glossary/thermalDial';
 
 /**
- * Tyre temperature windows (owner rules: docs/design/apex-component-rules.md §3).
+ * Tyre temperature windows (see docs/design/apex-component-rules.md §3).
  *
  * The heart is a 270° thermal dial: cold zone, the compound's working window
  * and the overheating zone, with a breathing peak-grip marker. The reader can
  * drag the thumb round the dial (or use the arrow keys); the readout and the
  * Graining / Blistering cards react to where the temperature sits. Changing
  * compound springs the window, the marker and the thumb to their new places.
- * The temperatures are editorial (plan 7.2), not Pirelli data.
+ * The temperatures are editorial, not Pirelli telemetry data.
  */
 
 interface CompoundThermal {
@@ -212,7 +212,7 @@ const GLASS =
   'border border-white/[0.07] bg-white/[0.035] shadow-[inset_0_1px_0_rgba(255,255,255,0.07)] backdrop-blur-xl';
 
 /* ------------------------------------------------------------------ */
-/* tactile mechanical physics helpers (Neon §2.1 calibration)          */
+/* tactile mechanical physics helpers                                  */
 /* ------------------------------------------------------------------ */
 
 const DETENT_STRENGTH = 0.48;
@@ -426,7 +426,7 @@ export function TyreThermalWindows() {
     const y = ((e.clientY - rect.top) / rect.height) * SIZE - C;
     const dist = Math.hypot(x, y);
 
-    // Center drag = 1-hand vertical linear scrub; rim drag = circular rotary scrub (Neon §2.1 #7)
+    // Center drag = 1-hand vertical linear scrub; rim drag = circular rotary scrub
     dragMode.current = dist < R * 0.42 ? 'linear' : 'rotate';
     linearOrigin.current = { y: e.clientY, temp };
     dragging.current = true;

@@ -37,7 +37,7 @@ function compactYoungestRows(top: readonly RankedChampion[]): Array<{ row: Ranke
 }
 
 /**
- * Champion mode band (Faz 21.0): compact, cinematic banner shown once the
+ * Champion mode band: compact, cinematic banner shown once the
  * drivers' title is mathematically settled. Adapts its layout automatically:
  *   - Historical milestone (top-5 youngest, season wins record, early clinch >= 3 left)
  *     surfaces a focused right-hand telemetry panel.

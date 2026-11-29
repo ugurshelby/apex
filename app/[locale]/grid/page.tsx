@@ -15,7 +15,7 @@ import { seasonRailYears } from '@/lib/history/seasons';
 import { enginesFor } from '@/lib/history/enrich';
 import { getMediaBatch } from '@/lib/media/read';
 
-/** Cached per URL, rebuilt at most every 10 minutes (caching design, DECISIONS 2026-10-28). */
+/** Cached per URL, rebuilt at most every 10 minutes. */
 export const revalidate = 600;
 
 export async function generateMetadata({

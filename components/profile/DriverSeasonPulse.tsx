@@ -49,7 +49,7 @@ function getBadgeStyle(positionText: string | undefined, position: string, point
 }
 
 /**
- * Active Season Performance Pulse (Faz 12.4):
+ * Active Season Performance Pulse:
  * An interactive, horizontal timeline strip of round-by-round finishing positions
  * with telemetry status highlights (Gold P1, Podium, Points, DNF, and purple fastest lap).
  */

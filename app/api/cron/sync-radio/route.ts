@@ -52,7 +52,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   let upserted = 0;
   let skipped = 0;
   let sessionsProcessed = 0;
-  // OpenF1 401s every unauthenticated call while a live session runs (plan 1.7):
+  // OpenF1 returns 401 for every unauthenticated call while a live session runs:
   // stop at the first lock instead of burning one request per session; the
   // upserts are idempotent, so the next daily run catches up.
   let deferred = false;
@@ -168,5 +168,5 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   }
 }
 
-/** QStash schedules made through the Upstash MCP can only POST (empty body); same handler, same auth. */
+/** QStash schedules deliver via POST (empty body); same handler and auth as GET. */
 export const POST = GET;

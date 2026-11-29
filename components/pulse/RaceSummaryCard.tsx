@@ -2,7 +2,7 @@ import { useTranslations } from 'next-intl';
 import type { RaceSummary } from '@/lib/pulse/raceSummary';
 
 /**
- * Round page: what happened in the race in a few computed lines (Faz 21.0):
+ * Round page: what happened in the race in a few computed lines:
  * the winner's grid slot, the pole sitter's result, fastest lap, biggest gain
  * and the drivers who did not finish. Every line comes from the classification.
  */

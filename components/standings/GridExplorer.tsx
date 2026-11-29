@@ -5,7 +5,7 @@ import { displayUpper } from '@/lib/i18n/caps';
 import { GarageTeamPanel, type GarageUnit } from '@/components/standings/GarageTeamPanel';
 
 /**
- * The grid, one garage panel per constructor. Owner rule (apex-component-rules.md §4):
+ * The grid, one garage panel per constructor (see docs/design/apex-component-rules.md §4):
  * always grouped by team — there is no team / driver-order toggle.
  */
 export function GridExplorer({ season, units }: { season: number; units: GarageUnit[] }) {

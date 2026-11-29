@@ -8,7 +8,7 @@ import { CATEGORY_SLUG_MAP } from '@/components/glossary/TermDiagram';
 import { displayUpper } from '@/lib/i18n/caps';
 
 /**
- * Glossary concept card (owner rules, apex-component-rules.md §6): the term's own
+ * Glossary concept card (see docs/design/apex-component-rules.md §6): the term's own
  * diagram is the hero of the card, large enough to learn from, and opens full
  * size in a dialog. The diagrams are dark-ground line drawings, so they are
  * screen-blended onto the card and the black ground disappears.

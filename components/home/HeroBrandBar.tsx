@@ -12,7 +12,7 @@ export interface ArchiveTotals {
 }
 
 /**
- * Top band of the home hero (owner rule, apex-component-rules.md §5): says what
+ * Top band of the home hero (see docs/design/apex-component-rules.md §5): says what
  * Apex is where a visitor lands — logomark, name, one line on what the site is,
  * and on wide screens the size of the archive (F1DB numbers, not hardcoded).
  * Phones have no top header, so this is also where they meet the brand.

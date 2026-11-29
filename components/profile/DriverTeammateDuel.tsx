@@ -18,7 +18,7 @@ export interface DriverTeammateDuelProps {
 }
 
 /**
- * Compact Teammate Head-to-Head Module (Faz 12.4):
+ * Compact Teammate Head-to-Head Module:
  * Symmetrical, center-divided comparison bento between teammates across
  * qualifying trim, race finishes, and season points with Apple telemetry aesthetics.
  */

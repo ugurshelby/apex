@@ -8,7 +8,7 @@ export function trackPathFromSvg(svg: string): string | null {
 }
 
 /**
- * Track outline drawn inline so it can animate (plan 13.3): the line draws itself
+ * Track outline drawn inline so it can animate: the line draws itself
  * once (skipped under prefers-reduced-motion) and brightens on hover. Only the
  * licensed geometry is shown; sector boundaries and corner data are not in our
  * sources, so they are not drawn. Falls back to the plain file as an image.

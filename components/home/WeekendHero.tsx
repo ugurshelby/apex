@@ -43,12 +43,12 @@ export function WeekendHero({
   isLive?: boolean;
   /** Round page of the race on screen (race-day panel links there after the flag). */
   resultsHref?: string;
-  /** Apex brand band at the top of the hero (owner rule §5). */
+  /** Apex brand band at the top of the hero. */
   brand?: ReactNode;
 }) {
   const t = useTranslations('ui.home');
   const locale = useLocale();
-  // Owner rule (apex-component-rules.md §2.3): first practice, sprint (if any), qualifying and race, in time order.
+  // First practice, sprint (if any), qualifying and race, in chronological order.
   const featuredSessions = sessions
     .filter((s) => ['fp1', 'sprint', 'qualifying', 'race'].includes(s.id))
     .sort((a, b) => a.startMs - b.startMs);

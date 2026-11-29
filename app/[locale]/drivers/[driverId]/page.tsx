@@ -43,7 +43,7 @@ const RelatedNewsList = nextDynamic(
 );
 
 /**
- * Cached per URL, rebuilt at most every 10 minutes (caching design, DECISIONS 2026-10-28). `?season=` reaches this
+ * Cached per URL, rebuilt at most every 10 minutes. `?season=` reaches this
  * page as the `year` param of the `season/[year]` variant route (proxy rewrite), never as searchParams.
  */
 export const revalidate = 600;

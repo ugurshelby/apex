@@ -8,7 +8,7 @@ export function parseLapRecord(text: string | undefined | null): { time: string;
 }
 
 /**
- * Fast facts strip (plan 13.5): lap length, corners, race laps and distance, and the
+ * Fast facts strip: lap length, corners, race laps and distance, and the
  * outright lap record. Laps come from this season's classified result, so they and
  * the distance appear once the race has been run; nothing is estimated. Telemetry
  * purple is reserved for the lap record (component rules §9).

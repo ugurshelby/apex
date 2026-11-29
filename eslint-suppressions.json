@@ -710,17 +710,6 @@
       "count": 1
     }
   },
-  "components/season/ResultsTable.tsx": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    },
-    "@typescript-eslint/restrict-template-expressions": {
-      "count": 8
-    },
-    "security/detect-object-injection": {
-      "count": 1
-    }
-  },
   "components/season/SeasonProgressionChart.tsx": {
     "@typescript-eslint/no-confusing-void-expression": {
       "count": 2
@@ -752,11 +741,6 @@
     },
     "security/detect-object-injection": {
       "count": 1
-    }
-  },
-  "components/time/LocalTime.tsx": {
-    "@typescript-eslint/no-confusing-void-expression": {
-      "count": 2
     }
   },
   "components/ui/CountryFlag.tsx": {
@@ -1773,14 +1757,6 @@
       "count": 1
     },
     "@typescript-eslint/require-await": {
-      "count": 1
-    }
-  },
-  "tests/audit-2026-10-fixes.test.ts": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
     }
   },

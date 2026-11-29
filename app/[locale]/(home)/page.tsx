@@ -52,7 +52,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { formatDate, raceName, circuitName } from '@/lib/i18n/format';
 import { localizedAlternates } from '@/lib/seo';
 
-/** Cached per URL, rebuilt at most every minute (caching design, DECISIONS 2026-10-28). */
+/** Cached per URL, rebuilt at most every minute. */
 export const revalidate = 60;
 
 export async function generateMetadata({
@@ -180,7 +180,7 @@ async function HomeWireColumn({ season }: { season: number }) {
 
 /**
  * Right column of the home bento: last race winner on top, anthology story
- * underneath — two equal-height cards (owner rule, apex-component-rules.md §2.4).
+ * underneath — two equal-height cards (see docs/design/apex-component-rules.md §2.4).
  */
 async function HomeRightStack({ locale }: { locale: string }) {
   return (
@@ -249,7 +249,7 @@ async function HomeAnthologyCell({ locale }: { locale: string }) {
   );
 }
 
-/** Champion mode (Faz 21.0): leads the page from the race that settles the title to the end of the season. */
+/** Champion mode: leads the page from the race that settles the title to the end of the season. */
 async function HomeChampionBand() {
   const decision = await getTitleDecision(CURRENT_SEASON);
   if (!decision) return null;

@@ -11,7 +11,7 @@ export interface TeamTelemetryRibbonProps {
 }
 
 /**
- * Fast Facts strip (plan 10.3): the lineage's all-time record through the selected
+ * Fast Facts strip: the lineage's all-time record through the selected
  * year. Season numbers live in the season card and the hero line only, so no figure
  * appears twice on the page (owner, 2026-10-14).
  */

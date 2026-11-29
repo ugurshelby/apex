@@ -2,7 +2,7 @@ import type { MetadataRoute } from 'next';
 import { SITE_NAME, SITE_TAGLINE } from '@/lib/seo';
 
 /**
- * PWA manifest (Faz 2). Next.js serves this at /manifest.webmanifest and links
+ * PWA manifest. Next.js serves this at /manifest.webmanifest and links
  * it automatically. Icons are generated from assets/icons/app-icon.png via
  * assets/scripts/generate-pwa-icons.mjs.
  */

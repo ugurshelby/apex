@@ -35,7 +35,7 @@ import { isOpenF1Restricted } from '@/lib/f1/sources/openf1Errors';
  *     layer), so concurrent invocations on one instance still make one
  *     upstream call, not one each.
  *
- * Failure paths are bounded too (plan 1.7, measured R17 2026-10-11): while a
+ * Failure paths are bounded too: while a
  * live session runs, OpenF1 answers 401 to unauthenticated clients. That is
  * served as a normal 200 `{ live: true, restricted: true }` state, cached at
  * the edge for RESTRICTED_TTL_MS and memoised here for the same time, so the

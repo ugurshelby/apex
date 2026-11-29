@@ -105,7 +105,7 @@ export function TeamSeasonHero({
         <div className="relative z-10 min-w-0 max-w-2xl">
           {/* Header Tag / Emblem HUD */}
           <div className="flex flex-wrap items-center gap-3">
-            {/* Designed team mark, never an official logo (owner decision 2026-10-27, 8.11). */}
+            {/* Designed team shield mark rather than a trademarked constructor logo. */}
             <div className="h-10 w-24 shrink-0 overflow-hidden rounded-[var(--radius-chip)] sm:h-12 sm:w-32 drop-shadow-[0_2px_12px_rgba(0,0,0,0.6)]">
               <TeamPlaceholder seed={constructorId} name={name} teamColor={resolveTeamUiColor(undefined, name, year)} compact />
             </div>

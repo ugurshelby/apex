@@ -27,7 +27,7 @@ export interface CircuitCardViewProps {
 }
 
 /**
- * Apple WWDC & F1 Telemetry Circuit Card:
+ * Circuit Card:
  * Features verified venue photography (or CAD fallback), multi-layer atmospheric
  * gradient scrim, luminescent floating track geometry watermark, and high-density
  * telemetry specs. Built with tactile spring feedback (active:scale-[0.985]) and

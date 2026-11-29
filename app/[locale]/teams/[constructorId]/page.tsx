@@ -27,7 +27,7 @@ import { getMachineryCarsForTeam } from '@/data/machinery/cars';
 import { MachineryCrossLink } from '@/components/machinery/MachineryCrossLink';
 
 /**
- * Cached per URL, rebuilt at most every 10 minutes (caching design, DECISIONS 2026-10-28). `?season=` reaches this
+ * Cached per URL, rebuilt at most every 10 minutes. `?season=` reaches this
  * page as the `year` param of the `season/[year]` variant route (proxy rewrite), never as searchParams.
  */
 export const revalidate = 600;
@@ -128,7 +128,7 @@ export default async function TeamProfilePage({ params }: PageProps) {
         country={countryName(view.country, locale)}
       />
 
-      {/* Season Scrubber Timeline Strip (Owner rule §1.2.1 compliant) */}
+      {/* Season Scrubber Timeline Strip */}
       <SeasonRail
         years={view.years}
         selected={view.year}

@@ -143,7 +143,7 @@ export function LastWinnerCard({
  * Same slot, between the chequered flag and the official classification
  * (Jolpica usually publishes 1–3 h after the race): names the race that just
  * finished and says results are on the way, instead of an endless skeleton or
- * the previous round's winner presented as "last race" (plan 1.7 follow-up,
+ * the previous round's winner presented as "last race" (see also
  * measured R17 2026-10-11).
  */
 export function LastWinnerPendingCard({

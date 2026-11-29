@@ -37,7 +37,7 @@ import { CircuitTechnicalBriefCard } from '@/components/round/CircuitTechnicalBr
 
 // Same dynamic posture as /season: current-season rounds must pass the
 // staleness→live read path on every request; historical rounds are DB-stable.
-/** Cached per URL, rebuilt at most every 5 minutes (caching design, DECISIONS 2026-10-28). */
+/** Cached per URL, rebuilt at most every 5 minutes. */
 export const revalidate = 300;
 
 /** No build-time prerender: each URL is rendered on its first request, then served from the cache. */

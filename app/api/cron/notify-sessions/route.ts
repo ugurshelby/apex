@@ -245,5 +245,5 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   }
 }
 
-/** QStash schedules made through the Upstash MCP can only POST (empty body); same handler, same auth. */
+/** QStash schedules deliver via POST (empty body); same handler and auth as GET. */
 export const POST = GET;

@@ -1,5 +1,5 @@
 /**
- * RSS 2.0 feed for published anthology stories (Council SEO #4).
+ * RSS 2.0 feed for published anthology stories.
  * Aggregators and Google News discover long-form content through this; the
  * <link rel="alternate"> in the root layout advertises it.
  */
