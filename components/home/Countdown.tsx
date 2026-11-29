@@ -38,6 +38,7 @@ export function Countdown({ targetMs }: { targetMs: number }) {
 
   return (
     <div
+      data-capture="timer"
       className="flex items-baseline gap-2 font-mono text-text-hi md:gap-3"
       role="timer"
       aria-live="polite"

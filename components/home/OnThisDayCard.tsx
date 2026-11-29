@@ -1,6 +1,8 @@
+import type { CSSProperties } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { ApexImage } from '@/components/media/ApexImage';
 import { formatDate, raceName } from '@/lib/i18n/format';
+import { resolveTeamUiColor } from '@/config/team-colors';
 import type { OnThisDayEntry } from '@/lib/data/f1';
 import { MediaCredit } from '@/components/media/MediaCredit';
 import type { OnThisDayImage } from '@/lib/home/onThisDayImage';
@@ -14,45 +16,41 @@ export function OnThisDayCard({ entries, image }: { entries: OnThisDayEntry[]; i
   const dateLabel = formatDate(new Date(), locale, { day: 'numeric', month: 'long', timeZone: 'UTC' });
   const featuredRace = raceName(featured.raceName, locale);
   const isGp = /grand prix/i.test(featured.raceName);
+  const teamAmbient = resolveTeamUiColor(undefined, featured.winnerConstructor, featured.season);
 
   return (
-    <article className="group relative grid overflow-hidden rounded-[var(--radius-lg)] border border-white/[0.08] bg-surface/90 shadow-[0_12px_40px_-16px_rgba(0,0,0,0.8)] backdrop-blur-md md:grid-cols-12 md:items-stretch">
-      {/* Top specular highlight edge */}
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent"
-      />
+    <article
+      data-capture="on-this-day-card"
+      style={{ '--card-ambient': teamAmbient } as CSSProperties}
+      className="apex-data-card group relative grid overflow-hidden rounded-[var(--radius-lg)] md:grid-cols-12 md:items-stretch"
+    >
+      {/* Left Media Area — dissolves directly into the continuous card ambient gradient without a vertical seam */}
+      <div className="relative z-10 min-h-[230px] overflow-hidden md:col-span-5 md:min-h-[290px]">
+        <div className="absolute inset-0 md:[mask-image:linear-gradient(to_right,black_0%,black_58%,rgba(0,0,0,0.45)_82%,transparent_100%)]">
+          {image ? (
+            <ApexImage
+              src={image.image.src}
+              variants={image.image.variants}
+              alt=""
+              fill
+              kind={image.type === 'circuit' ? 'circuit' : 'media'}
+              sizes="(max-width: 768px) 100vw, 42vw"
+              className="object-cover object-[50%_35%] [filter:contrast(1.06)_saturate(0.92)] transition-transform duration-700 ease-out group-hover:scale-105"
+            />
+          ) : (
+            <span aria-hidden className="absolute inset-0 bg-surface-raised" />
+          )}
 
-      {/* Left Media Area */}
-      <div className="relative min-h-[220px] overflow-hidden md:col-span-5 md:min-h-[280px]">
-        {image ? (
-          <ApexImage
-            src={image.image.src}
-            variants={image.image.variants}
-            alt=""
-            fill
-            kind={image.type === 'circuit' ? 'circuit' : 'media'}
-            sizes="(max-width: 768px) 100vw, 42vw"
-            className="object-cover grayscale-[40%] contrast-110 opacity-80 transition-transform duration-700 ease-out group-hover:scale-105"
-          />
-        ) : (
-          <span aria-hidden className="absolute inset-0 bg-surface-raised" />
-        )}
-
-        {/* Ambient Gradient Masks */}
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 hidden bg-gradient-to-r from-black/20 via-surface/40 to-surface md:block"
-        />
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-surface via-surface/60 to-transparent md:hidden"
-        />
+          {/* Progressive blur + ambient color bleed: right-edge on desktop, bottom-edge on mobile */}
+          <span aria-hidden="true" className="apex-progressive-blur-right hidden md:block" />
+          <span aria-hidden="true" className="apex-progressive-blur md:hidden" />
+          <span aria-hidden="true" className="apex-ambient-bleed md:hidden" />
+        </div>
 
         {/* Floating Date Badge */}
-        <div className="absolute left-4 top-4 z-10 inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/65 px-3 py-1 font-mono text-[11px] uppercase tracking-wider text-white shadow-sm backdrop-blur-md">
+        <div className="absolute left-4 top-4 z-10 inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/55 px-3 py-1 font-mono text-[11px] uppercase tracking-wider text-white shadow-sm backdrop-blur-md">
           <span className="h-1.5 w-1.5 rounded-full bg-accent animate-pulse" />
-          <span className="font-semibold text-accent">{locale === 'tr' ? 'F1 ARŞİVİ' : 'F1 ARCHIVE'}</span>
+          <span className="font-semibold text-accent-text">{locale === 'tr' ? 'F1 ARŞİVİ' : 'F1 ARCHIVE'}</span>
           <span className="text-white/30">/</span>
           <span>{dateLabel}</span>
         </div>
@@ -60,7 +58,7 @@ export function OnThisDayCard({ entries, image }: { entries: OnThisDayEntry[]; i
         {/* Historical Year Watermark */}
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute bottom-2 left-4 select-none font-condensed text-7xl font-700 tabular-nums leading-none text-white/[0.06] md:text-8xl"
+          className="pointer-events-none absolute bottom-2 left-4 select-none font-condensed text-7xl font-700 tabular-nums leading-none text-white/[0.08] md:text-8xl"
           style={{ fontFamily: 'var(--font-condensed)' }}
         >
           {featured.season}
@@ -72,7 +70,7 @@ export function OnThisDayCard({ entries, image }: { entries: OnThisDayEntry[]; i
       </div>
 
       {/* Right Content Area */}
-      <div className="relative z-10 flex flex-col justify-between gap-5 p-6 sm:p-8 md:col-span-7">
+      <div className="relative z-10 flex flex-col justify-between gap-5 p-5 sm:p-7 md:col-span-7 md:p-8">
         <div className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-[var(--radius-pill)] border border-accent/40 bg-accent/15 px-2.5 py-0.5 font-mono text-[10px] font-700 uppercase tracking-widest text-accent-text">
@@ -84,7 +82,7 @@ export function OnThisDayCard({ entries, image }: { entries: OnThisDayEntry[]; i
           </div>
 
           <h2
-            className="font-condensed text-2xl font-700 uppercase italic leading-tight tracking-tight text-white sm:text-3xl md:text-4xl"
+            className="font-condensed text-[clamp(1.625rem,2.4vw+0.8rem,2.5rem)] font-700 uppercase italic leading-[1.04] tracking-tight text-white [overflow-wrap:anywhere]"
             style={{ fontFamily: 'var(--font-condensed)' }}
           >
             {featured.season} · {featuredRace}

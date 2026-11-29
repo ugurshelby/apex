@@ -22,6 +22,9 @@ export function MachineryVisual({
   showAttribution = true,
   sizes,
   className = '',
+  objectFit,
+  objectPosition,
+  aspectRatio = '16/9',
 }: {
   car: MachineryCar;
   media: MediaResult | null | undefined;
@@ -29,6 +32,9 @@ export function MachineryVisual({
   showAttribution?: boolean;
   sizes?: string;
   className?: string;
+  objectFit?: 'cover' | 'contain';
+  objectPosition?: string;
+  aspectRatio?: string;
 }) {
   const livery = machineryLivery(car);
   return (
@@ -41,7 +47,9 @@ export function MachineryVisual({
       teamColor={livery.body}
       teamAccent={livery.accent}
       season={car.year}
-      aspectRatio="16/9"
+      aspectRatio={aspectRatio}
+      objectFit={objectFit}
+      objectPosition={objectPosition}
       priority={priority}
       sizes={sizes}
       showAttribution={showAttribution}

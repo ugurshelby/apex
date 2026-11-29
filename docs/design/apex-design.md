@@ -146,8 +146,24 @@ Büyük başlıklarda negatif harf aralığı uygulanır (Apple optik tracking i
 - **Buton & çip:** `8px` (`--radius`, Tailwind `rounded-chip`)
 - **Etiketler & haplar:** `9999px` (`--radius-pill`)
 
-### 5.3 Kart Yüzeyi ve Cam
-Standart kart (`components/bento/BentoCard.tsx`): `--surface` + 1px `--hairline` + `16px` radius + ortam gölgesi. Kartlarda **gerçek `backdrop-filter` kullanılmaz** (kaydırma performansı, vizyonun 2. önceliği); "cam" hissi gölge ve üst kenar ışığıyla taklit edilir. Gerçek bulanıklık yalnızca arkasında görsel olan tekil yüzeylerde kullanılır (ör. `DriverProfileHero` mobil paneli) ve sayfa başına bir veya iki öğeyle sınırlıdır.
+### 5.3 Kart Yüzeyleri: Progressive Blur, Ambient Color Bleed ve Ölçülü Cam (2026-11-29)
+
+Apex kartları iki yüzey ailesine ayrılır; saf siyah düz kutular, sert fotoğraf/metin kesilmeleri ve tüm ekranı boğan ağır glassmorphism/neon yasaktır.
+
+1. **Görselli Kartlar (`News`, `Anthology`, `Circuits`, `Machinery`, `Grid`, ana sayfa öne çıkan kartları):**
+   - **Progressive Mask Blur + Ambient Color Bleed:** Görselin üst ve odak bölümü net kalır (görseli soluklaştırmak için tüm fotoğrafa düşük `opacity` verilmez); alt metin bölgesine doğru `mask-image: linear-gradient(...)` ile kademeli artan `backdrop-filter: blur()` ve görselin / takımın / dönemin tonundan beslenen yumuşak, sisli gradyan geçişi (`color-mix(in oklab, ...)` ile) uygulanır.
+   - **Sert kesilme yok:** Fotoğraf ile metin alanı arasında keskin yatay/dikey çizgi bırakılmaz; odak noktası (kask, yüz, araç burnu/kanadı, pist hatları) `object-position` ve oran bütünlüğüyle korunur.
+   - **Kontrast & performans:** Metin ve meta etiketleri en güçlü blur + koyu/ambient scrim bölgesinde WCAG AA (≥ 4.5:1) kontrastla oturur. Mobil GPU koruması için blur yarıçapı ölçülü tutulur (`12px–18px`), `backdrop-filter` asla animasyonlanmaz; `@media (prefers-reduced-transparency: reduce)` altında opak yüksek kontrastlı zemin devreye girer.
+
+2. **Görselsiz Veri & Telemetri Kartları (`Championship`, `Race Calendar`, `Key Sessions`, `Next Round`, sezon blokları):**
+   - Düz tek renk kutu bırakılmaz: takım veya seans vurgu renginden (ör. Mercedes turkuazı, Red Bull mavisi, Apex kırmızısı) beslenen çok hafif, yavaş nefes alan atmosferik gradyan (`apex-card-ambient`) ve `1px` yarı saydam kenarlık (`rgba(255, 255, 255, 0.09)`) ile üst kenar speküler ışık çizgisi kullanılır.
+   - Nefes alan atmosfer efekti `prefers-reduced-motion: reduce` altında tamamen durur.
+
+3. **Öne Çıkan Kartlar ve Birincil Aksiyonlar (`Featured Story`, `World Champion`, `Open Round`, `Full Weekend`):**
+   - Daha belirgin cam derinliği, speküler üst kenar kırılması (`1px` ince parlak kenar) ve vurgu rengiyle yumuşak ışık kırılması **yalnızca** bu yüksek öncelikli kartlarda ve birincil CTA'larda kullanılır (odağı dağıtan yaygın cam/neon yasak).
+
+4. **Duyarlı Tipografi ve Kart Ritmi:**
+   - Başlıklarda `clamp()` (font-göreli `rem` sınırlarıyla, `max ≤ 2.5 × min`) ve `overflow-wrap` kuralları uygulanır; yatay kaydırmalı kart şeritlerinde (`Race Calendar` vb.) sabit genişlik + esnek iç dolgu ile masaüstü, tablet ve mobilde kelime kesilmesi/taşma önlenir.
 
 ---
 

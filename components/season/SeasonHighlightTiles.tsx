@@ -17,13 +17,18 @@ export function SeasonHighlightTiles({
 
   return (
     <>
-      <BentoCard span={4} className="flex flex-col justify-between gap-3 border border-white/[0.08] bg-surface/50">
+      <BentoCard
+        span={4}
+        ambientColor="#b356fe"
+        captureId="season-highlights"
+        className="flex flex-col justify-between gap-3"
+      >
         <span className="label-caps text-text-mid">{t('fastestLapKing')}</span>
         {fl ? (
           <div className="flex items-end justify-between gap-3">
             <div className="flex flex-col gap-1">
-              <span className="hero-number text-4xl text-accent">{fl.count}</span>
-              <span lang="en" className="font-condensed text-sm font-600 uppercase text-text-hi" style={{ fontFamily: 'var(--font-condensed)' }}>
+              <span className="hero-number text-4xl text-accent-text">{fl.count}</span>
+              <span lang="en" className="font-condensed text-base font-600 uppercase text-text-hi" style={{ fontFamily: 'var(--font-condensed)' }}>
                 {fl.driverName.split(' ').pop()}
               </span>
               <span className="data-tabular text-xs text-text-low">{t('fastestLaps')}</span>
@@ -34,7 +39,7 @@ export function SeasonHighlightTiles({
         )}
       </BentoCard>
 
-      <BentoCard span={4} className="flex flex-col justify-between gap-3 border border-white/[0.08] bg-surface/50">
+      <BentoCard span={4} ambientColor="#3a4556" className="flex flex-col justify-between gap-3">
         <span className="label-caps text-text-mid">{t('hardship')}</span>
         <div className="flex flex-col gap-1">
           <span className="hero-number text-4xl text-text-hi">{formatPercent(highlights.dnfRatePercent, locale, 0)}</span>

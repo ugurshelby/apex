@@ -1,10 +1,20 @@
+import type { CSSProperties } from 'react';
 import { Link } from '@/i18n/routing';
 import { useLocale, useTranslations } from 'next-intl';
 import type { Story } from '@/lib/data/stories';
 import { truncateToWord } from '@/lib/text/truncateToWord';
 import { ApexImage } from '@/components/media/ApexImage';
 
-/** Anthology hub story card — hero image, condensed title, category/year mono. */
+function storyEraTone(year?: number | string | null): string {
+  const numericYear = typeof year === 'number' ? year : year ? Number.parseInt(year, 10) : NaN;
+  if (!Number.isFinite(numericYear)) return '#3a2a24';
+  if (numericYear < 1975) return '#59422f';
+  if (numericYear < 1995) return '#6b2520';
+  if (numericYear < 2014) return '#273a52';
+  return '#263840';
+}
+
+/** Anthology hub story card — crisp upper imagery melting into progressive blur + ambient era bleed. */
 export function StoryCard({ story, wide = false, priority = false }: { story: Story; wide?: boolean; priority?: boolean }) {
   const locale = useLocale();
   const tCat = useTranslations('anthology.categories');
@@ -17,9 +27,11 @@ export function StoryCard({ story, wide = false, priority = false }: { story: St
   return (
     <Link
       href={`/anthology/${story.slug}`}
+      data-capture="anthology-story-card"
+      style={{ '--card-ambient': storyEraTone(story.year) } as CSSProperties}
       className={[
-        'group relative flex min-h-[280px] sm:min-h-[320px] flex-col justify-end overflow-hidden rounded-[var(--radius-lg)] border border-hairline bg-surface p-6 shadow-[0_8px_32px_-8px_rgba(0,0,0,0.6)] transition-all duration-300 ease-out hover:border-white/20 active:scale-[0.99]',
-        wide ? 'md:min-h-[360px]' : '',
+        'apex-image-card group relative flex min-h-[290px] sm:min-h-[330px] flex-col justify-end rounded-[var(--radius-lg)] p-5 sm:p-6 transition-all duration-300 ease-out hover:-translate-y-0.5 active:scale-[0.99]',
+        wide ? 'md:min-h-[380px] md:p-7' : '',
       ].join(' ')}
     >
       <ApexImage
@@ -29,29 +41,29 @@ export function StoryCard({ story, wide = false, priority = false }: { story: St
         kind="media"
         priority={priority}
         sizes={wide ? '(max-width: 768px) 100vw, 66vw' : '(max-width: 768px) 100vw, 45vw'}
-        className="object-cover opacity-80 transition-all duration-500 ease-out group-hover:scale-105 group-hover:opacity-95"
+        className="object-cover object-[50%_20%] opacity-95 transition-transform duration-700 ease-out group-hover:scale-[1.04]"
       />
-      {/* Top subtle vignette */}
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/60 to-transparent"
-      />
-      {/* Bottom gradient protecting typography */}
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-bg via-bg/70 via-40% to-transparent"
-      />
+      <span aria-hidden="true" className="apex-progressive-blur" />
+      <span aria-hidden="true" className="apex-ambient-bleed" />
       <div className="relative z-10 flex flex-col gap-1.5">
-        <span className="label-caps flex items-center gap-1.5 text-text-mid">
+        <span className="label-caps flex items-center gap-1.5 text-text-hi/85">
           <span className="h-1.5 w-1.5 rounded-full bg-accent" />
           {category}
           {story.year ? ` · ${story.year}` : ''}
         </span>
-        <h3 className={[wide ? 'headline-lg' : 'headline-md', 'uppercase text-text-hi transition-colors duration-200 group-hover:text-white'].join(' ')}>
+        <h3
+          className={[
+            'font-condensed font-700 uppercase leading-[1.04] tracking-tight text-text-hi transition-colors duration-200 group-hover:text-white [overflow-wrap:anywhere]',
+            wide
+              ? 'text-[clamp(1.75rem,2.4vw+0.9rem,2.75rem)]'
+              : 'text-[clamp(1.375rem,1.6vw+0.85rem,1.95rem)]',
+          ].join(' ')}
+          style={{ fontFamily: 'var(--font-condensed)' }}
+        >
           {title}
         </h3>
         {subtitle ? (
-          <p className="body-md mt-0.5 line-clamp-2 text-text-mid/90">
+          <p className="mt-0.5 line-clamp-2 text-sm leading-relaxed text-text/85 sm:text-[15px]">
             {truncateToWord(subtitle, wide ? 160 : 100)}
           </p>
         ) : null}

@@ -682,16 +682,6 @@
       "count": 1
     }
   },
-  "components/news/NewsLeadBlock.tsx": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 2
-    }
-  },
-  "components/news/NewsList.tsx": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 3
-    }
-  },
   "components/profile/DriverProfileHero.tsx": {
     "@typescript-eslint/no-deprecated": {
       "count": 1

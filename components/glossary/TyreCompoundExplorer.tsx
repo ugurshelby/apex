@@ -124,7 +124,7 @@ export function TyreCompoundExplorer({ tyres }: { tyres: TyreCompound[] }) {
   return (
     <LazyMotion features={domAnimation} strict>
       <MotionConfig reducedMotion="user">
-        <section id="tyres" className="scroll-mt-36 flex flex-col gap-4" aria-labelledby={`${uid}-title`}>
+        <section id="tyres" data-capture="glossary-tyre-compounds" className="scroll-mt-36 flex flex-col gap-4" aria-labelledby={`${uid}-title`}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
               <div className="relative flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-md border border-white/10 bg-white/[0.03] p-0.5">

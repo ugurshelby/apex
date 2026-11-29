@@ -55,7 +55,10 @@ export function WeekendHero({
   const bar = featuredSessions.length > 0 ? featuredSessions : sessions.slice(0, 3);
 
   return (
-    <section className="relative -mx-5 min-h-[520px] overflow-hidden md:-mx-8 md:min-h-[640px] lg:-mx-16">
+    <section
+      data-capture="weekend-hero"
+      className="relative -mx-5 min-h-[520px] overflow-hidden md:-mx-8 md:min-h-[640px] lg:-mx-16"
+    >
       {circuitCoverSrc ? (
         <ApexImage
           src={circuitCoverSrc}
@@ -73,12 +76,13 @@ export function WeekendHero({
           className="absolute inset-0"
           style={{
             background:
-              'radial-gradient(ellipse 80% 60% at 50% 30%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%)',
+              'radial-gradient(ellipse 80% 60% at 50% 30%, color-mix(in oklab, var(--accent) 22%, transparent), transparent 70%)',
           }}
         />
       )}
-      <span aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#050505] via-[#050505]/55 to-black/25" />
-      <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-[#050505] to-transparent" />
+      <span aria-hidden className="apex-progressive-blur" />
+      <span aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0a0a0a] via-[#0a0a0a]/55 to-black/20" />
+      <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-[#0a0a0a] to-transparent" />
       {/* top shade so the brand band reads on any photo */}
       <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-black/60 to-transparent" />
       {/* outlined APEX watermark: brand presence in the hero's empty upper right */}

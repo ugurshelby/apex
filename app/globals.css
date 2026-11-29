@@ -43,6 +43,15 @@
   --font-condensed: var(--font-barlow-condensed), system-ui, sans-serif;
   --font-body: var(--font-inter), system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+
+  /* Gradient color interpolation progressive enhancement (visual-effects) */
+  --in-oklab: ;
+}
+
+@supports (background: linear-gradient(in oklab, white, black)) {
+  :root {
+    --in-oklab: in oklab;
+  }
 }
 
 @theme inline {
@@ -280,6 +289,265 @@ body {
   .interactive-card:active {
     transform: scale(0.985);
   }
+
+  /* ── 2026-11-29 Card Surfaces: Progressive Blur, Ambient Bleed & Atmospheric Data Cards ── */
+
+  /* True 3-stage progressive blur (0px top -> 3px -> 9px -> 18px bottom) with zero extra DOM nodes */
+  .apex-progressive-blur {
+    pointer-events: none;
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: 54%;
+    -webkit-backdrop-filter: blur(2.5px);
+    backdrop-filter: blur(2.5px);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 42%, #000 100%);
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 42%, #000 100%);
+  }
+  .apex-progressive-blur::before,
+  .apex-progressive-blur::after {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+  }
+  .apex-progressive-blur::before {
+    height: 70%;
+    -webkit-backdrop-filter: blur(5.5px);
+    backdrop-filter: blur(5.5px);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 48%, #000 100%);
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 48%, #000 100%);
+  }
+  .apex-progressive-blur::after {
+    height: 46%;
+    -webkit-backdrop-filter: blur(10px) saturate(1.14);
+    backdrop-filter: blur(10px) saturate(1.14);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 54%, #000 100%);
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 54%, #000 100%);
+  }
+
+  /* Compact 3-stage progressive blur for portrait bays (keeps eyes/helmets 100% sharp) */
+  .apex-progressive-blur-compact {
+    pointer-events: none;
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: 42%;
+    -webkit-backdrop-filter: blur(1.5px);
+    backdrop-filter: blur(1.5px);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 45%, #000 100%);
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 45%, #000 100%);
+  }
+  .apex-progressive-blur-compact::before,
+  .apex-progressive-blur-compact::after {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+  }
+  .apex-progressive-blur-compact::before {
+    height: 68%;
+    -webkit-backdrop-filter: blur(3.5px);
+    backdrop-filter: blur(3.5px);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 50%, #000 100%);
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 50%, #000 100%);
+  }
+  .apex-progressive-blur-compact::after {
+    height: 44%;
+    -webkit-backdrop-filter: blur(7px) saturate(1.1);
+    backdrop-filter: blur(7px) saturate(1.1);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 55%, #000 100%);
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 55%, #000 100%);
+  }
+
+  /* Directional progressive blur for horizontal split cards (e.g. OnThisDay desktop) */
+  .apex-progressive-blur-right {
+    pointer-events: none;
+    position: absolute;
+    inset-block: 0;
+    right: 0;
+    width: 46%;
+    -webkit-backdrop-filter: blur(2.5px);
+    backdrop-filter: blur(2.5px);
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 45%, #000 100%);
+    mask-image: linear-gradient(to right, transparent 0%, #000 45%, #000 100%);
+  }
+  .apex-progressive-blur-right::after {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    inset-block: 0;
+    right: 0;
+    width: 58%;
+    -webkit-backdrop-filter: blur(8px) saturate(1.12);
+    backdrop-filter: blur(8px) saturate(1.12);
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 55%, #000 100%);
+    mask-image: linear-gradient(to right, transparent 0%, #000 55%, #000 100%);
+  }
+
+  /* Misty ambient color bleed paired with progressive blur — tinted by --card-ambient */
+  .apex-ambient-bleed {
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      to top var(--in-oklab),
+      color-mix(in oklab, var(--bg) 93%, var(--card-ambient, var(--surface)) 7%) 0%,
+      color-mix(in oklab, var(--bg) 78%, var(--card-ambient, var(--surface)) 22%) 32%,
+      color-mix(in oklab, var(--card-ambient, var(--bg)) 26%, transparent) 60%,
+      rgba(10, 10, 10, 0.08) 82%,
+      rgba(10, 10, 10, 0.28) 100%
+    );
+  }
+
+  /* Subtle top rim & image-card framing border */
+  .apex-image-card {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background-color: var(--surface);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.09),
+      0 14px 38px -18px rgba(0, 0, 0, 0.82);
+  }
+  .apex-image-card:hover {
+    border-color: rgba(255, 255, 255, 0.2);
+  }
+
+  /* Imageless data & telemetry card: subtle slow-breathing team/session ambient + 1px glass rim */
+  .apex-data-card {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    background:
+      linear-gradient(
+        180deg var(--in-oklab),
+        color-mix(in oklab, var(--surface) 92%, var(--card-ambient, var(--accent)) 8%) 0%,
+        color-mix(in oklab, var(--surface) 97%, var(--bg) 3%) 55%,
+        var(--surface) 100%
+      );
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      0 12px 36px -18px rgba(0, 0, 0, 0.78);
+  }
+  .apex-data-card::before {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    inset: -1px;
+    z-index: 0;
+    background:
+      radial-gradient(
+        ellipse 82% 58% at 14% -8%,
+        color-mix(in oklab, var(--card-ambient, var(--accent)) 18%, transparent),
+        transparent 68%
+      ),
+      radial-gradient(
+        ellipse 60% 50% at 92% 108%,
+        color-mix(in oklab, var(--card-ambient-secondary, var(--card-ambient, var(--accent))) 11%, transparent),
+        transparent 72%
+      );
+    animation: apexAmbientDrift 10s ease-in-out infinite;
+  }
+
+  /* Featured spotlight cards (Featured Story, World Champion, Next Round, Key Sessions): restrained specular glass */
+  .apex-featured-card {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background:
+      linear-gradient(
+        165deg var(--in-oklab),
+        color-mix(in oklab, var(--surface-raised) 64%, var(--card-ambient, var(--accent)) 14%) 0%,
+        color-mix(in oklab, var(--surface) 88%, transparent) 55%,
+        color-mix(in oklab, var(--bg) 92%, transparent) 100%
+      );
+    -webkit-backdrop-filter: blur(18px) saturate(1.15);
+    backdrop-filter: blur(18px) saturate(1.15);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.18),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.03),
+      0 18px 48px -20px rgba(0, 0, 0, 0.85);
+  }
+  .apex-featured-card::before {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    inset: -1px;
+    z-index: 0;
+    background: radial-gradient(
+      ellipse 78% 65% at 12% 0%,
+      color-mix(in oklab, var(--card-ambient, var(--accent)) 22%, transparent),
+      transparent 70%
+    );
+    animation: apexAmbientDrift 11s ease-in-out infinite;
+  }
+
+  /* Restrained glass primary CTA (Open Round, Full Weekend, Inspect Dossier, Circuit Guide) */
+  .apex-cta-glass {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.11) 0%,
+      rgba(255, 255, 255, 0.04) 100%
+    );
+    -webkit-backdrop-filter: blur(12px) saturate(1.2);
+    backdrop-filter: blur(12px) saturate(1.2);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.22),
+      0 6px 18px -8px rgba(0, 0, 0, 0.7);
+    transition:
+      border-color 180ms ease,
+      background-color 180ms ease,
+      color 180ms ease,
+      transform 160ms ease;
+  }
+  .apex-cta-glass:hover {
+    border-color: color-mix(in oklab, var(--card-ambient, var(--accent)) 62%, white 20%);
+    background: linear-gradient(
+      180deg,
+      color-mix(in oklab, var(--card-ambient, var(--accent)) 26%, rgba(255, 255, 255, 0.08)) 0%,
+      color-mix(in oklab, var(--card-ambient, var(--accent)) 14%, rgba(10, 10, 10, 0.4)) 100%
+    );
+  }
+  .apex-cta-glass:active {
+    transform: scale(0.975);
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .apex-progressive-blur,
+    .apex-progressive-blur::before,
+    .apex-progressive-blur::after,
+    .apex-progressive-blur-compact,
+    .apex-progressive-blur-compact::before,
+    .apex-progressive-blur-compact::after,
+    .apex-progressive-blur-right,
+    .apex-progressive-blur-right::after {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+    .apex-ambient-bleed {
+      background: linear-gradient(
+        to top,
+        rgba(10, 10, 10, 0.96) 0%,
+        rgba(10, 10, 10, 0.84) 42%,
+        rgba(10, 10, 10, 0.28) 76%,
+        rgba(10, 10, 10, 0.18) 100%
+      );
+    }
+    .apex-featured-card,
+    .apex-cta-glass {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      background: var(--surface-raised);
+    }
+  }
 }
 
 /* Screen-reader only — used by skip link and loading states */
@@ -339,6 +607,12 @@ body {
 @keyframes apexBreathe {
   0%, 100% { opacity: 0.35; }
   50% { opacity: 0.8; }
+}
+
+/* Slow, calm atmospheric drift for data and spotlight cards */
+@keyframes apexAmbientDrift {
+  0%, 100% { opacity: 0.62; }
+  50% { opacity: 1; }
 }
 
 /* Glossary diagram dialog keyframes */

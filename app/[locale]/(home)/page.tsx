@@ -159,8 +159,11 @@ async function HomeStandingsColumn({ season }: { season: number }) {
   ]);
   const standings = getDriverStandings(standingsData, 6);
   const constructors = getConstructorStandings(constructorData, 3);
+  const leaderColor = standings[0]
+    ? resolveTeamUiColor(standings[0].constructorId, standings[0].constructorName, season)
+    : undefined;
   return (
-    <BentoCard span={4} className={paddockCardClass}>
+    <BentoCard span={4} ambientColor={leaderColor} captureId="championship-pulse" className={paddockCardClass}>
       <ChampionshipPulse drivers={standings} constructors={constructors} season={season} />
     </BentoCard>
   );
@@ -169,7 +172,7 @@ async function HomeStandingsColumn({ season }: { season: number }) {
 async function HomeWireColumn({ season }: { season: number }) {
   const news = await getLatestNews(HOME_NEWS_COUNT);
   return (
-    <BentoCard span={4} className={paddockCardClass}>
+    <BentoCard span={4} ambientColor="#ff1801" captureId="home-news-wire" className={paddockCardClass}>
       <HomeWireFeed items={news} season={season} />
     </BentoCard>
   );

@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/routing';
 import { countryName, formatDate } from '@/lib/i18n/format';
@@ -74,14 +75,20 @@ export function CircuitCardView({
     );
   }
 
+  const ambient =
+    media?.status === 'image' && media.image.dominantColor
+      ? media.image.dominantColor
+      : status === 'next'
+        ? '#ff1801'
+        : '#2b3442';
+
   return (
     <Link
       href={`/circuits/${card.circuitId}`}
-      className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-white/[0.08] bg-surface/60 backdrop-blur-sm min-h-[260px] sm:min-h-[290px] transition-all duration-300 ease-out hover:-translate-y-1 hover:border-white/[0.22] hover:shadow-[0_20px_48px_rgba(0,0,0,0.7)] active:scale-[0.985]"
+      data-capture="circuit-card"
+      style={{ '--card-ambient': ambient } as CSSProperties}
+      className="apex-image-card group relative flex flex-col justify-between rounded-2xl min-h-[268px] sm:min-h-[296px] transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_20px_48px_rgba(0,0,0,0.75)] active:scale-[0.985]"
     >
-      {/* Specular Ambient Top-Edge Highlight (Apple HIG physical glass) */}
-      <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px bg-white/[0.08] z-20" />
-
       {/* Atmospheric Real Photography Background with Fallback */}
       <div className="absolute inset-0 overflow-hidden bg-surface-raised">
         {media?.status === 'image' ? (
@@ -93,7 +100,7 @@ export function CircuitCardView({
             name={card.circuitName}
             objectFit="cover"
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-            className="h-full w-full object-cover [filter:contrast(1.05)_saturate(0.92)] transition-transform duration-700 ease-out group-hover:scale-105"
+            className="h-full w-full object-cover [filter:contrast(1.05)_saturate(0.95)] transition-transform duration-700 ease-out group-hover:scale-105"
             showAttribution={false}
           />
         ) : (
@@ -101,15 +108,13 @@ export function CircuitCardView({
         )}
       </div>
 
-      {/* Multi-layer Gradient Scrim for Impeccable Text Contrast & Depth */}
-      <span
-        aria-hidden
-        className="pointer-events-none absolute inset-0 z-10 bg-[linear-gradient(to_top,#0a0a0a_0%,rgba(10,10,10,0.85)_42%,rgba(10,10,10,0.25)_72%,rgba(0,0,0,0.4)_100%)] transition-opacity duration-300 group-hover:opacity-95"
-      />
+      {/* Progressive mask blur + dominant-tone ambient color bleed */}
+      <span aria-hidden className="apex-progressive-blur z-10" />
+      <span aria-hidden className="apex-ambient-bleed z-10" />
 
       {/* Floating Track Outline Vector (Luminescent Engineering Blueprint Watermark) */}
       {card.svgSrc ? (
-        <div className="pointer-events-none absolute right-3.5 top-3.5 z-20 h-14 w-14 sm:h-16 sm:w-16 opacity-45 transition-all duration-300 group-hover:opacity-90 group-hover:scale-110 drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)]">
+        <div className="pointer-events-none absolute right-3.5 top-3.5 z-20 h-14 w-14 sm:h-16 sm:w-16 opacity-50 transition-all duration-300 group-hover:opacity-90 group-hover:scale-110 drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)]">
           <Image
             src={card.svgSrc}
             alt=""
@@ -122,24 +127,24 @@ export function CircuitCardView({
 
       {/* Card Header: Round Badge + Status Chip */}
       <div className="relative z-20 flex items-center justify-between gap-2 p-4 sm:p-5">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-black/60 px-2.5 py-1 text-[11px] font-mono uppercase tracking-[0.1em] text-text-mid backdrop-blur-md shadow-sm">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/55 px-2.5 py-1 text-[11px] font-mono uppercase tracking-[0.1em] text-text-hi/90 backdrop-blur-md shadow-sm">
           <CountryFlag country={card.country} className="h-2.5 w-4 rounded-[2px]" />
           <span>R{card.round}</span>
         </span>
         {status === 'next' ? (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-accent/20 px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.1em] text-accent backdrop-blur-md">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/50 bg-accent/20 px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.1em] text-accent-text backdrop-blur-md">
             <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-accent animate-pulse" />
             {t('next')}
           </span>
         ) : (
-          <span className="rounded-[var(--radius-chip)] bg-black/60 backdrop-blur-md">
+          <span className="rounded-[var(--radius-chip)] bg-black/55 backdrop-blur-md">
             <StatusChip status={status} />
           </span>
         )}
       </div>
 
       {/* Card Footer: Metadata, Title & Fast Specs */}
-      <div className="relative z-20 flex flex-col gap-1 p-4 sm:p-5">
+      <div className="relative z-20 flex flex-col gap-1 p-4 pt-6 sm:p-5 sm:pt-8">
         <div className="flex items-center gap-1.5 font-mono text-xs uppercase tracking-[0.08em] text-text-mid">
           <span>{countryName(card.country, locale)}</span>
           {card.date && card.date !== '—' ? (
@@ -152,7 +157,7 @@ export function CircuitCardView({
 
         <h3
           lang="en"
-          className="font-condensed text-xl sm:text-2xl font-700 leading-[0.98] tracking-tight uppercase text-text-hi transition-colors group-hover:text-white line-clamp-1"
+          className="font-condensed text-[clamp(1.25rem,1.2vw+0.8rem,1.6rem)] font-700 leading-[1.02] tracking-tight uppercase text-text-hi transition-colors group-hover:text-white line-clamp-2 [overflow-wrap:anywhere]"
           style={{ fontFamily: 'var(--font-condensed)' }}
         >
           {card.circuitName}
@@ -160,27 +165,27 @@ export function CircuitCardView({
 
         {/* Telemetry Micro-Bar (Length, Corners, Signature Corner / Lap Record) */}
         {facts ? (
-          <div className="mt-2.5 flex items-center justify-between border-t border-white/[0.08] pt-2 text-[11px] font-mono text-text-low">
-            <div className="flex items-center gap-3">
+          <div className="mt-2 flex items-center justify-between gap-2 border-t border-white/[0.1] pt-2 text-[11px] font-mono text-text-low">
+            <div className="flex items-center gap-3 shrink-0">
               {facts.lengthKm ? (
                 <span className="flex items-center gap-1">
-                  <span className="text-text-mid tabular-nums font-600">{facts.lengthKm}</span>
+                  <span className="text-text-hi/90 tabular-nums font-600">{facts.lengthKm}</span>
                   <span>km</span>
                 </span>
               ) : null}
               {facts.corners ? (
                 <span className="flex items-center gap-1">
-                  <span className="text-text-mid tabular-nums font-600">{facts.corners}</span>
+                  <span className="text-text-hi/90 tabular-nums font-600">{facts.corners}</span>
                   <span>{t('cornersShort')}</span>
                 </span>
               ) : null}
             </div>
             {facts.signatureCorner ? (
-              <span className="truncate max-w-[140px] text-text-low/80 font-normal">
+              <span className="truncate max-w-[140px] text-text-mid/85 font-normal">
                 {facts.signatureCorner}
               </span>
             ) : facts.lapRecord ? (
-              <span className="truncate max-w-[140px] text-text-low/80 tabular-nums">
+              <span className="truncate max-w-[140px] text-text-mid/85 tabular-nums">
                 {facts.lapRecord.split('—')[0]?.trim()}
               </span>
             ) : null}

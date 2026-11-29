@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/routing';
 import { MediaAssetView } from '@/components/media/MediaAssetView';
@@ -149,20 +150,20 @@ function DriverBay({
         />
       </div>
 
-      {/* Apple bottom vignette / scrim gradient for typographic contrast */}
+      {/* Compact 3-stage progressive blur strictly in the lower label zone + team-tinted ambient bleed (owner rule §4.2) */}
+      <span aria-hidden className="apex-progressive-blur-compact z-[2]" />
       <span
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] h-full"
+        className="pointer-events-none absolute inset-0 z-[2]"
         style={{
-          background:
-            'linear-gradient(to top, rgba(10, 10, 10, 0.90) 0%, rgba(10, 10, 10, 0.35) 42%, transparent 100%)',
+          background: `linear-gradient(to top, color-mix(in oklab, rgba(10,10,10,0.92) 88%, ${color} 12%) 0%, color-mix(in oklab, rgba(10,10,10,0.45) 84%, ${color} 16%) 38%, transparent 64%)`,
         }}
       />
 
       <div className="relative z-10 flex flex-col gap-0.5">
         <span
           lang="en"
-          className="font-condensed line-clamp-2 text-base font-700 uppercase leading-tight text-text-hi md:text-xl"
+          className="font-condensed line-clamp-2 text-[clamp(1rem,1.2vw+0.6rem,1.3rem)] font-700 uppercase leading-tight text-text-hi [overflow-wrap:anywhere]"
           style={{ fontFamily: 'var(--font-condensed)' }}
         >
           {row.driverName}
@@ -409,15 +410,10 @@ export function GarageTeamPanel({ unit, season, priority = false }: { unit: Gara
 
   return (
     <article
-      className="relative overflow-hidden rounded-[var(--radius-lg)] border border-hairline bg-[#0a0a0a]"
-      style={{ borderLeftWidth: 2, borderLeftColor: color }}
+      data-capture="garage-team-panel"
+      className="apex-data-card relative rounded-[var(--radius-lg)]"
+      style={{ '--card-ambient': color, borderLeftWidth: 2, borderLeftColor: color } as CSSProperties}
     >
-      {/* Apple material top specular edge highlight */}
-      <span
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 z-20 h-px bg-white/[0.06]"
-      />
-
       <span
         aria-hidden
         className="pointer-events-none absolute inset-0 opacity-[0.07]"
@@ -427,7 +423,7 @@ export function GarageTeamPanel({ unit, season, priority = false }: { unit: Gara
       <div className="relative z-10 flex flex-col lg:flex-row">
         <Link
           href={`/teams/${unit.constructorId}?season=${season}`}
-          className="group relative flex flex-col gap-3 overflow-hidden border-b border-hairline p-4 lg:w-[38%] lg:border-b-0 lg:p-5"
+          className="group relative flex flex-col gap-3 overflow-hidden border-b border-white/[0.08] p-4 lg:w-[38%] lg:border-b-0 lg:p-5"
         >
           <div className="flex items-start justify-between gap-3">
             <div className="flex min-w-0 items-center gap-3">
@@ -438,26 +434,29 @@ export function GarageTeamPanel({ unit, season, priority = false }: { unit: Gara
               />
               <span
                 lang="en"
-                className="font-condensed truncate text-xl font-700 uppercase leading-none text-text-hi sm:text-2xl"
+                className="font-condensed truncate text-[clamp(1.25rem,1.4vw+0.8rem,1.6rem)] font-700 uppercase leading-none text-text-hi"
                 style={{ fontFamily: 'var(--font-condensed)' }}
               >
                 {unit.constructorName}
               </span>
             </div>
-            <span className="data-tabular shrink-0 text-accent font-mono text-sm font-semibold">
+            <span className="data-tabular shrink-0 text-accent-text font-mono text-sm font-semibold">
               P{unit.constructorPosition}
             </span>
           </div>
 
-          {/* Owner rule (apex-component-rules.md §4): 16:9 slot, car contained with >=10% breathing room on a dark team-tinted panel; hidden on phones */}
+          {/* Owner rule (apex-component-rules.md §4): 16:9 slot, car contained with >=10% breathing room on a dark team-tinted panel; soft edge mask prevents rectangular cut */}
           <div
             aria-hidden
             className="relative hidden aspect-[16/9] w-full overflow-hidden rounded-[var(--radius-card)] p-[10%] sm:block lg:mt-auto"
             style={{
-              background: `radial-gradient(ellipse 80% 90% at 50% 55%, color-mix(in srgb, ${color} 22%, transparent), transparent 75%), #0d0d0d`,
+              background: `radial-gradient(ellipse 84% 88% at 50% 56%, color-mix(in oklab, ${color} 24%, transparent), transparent 76%), #0b0b0d`,
             }}
           >
-            <div className="relative h-full w-full" style={{ filter: 'contrast(1.05) saturate(0.9)' }}>
+            <div
+              className="relative h-full w-full [mask-image:radial-gradient(ellipse_94%_90%_at_50%_50%,black_74%,transparent_100%)]"
+              style={{ filter: 'contrast(1.05) saturate(0.9)' }}
+            >
               <MediaAssetView
                 type="car"
                 entityKey={`${unit.constructorId}:${season}`}

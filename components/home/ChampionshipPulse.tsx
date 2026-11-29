@@ -50,22 +50,19 @@ export function ChampionshipPulse({
         </Link>
       </div>
 
-      {/* Leader Spotlight: Apple Frosted Glass Card */}
+      {/* Leader Spotlight: Subtle team-tinted atmospheric card with 1px translucent rim */}
       {leader ? (
         <Link
           href={`/drivers/${leader.driverId}`}
-          className="group relative flex min-h-[104px] items-center justify-between overflow-hidden rounded-[var(--radius-lg)] border border-white/[0.08] bg-white/[0.02] p-4 shadow-[0_8px_32px_-8px_rgba(0,0,0,0.6)] backdrop-blur-md transition-all duration-200 ease-out hover:border-white/20 active:scale-[0.98]"
+          className="group relative flex min-h-[104px] items-center justify-between overflow-hidden rounded-[var(--radius-lg)] border border-white/[0.11] bg-white/[0.025] p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_10px_28px_-12px_rgba(0,0,0,0.7)] transition-all duration-200 ease-out hover:border-white/22 active:scale-[0.985]"
+          style={{
+            background: `linear-gradient(135deg, color-mix(in oklab, ${leaderTeamColor} 16%, rgba(255,255,255,0.03)) 0%, rgba(20,20,20,0.72) 68%, rgba(12,12,12,0.88) 100%)`,
+          }}
         >
-          {/* Top specular edge reflection */}
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent"
-          />
-
           {/* Ambient team color glow */}
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute -right-6 -top-6 h-36 w-36 rounded-full opacity-35 blur-2xl transition-opacity duration-300 group-hover:opacity-50"
+            className="pointer-events-none absolute -right-6 -top-6 h-32 w-32 rounded-full opacity-25 blur-2xl transition-opacity duration-300 group-hover:opacity-40"
             style={{ backgroundColor: leaderTeamColor }}
           />
 
@@ -73,7 +70,7 @@ export function ChampionshipPulse({
           <div className="relative z-10 flex min-w-0 flex-1 flex-col justify-center gap-1 pr-3">
             <div className="flex items-center gap-1.5">
               <span
-                className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.05] px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest text-text-hi/90"
+                className="inline-flex items-center gap-1 rounded-full border border-white/12 bg-black/35 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest text-text-hi/90"
               >
                 <span
                   className="h-1.5 w-1.5 rounded-full"
@@ -84,7 +81,7 @@ export function ChampionshipPulse({
             </div>
 
             <h3 lang="en"
-              className="line-clamp-2 font-condensed text-xl font-700 uppercase leading-[1.05] tracking-tight text-white sm:text-2xl"
+              className="line-clamp-2 font-condensed text-[clamp(1.2rem,1.3vw+0.8rem,1.55rem)] font-700 uppercase leading-[1.04] tracking-tight text-white [overflow-wrap:anywhere]"
               style={{ fontFamily: 'var(--font-condensed)' }}
             >
               {leader.driverName}
@@ -98,7 +95,7 @@ export function ChampionshipPulse({
           {/* Points & Cutout Area */}
           <div className="relative z-10 flex shrink-0 flex-col items-end justify-center pl-2">
             <div className="flex items-baseline gap-1">
-              <span className="font-condensed text-3xl font-700 tabular-nums leading-none tracking-tight text-white sm:text-4xl">
+              <span className="font-condensed text-[clamp(1.75rem,1.8vw+1rem,2.35rem)] font-700 tabular-nums leading-none tracking-tight text-white">
                 {leader.points}
               </span>
               <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-white/75">
@@ -106,8 +103,6 @@ export function ChampionshipPulse({
               </span>
             </div>
           </div>
-
-          {/* Subtly blended driver portrait */}
         </Link>
       ) : (
         <p className="body-md text-text-mid">{t('unavailable')}</p>

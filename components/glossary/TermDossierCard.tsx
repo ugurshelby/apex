@@ -25,7 +25,8 @@ export function TermDossierCard({ term }: { term: GlossaryTerm }) {
   return (
     <article
       id={term.slug}
-      className="group relative flex scroll-mt-32 flex-col overflow-hidden rounded-[24px] border border-white/[0.08] bg-white/[0.03] shadow-[inset_0_1px_0_rgba(255,255,255,0.07)] transition-colors duration-300 hover:border-white/[0.16]"
+      data-capture="glossary-term-card"
+      className="apex-data-card group relative flex scroll-mt-32 flex-col rounded-[24px] transition-colors duration-300 hover:border-white/[0.18]"
     >
       <button
         type="button"

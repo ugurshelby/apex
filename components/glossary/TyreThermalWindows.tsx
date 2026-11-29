@@ -328,6 +328,7 @@ export function TyreThermalWindows() {
     <LazyMotion features={domAnimation} strict>
       <MotionConfig reducedMotion="user">
         <section
+          data-capture="glossary-thermal-windows"
           className="relative isolate overflow-hidden rounded-[28px] border border-white/[0.08] bg-[linear-gradient(180deg,rgba(255,255,255,0.05),rgba(255,255,255,0.012))] p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.09),0_30px_80px_-40px_rgba(0,0,0,0.9)] sm:p-7"
           aria-labelledby={`${uid}-title`}
         >

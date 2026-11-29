@@ -54,16 +54,17 @@ export function WeekendSchedule({
 
   return (
     <section
+      data-capture="key-sessions"
       aria-label={t('heading')}
-      className="w-full rounded-[var(--radius-lg)] border border-white/15 bg-black/55 p-4 backdrop-blur-md sm:p-5 lg:w-[26rem]"
+      className="apex-featured-card w-full rounded-[var(--radius-lg)] p-4 sm:p-5 lg:w-[26rem]"
     >
-      <header className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-white/10 pb-3">
+      <header className="relative z-10 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-white/10 pb-3">
         <h2 className="label-caps text-text-hi">{t('heading')}</h2>
         <span className="font-mono text-[11px] uppercase tracking-wider text-text-mid">
           {t('yourTime', { zone })}
         </span>
       </header>
-      <ol className="mt-1 flex flex-col">
+      <ol className="relative z-10 mt-1 flex flex-col">
         {sessions.map((s) => {
           const isRace = s.id === 'race';
           const local = parts(s.startMs, locale, mounted ? undefined : 'UTC');

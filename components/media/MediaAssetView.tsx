@@ -155,13 +155,19 @@ export function MediaAssetView({
 
   const { image, attribution } = result;
   const multiVariant = image.variants.length > 1;
+  const resolvedFit = objectFit ?? (type === 'car' || type === 'team' ? 'contain' : 'cover');
+  const ambientColor = image.dominantColor || teamColor || '#141418';
 
   return (
     <div
       className={`group relative overflow-hidden rounded-[var(--radius-md)] ${className}`}
       style={{
         aspectRatio: aspectRatio || `${image.width} / ${image.height}`,
-        backgroundColor: image.dominantColor || '#0c1017',
+        background:
+          resolvedFit === 'contain'
+            ? `radial-gradient(ellipse 84% 78% at 50% 52%, color-mix(in oklab, ${ambientColor} 22%, #0e0e10), #0a0a0a 88%)`
+            : undefined,
+        backgroundColor: resolvedFit === 'contain' ? '#0a0a0a' : image.dominantColor || '#0c1017',
       }}
     >
       {/* Real Verified WebP Image */}
@@ -178,9 +184,7 @@ export function MediaAssetView({
         placeholder={image.blurDataURL ? 'blur' : 'empty'}
         blurDataURL={image.blurDataURL ?? undefined}
         className={`h-full w-full transition-transform duration-500 group-hover:scale-[1.02] ${
-          (objectFit ?? (type === 'car' || type === 'team' ? 'contain' : 'cover')) === 'contain'
-            ? 'object-contain'
-            : 'object-cover'
+          resolvedFit === 'contain' ? 'object-contain' : 'object-cover'
         }`}
         style={{ objectPosition: objectPosition ?? (type === 'driver' ? '50% 20%' : undefined) }}
         onError={() => setImageError(true)}

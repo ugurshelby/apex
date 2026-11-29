@@ -20,12 +20,19 @@ export function DriverPodiumStandings({
   const podium = drivers.slice(0, 3);
   const rest = drivers.slice(3);
 
+  const leaderColor = resolveTeamUiColor(podium[0]?.constructorId, podium[0]?.constructorName, season);
+
   return (
-    <BentoCard span={7} className="relative flex flex-col gap-4 overflow-hidden">
+    <BentoCard
+      span={7}
+      ambientColor={leaderColor}
+      captureId="driver-podium-standings"
+      className="relative flex flex-col gap-4 overflow-hidden"
+    >
       <span
         aria-hidden
         className="absolute inset-x-0 top-0 h-0.5"
-        style={{ backgroundColor: resolveTeamUiColor(podium[0]?.constructorId, podium[0]?.constructorName, season) }}
+        style={{ backgroundColor: leaderColor }}
       />
       <span className="label-caps text-text-mid">{t('driversChampionship')}</span>
 
@@ -74,14 +81,22 @@ function PodiumBlock({ row, season }: { row: DriverStandingRow; season: number }
   return (
     <Link
       href={`/drivers/${row.driverId}?season=${season}`}
-      className="group relative flex flex-col gap-2 overflow-hidden rounded-[var(--radius)] border border-white/[0.08] bg-surface-raised/60 p-4 transition-colors hover:border-white/[0.14]"
-      style={{ borderTopWidth: 2, borderTopColor: color }}
+      className="group relative flex flex-col gap-2 overflow-hidden rounded-[var(--radius)] border border-white/[0.1] p-4 transition-all duration-200 hover:border-white/[0.2]"
+      style={{
+        borderTopWidth: 2,
+        borderTopColor: color,
+        background: `linear-gradient(180deg, color-mix(in oklab, ${color} 14%, var(--surface-raised)) 0%, color-mix(in oklab, var(--surface) 92%, transparent) 100%)`,
+      }}
     >
       <span className="data-tabular text-text-low">P{row.position}</span>
-      <span lang="en" className="font-condensed text-lg font-700 uppercase leading-none text-text-hi" style={{ fontFamily: 'var(--font-condensed)' }}>
+      <span
+        lang="en"
+        className="font-condensed text-[clamp(1.125rem,1.2vw+0.7rem,1.35rem)] font-700 uppercase leading-none text-text-hi [overflow-wrap:anywhere]"
+        style={{ fontFamily: 'var(--font-condensed)' }}
+      >
         {row.familyName}
       </span>
-      <span className="data-tabular text-xs" style={{ color: readableTextColor(color) }}>{row.constructorName}</span>
+      <span className="data-tabular truncate text-xs" style={{ color: readableTextColor(color) }}>{row.constructorName}</span>
       <div className="flex items-end justify-between">
         <span className="hero-number text-3xl text-text-hi">{row.points}</span>
         {number != null ? <span className="data-tabular text-text-low">#{number}</span> : null}

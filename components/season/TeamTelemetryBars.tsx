@@ -12,12 +12,19 @@ export function TeamTelemetryBars({ teams, season }: { teams: ConstructorStandin
   const maxPoints = Math.max(...teams.map((t) => Number(t.points) || 0), 1);
   const leader = teams[0];
 
+  const leaderColor = resolveTeamUiColor(leader?.constructorId, leader?.constructorName, season);
+
   return (
-    <BentoCard span={5} className="relative flex flex-col gap-4 overflow-hidden">
+    <BentoCard
+      span={5}
+      ambientColor={leaderColor}
+      captureId="team-telemetry-bars"
+      className="relative flex flex-col gap-4 overflow-hidden"
+    >
       <span
         aria-hidden
         className="absolute inset-x-0 top-0 h-0.5"
-        style={{ backgroundColor: resolveTeamUiColor(leader?.constructorId, leader?.constructorName, season) }}
+        style={{ backgroundColor: leaderColor }}
       />
       <span className="label-caps text-text-mid">{t('constructorsTelemetry')}</span>
       <div className="flex flex-col gap-3">

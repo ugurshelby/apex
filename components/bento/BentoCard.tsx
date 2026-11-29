@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 type Span = 4 | 5 | 6 | 7 | 8 | 12;
 
@@ -12,9 +12,8 @@ const SPAN: Record<Span, string> = {
 };
 
 /**
- * Bento card (design.md §4, §9). --surface + 1px hairline + 16px radius +
- * ambient shadow + pseudo-glass (no real backdrop blur). Hover lifts to
- * --surface-raised with a thin accent bar and a 2px translate (CSS only).
+ * Bento card (apex-design.md §5.3). Subtle atmospheric tint driven by --card-ambient,
+ * 1px translucent glass rim, top specular hairline, and responsive card padding.
  */
 export function BentoCard({
   span = 4,
@@ -23,6 +22,8 @@ export function BentoCard({
   as: Tag = 'section',
   interactive = false,
   deferred = false,
+  ambientColor,
+  captureId,
 }: {
   span?: Span;
   children: ReactNode;
@@ -30,15 +31,20 @@ export function BentoCard({
   as?: 'section' | 'article' | 'div';
   interactive?: boolean;
   deferred?: boolean;
+  /** Optional team or session accent colour seeding the subtle atmospheric gradient. */
+  ambientColor?: string;
+  /** Optional identifier for deterministic screenshot tooling. */
+  captureId?: string;
 }) {
   return (
     <Tag
+      data-capture={captureId}
+      style={ambientColor ? ({ '--card-ambient': ambientColor } as CSSProperties) : undefined}
       className={[
         SPAN[span],
-        'group relative overflow-hidden rounded-[var(--radius-lg)] border border-hairline bg-surface p-[var(--card-pad)] md:p-[var(--card-pad-md)]',
-        'shadow-[0_8px_40px_-12px_rgba(0,0,0,0.6)]',
+        'apex-data-card group relative rounded-[var(--radius-lg)] p-5 md:p-6 lg:p-[var(--card-pad-md)]',
         interactive
-          ? 'bg-surface-raised/0 transition-[transform,opacity,border-color,box-shadow] duration-150 ease-out will-change-transform hover:-translate-y-0.5 hover:border-white/20 active:scale-[0.985]'
+          ? 'transition-[transform,opacity,border-color,box-shadow] duration-150 ease-out will-change-transform hover:-translate-y-0.5 hover:border-white/20 active:scale-[0.985]'
           : '',
         deferred ? 'bento-deferred' : '',
         className,
@@ -49,10 +55,10 @@ export function BentoCard({
       {interactive ? (
         <span
           aria-hidden
-          className="absolute inset-x-0 top-0 h-0.5 origin-left scale-x-0 bg-accent transition-transform duration-150 ease-out group-hover:scale-x-100"
+          className="absolute inset-x-0 top-0 z-10 h-0.5 origin-left scale-x-0 bg-accent transition-transform duration-150 ease-out group-hover:scale-x-100"
         />
       ) : null}
-      {children}
+      <div className="relative z-10 flex h-full flex-col">{children}</div>
     </Tag>
   );
 }

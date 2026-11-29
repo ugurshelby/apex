@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/routing';
 import { latinUpper } from '@/lib/i18n/caps';
@@ -37,19 +38,27 @@ export function ChampionBand({ decision, teamColor }: { decision: TitleDecision;
 
   return (
     <section
+      data-capture="champion-band"
       aria-label={t('championKicker', { season: decision.season })}
-      className="group relative overflow-hidden rounded-[var(--radius-lg)] border border-white/[0.08] bg-surface shadow-[0_8px_32px_-8px_rgba(0,0,0,0.7)]"
+      style={{ '--card-ambient': teamColor } as CSSProperties}
+      className="apex-featured-card group relative rounded-[var(--radius-lg)]"
     >
+      {/* Luminous top refraction reserved for World Champion spotlight */}
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 z-10 h-px"
+        style={{ background: `linear-gradient(90deg, ${teamColor}, rgba(255,255,255,0.28) 42%, transparent 82%)` }}
+      />
       <span
         aria-hidden
         className="pointer-events-none absolute inset-0"
-        style={{ background: `radial-gradient(ellipse 60% 120% at 15% 50%, color-mix(in srgb, ${teamColor} 30%, transparent), transparent 70%)` }}
+        style={{ background: `radial-gradient(ellipse 64% 120% at 14% 50%, color-mix(in oklab, ${teamColor} 32%, transparent), transparent 72%)` }}
       />
-      <span aria-hidden className="pointer-events-none absolute inset-y-0 left-0 w-1.5" style={{ backgroundColor: teamColor }} />
+      <span aria-hidden className="pointer-events-none absolute inset-y-0 left-0 z-10 w-1.5" style={{ backgroundColor: teamColor }} />
 
-      <div className="relative grid gap-6 p-5 sm:p-6 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] md:gap-10 md:p-8">
+      <div className="relative z-10 grid gap-6 p-5 sm:p-6 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] md:gap-10 md:p-8">
         <div className="flex min-w-0 flex-col gap-3">
-          <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-white/15 bg-black/40 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-white">
+          <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-white/20 bg-black/45 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-white backdrop-blur-md">
             <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: teamColor }} />
             {t('championKicker', { season: decision.season })}
           </span>
@@ -59,7 +68,7 @@ export function ChampionBand({ decision, teamColor }: { decision: TitleDecision;
             className="flex w-fit max-w-full items-end gap-3 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             {decision.permanentNumber ? (
-              <span className="hero-number text-6xl italic leading-[0.8] md:text-7xl" style={{ color: teamColor }} aria-hidden>
+              <span className="hero-number text-[clamp(3rem,5vw+1rem,4.5rem)] italic leading-[0.8]" style={{ color: teamColor }} aria-hidden>
                 {decision.permanentNumber}
               </span>
             ) : null}
@@ -67,7 +76,7 @@ export function ChampionBand({ decision, teamColor }: { decision: TitleDecision;
               {first ? <span lang="en" className="label-caps block text-text-mid">{first}</span> : null}
               <span
                 lang="en"
-                className="block font-condensed text-[clamp(2rem,9vw,3.75rem)] font-bold uppercase italic leading-none tracking-tight text-white [overflow-wrap:anywhere] group-hover:text-text-hi"
+                className="block font-condensed text-[clamp(1.85rem,4vw+0.8rem,3.75rem)] font-bold uppercase italic leading-none tracking-tight text-white [overflow-wrap:anywhere] group-hover:text-text-hi"
                 style={{ fontFamily: 'var(--font-condensed)' }}
               >
                 {latinUpper(decision.familyName)}

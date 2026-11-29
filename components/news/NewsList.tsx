@@ -1,10 +1,11 @@
+import type { CSSProperties } from 'react';
 import { Link } from '@/i18n/routing';
 import { useLocale } from 'next-intl';
 import type { NewsItem } from '@/lib/data/types';
 import { localizedNewsTitle, localizedNewsSummary, newsDateLabel } from '@/lib/news/i18n';
-import { estimateReadMinutes } from '@/lib/news/categories';
+import { detectTeamTag, estimateReadMinutes, hasNewsCover } from '@/lib/news/categories';
+import { resolveTeamUiColor } from '@/config/team-colors';
 import { NewsCover } from '@/components/news/NewsCover';
-import { hasNewsCover } from '@/lib/news/categories';
 
 /**
  * A single wire item — cover image when available, else a clean editorial row without placeholder noise.
@@ -38,7 +39,7 @@ export function WireItem({ item }: { item: NewsItem }) {
           <span className="data-tabular text-xs uppercase tracking-wider text-text-mid font-mono">
             {newsDateLabel(item, locale)} · {item.sourceName}
           </span>
-          {item.sources && item.sources.length > 1 ? (
+          {item.sources.length > 1 ? (
             <span className="label-caps rounded-full border border-white/10 bg-white/5 px-1.5 py-0.5 text-[9px] font-mono text-text-mid">
               {item.sources.length} {locale === 'tr' ? 'kaynak' : 'sources'}
             </span>
@@ -86,32 +87,41 @@ export function NewsCard({ item }: { item: NewsItem }) {
   const title = localizedNewsTitle(item, locale);
   const summary = localizedNewsSummary(item, locale);
   const readMins = estimateReadMinutes(summary, title);
+  const detectedTeam = detectTeamTag(item.title, item.summary);
+  const ambient = detectedTeam
+    ? resolveTeamUiColor(undefined, detectedTeam)
+    : item.fallbackMedia?.result.status === 'image' && item.fallbackMedia.result.image.dominantColor
+      ? item.fallbackMedia.result.image.dominantColor
+      : '#2b2f3a';
 
   if (hasImage) {
     return (
       <Link
         href={`/news/${item.id}`}
-        className="group relative flex min-h-[260px] flex-col justify-end overflow-hidden rounded-[var(--radius-lg)] border border-hairline bg-surface p-5 transition-all duration-200 hover:border-white/20"
+        data-capture="news-card"
+        style={{ '--card-ambient': ambient } as CSSProperties}
+        className="apex-image-card group relative flex min-h-[275px] flex-col justify-end rounded-[var(--radius-lg)] p-4 sm:p-5 transition-all duration-300 ease-out hover:-translate-y-0.5 active:scale-[0.99]"
       >
         <NewsCover
           item={item}
           sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"
-          className="object-cover opacity-60 transition-all duration-300 group-hover:scale-[1.02] group-hover:opacity-75"
+          className="object-cover object-[50%_22%] opacity-95 transition-transform duration-700 ease-out group-hover:scale-[1.04]"
         />
-        <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-bg via-bg/80 to-transparent" />
+        <span aria-hidden className="apex-progressive-blur" />
+        <span aria-hidden className="apex-ambient-bleed" />
         <div className="relative z-10 flex flex-col gap-1.5">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="data-tabular text-xs uppercase tracking-wider text-text-mid font-mono">
               {newsDateLabel(item, locale)} · {item.sourceName}
             </span>
-            {item.sources && item.sources.length > 1 ? (
-              <span className="label-caps rounded-full border border-white/10 bg-white/5 px-1.5 py-0.5 text-[9px] font-mono text-text-mid">
+            {item.sources.length > 1 ? (
+              <span className="label-caps rounded-full border border-white/15 bg-black/45 px-2 py-0.5 text-[10px] font-mono text-text-hi/85 backdrop-blur-sm">
                 {item.sources.length} {locale === 'tr' ? 'kaynak' : 'sources'}
               </span>
             ) : null}
           </div>
           <span
-            className="line-clamp-3 font-condensed text-xl font-700 uppercase leading-tight text-text-hi group-hover:text-white break-words"
+            className="line-clamp-3 font-condensed text-[clamp(1.2rem,1.2vw+0.8rem,1.45rem)] font-700 uppercase leading-[1.08] text-text-hi transition-colors group-hover:text-white [overflow-wrap:anywhere]"
             style={{ fontFamily: 'var(--font-condensed)' }}
           >
             {title}
@@ -121,37 +131,39 @@ export function NewsCard({ item }: { item: NewsItem }) {
     );
   }
 
-  // Pure editorial card when no cover image exists — NO fake placeholder images produced.
+  // Pure editorial card when no cover image exists — atmospheric tinted surface, never flat black.
   return (
     <Link
       href={`/news/${item.id}`}
-      className="group relative flex min-h-[260px] flex-col justify-between overflow-hidden rounded-[var(--radius-lg)] border border-hairline border-l-2 border-l-accent/80 bg-surface/80 p-5 transition-all duration-200 hover:border-white/20 hover:border-l-accent hover:bg-surface-raised"
+      data-capture="news-card"
+      style={{ '--card-ambient': ambient } as CSSProperties}
+      className="apex-data-card group relative flex min-h-[275px] flex-col justify-between rounded-[var(--radius-lg)] border-l-2 border-l-accent/80 p-4 sm:p-5 transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-white/20 hover:border-l-accent active:scale-[0.99]"
     >
-      <div className="flex flex-col gap-2.5">
+      <div className="relative z-10 flex flex-col gap-2.5">
         <div className="flex flex-wrap items-center justify-between gap-1.5">
           <span className="data-tabular text-xs uppercase tracking-wider text-text-mid font-mono">
             {newsDateLabel(item, locale)} · {item.sourceName}
           </span>
-          {item.sources && item.sources.length > 1 ? (
-            <span className="label-caps rounded-full border border-white/10 bg-white/5 px-1.5 py-0.5 text-[9px] font-mono text-text-mid">
+          {item.sources.length > 1 ? (
+            <span className="label-caps rounded-full border border-white/15 bg-white/[0.05] px-2 py-0.5 text-[10px] font-mono text-text-mid">
               {item.sources.length} {locale === 'tr' ? 'kaynak' : 'sources'}
             </span>
           ) : null}
         </div>
         <span
-          className="line-clamp-3 font-condensed text-xl font-700 uppercase leading-tight text-text-hi group-hover:text-white break-words"
+          className="line-clamp-3 font-condensed text-[clamp(1.2rem,1.2vw+0.8rem,1.45rem)] font-700 uppercase leading-[1.08] text-text-hi group-hover:text-white [overflow-wrap:anywhere]"
           style={{ fontFamily: 'var(--font-condensed)' }}
         >
           {title}
         </span>
         {summary ? (
-          <p className="line-clamp-3 text-xs leading-relaxed text-text-mid font-normal">
+          <p className="line-clamp-3 text-xs leading-relaxed text-text-mid font-normal sm:text-[13px]">
             {summary}
           </p>
         ) : null}
       </div>
 
-      <div className="mt-4 flex items-center justify-between border-t border-hairline/60 pt-2.5 text-[11px] text-text-low font-mono">
+      <div className="relative z-10 mt-4 flex items-center justify-between border-t border-white/[0.08] pt-2.5 text-[11px] text-text-low font-mono">
         <span>{readMins} {locale === 'tr' ? 'DK OKUMA' : 'MIN READ'}</span>
         <span className="text-text-mid transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-white">
           ↗

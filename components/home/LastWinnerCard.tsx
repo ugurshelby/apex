@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { displayUpper, latinUpper } from '@/lib/i18n/caps';
 import { Link } from '@/i18n/routing';
@@ -41,27 +42,42 @@ export function LastWinnerCard({
   const href = recap.season ? `/season/${recap.season}/round/${recap.round}` : '/season';
 
   return (
-    <article className="group relative flex h-full min-h-[240px] flex-col justify-between overflow-hidden rounded-[var(--radius-lg)] border border-white/[0.08] bg-surface shadow-[0_8px_32px_-8px_rgba(0,0,0,0.7)] transition-all duration-300 ease-out hover:border-white/20 has-[a:active]:scale-[0.98]">
-      {/* Team-colour glow + driver photo (right side, fades into the card) */}
+    <article
+      data-capture="last-winner-card"
+      style={{ '--card-ambient': teamColor } as CSSProperties}
+      className="apex-image-card group relative flex h-full min-h-[248px] flex-col justify-between rounded-[var(--radius-lg)] transition-all duration-300 ease-out has-[a:active]:scale-[0.985]"
+    >
+      {/* Team-colour atmospheric aura + driver portrait fading smoothly into progressive blur */}
       <span
         aria-hidden
         className="pointer-events-none absolute inset-0"
-        style={{ background: `radial-gradient(ellipse 70% 90% at 85% 40%, color-mix(in srgb, ${teamColor} 28%, transparent), transparent 70%)` }}
+        style={{
+          background: `radial-gradient(ellipse 75% 92% at 82% 30%, color-mix(in oklab, ${teamColor} 30%, transparent), transparent 72%)`,
+        }}
       />
       {photo ? (
-        <div className="pointer-events-none absolute inset-y-0 right-0 w-[52%] [mask-image:linear-gradient(to_right,transparent,black_55%),linear-gradient(to_top,transparent,black_40%)] [mask-composite:intersect]">
+        <div className="pointer-events-none absolute inset-y-0 right-0 w-[58%] [mask-image:linear-gradient(to_right,transparent_0%,rgba(0,0,0,0.45)_34%,black_72%)]">
           <ApexImage
             src={photo.image.src}
             variants={photo.image.variants}
             alt=""
             fill
             kind="media"
-            sizes="(max-width: 1024px) 50vw, 20vw"
-            className="object-cover object-top opacity-70 transition-opacity duration-500 group-hover:opacity-85"
+            sizes="(max-width: 1024px) 55vw, 24vw"
+            className="object-cover object-[50%_18%] opacity-90 transition-transform duration-700 ease-out group-hover:scale-[1.03]"
           />
         </div>
       ) : null}
-      <span aria-hidden className="pointer-events-none absolute inset-y-0 left-0 w-1" style={{ backgroundColor: teamColor }} />
+      {/* Progressive mask blur + team-tinted ambient bleed over lower text zone */}
+      <span aria-hidden className="apex-progressive-blur" />
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background: `linear-gradient(to top, color-mix(in oklab, var(--bg) 92%, ${teamColor} 8%) 0%, color-mix(in oklab, var(--bg) 68%, ${teamColor} 16%) 38%, transparent 72%)`,
+        }}
+      />
+      <span aria-hidden className="pointer-events-none absolute inset-y-0 left-0 z-[6] w-1" style={{ backgroundColor: teamColor }} />
 
       <Link
         href={href}
@@ -70,21 +86,21 @@ export function LastWinnerCard({
       />
 
       <div className="pointer-events-none relative z-[5] flex items-center justify-between gap-2 p-4 sm:p-5">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/40 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-white backdrop-blur-md">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/45 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-white backdrop-blur-md">
           <span className="h-1.5 w-1.5 rounded-full bg-accent" />
           {t('lastRoundWinner')}
         </span>
-        <span className="rounded-full border border-white/10 bg-black/40 px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-text-hi/80">
+        <span className="rounded-full border border-white/15 bg-black/45 px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-text-hi/85 backdrop-blur-md">
           {t('latest.round', { round: recap.round })}
         </span>
       </div>
 
-      <div className="pointer-events-none relative z-[5] flex flex-col gap-2 p-5 sm:p-6">
+      <div className="pointer-events-none relative z-[5] flex flex-col gap-1.5 p-4 pt-6 sm:p-5 sm:pt-8">
         {/* Container query: the surname scales with the card, so "VERSTAPPEN" fits a narrow column instead of being cut. */}
         <div className="@container flex items-end gap-3">
           {winner.number ? (
             <span
-              className="hero-number text-6xl italic leading-[0.8]"
+              className="hero-number text-5xl sm:text-6xl italic leading-[0.8]"
               style={{ color: teamColor }}
               aria-hidden
             >
@@ -95,7 +111,7 @@ export function LastWinnerCard({
             {first !== surname ? <span lang="en" className="label-caps block text-text-mid">{first}</span> : null}
             <span
               lang="en"
-              className="block font-condensed text-[clamp(1.25rem,8.5cqi,1.875rem)] font-bold uppercase italic leading-none tracking-tight text-white transition-colors duration-200 [overflow-wrap:anywhere] group-hover:text-accent"
+              className="block font-condensed text-[clamp(1.25rem,8.5cqi,1.875rem)] font-bold uppercase italic leading-none tracking-tight text-white transition-colors duration-200 [overflow-wrap:anywhere] group-hover:text-accent-text"
               style={{ fontFamily: 'var(--font-condensed)', textShadow: '0 2px 12px rgba(0,0,0,0.85)' }}
             >
               {latinUpper(surname)}
@@ -106,10 +122,10 @@ export function LastWinnerCard({
           <span className="h-2 w-2 rounded-full" style={{ backgroundColor: teamColor }} />
           {winner.constructorName}
         </span>
-        <span className="line-clamp-2 text-sm leading-snug text-text-mid">
+        <span className="line-clamp-2 text-[13px] leading-snug text-text/85 sm:text-sm">
           {[race, circuit !== race ? circuit : null, date].filter(Boolean).join(' · ')}
         </span>
-        <span className="inline-flex items-center gap-1 font-mono text-xs font-semibold uppercase tracking-wider text-accent transition-colors duration-150 group-hover:text-white">
+        <span className="mt-0.5 inline-flex items-center gap-1 font-mono text-xs font-semibold uppercase tracking-wider text-accent-text transition-colors duration-150 group-hover:text-white">
           {t('latest.fullResults')}
         </span>
       </div>
