@@ -6,9 +6,11 @@ import { ApexFallback, type ApexFallbackKind } from '@/components/media/ApexFall
 import { variantLoader } from '@/components/media/variantLoader';
 import { hasPublisherSizes, publisherImageLoader } from '@/lib/news/imageVariants';
 
-type Props = Omit<ImageProps, 'src' | 'alt'> & {
+type Props = Omit<ImageProps, 'src' | 'alt' | 'priority'> & {
   src?: string | null;
   alt: string;
+  /** Marks the image as an LCP candidate (sets fetchPriority="high" and loading="eager"). */
+  priority?: boolean;
   kind?: ApexFallbackKind;
   fallbackLabel?: string;
   /**

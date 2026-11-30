@@ -22,9 +22,14 @@ export function loadSentry(): Promise<SentryModule> | null {
   loading ??= import('@sentry/nextjs').then((Sentry) => {
     Sentry.init({
       dsn: DSN,
-      sendDefaultPii: false, // Privacy policy: never attach IP, cookies, or headers
+      // Privacy policy: never attach user info, cookies, HTTP headers, or bodies.
+      dataCollection: {
+        userInfo: false,
+        cookies: false,
+        httpHeaders: false,
+        httpBodies: [],
+      },
       tracesSampleRate: process.env.NODE_ENV === 'development' ? 1.0 : 0.1,
-      enableLogs: true,
       // Session replay removed: adds ~400KB to the client bundle.
       integrations: [],
     });
