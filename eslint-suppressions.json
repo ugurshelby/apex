@@ -307,11 +307,6 @@
       "count": 1
     }
   },
-  "components/anthology/AnthologyHero.tsx": {
-    "@typescript-eslint/no-deprecated": {
-      "count": 1
-    }
-  },
   "components/anthology/Reveal.tsx": {
     "@typescript-eslint/no-confusing-void-expression": {
       "count": 1
@@ -319,11 +314,6 @@
   },
   "components/anthology/StoryBody.tsx": {
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    }
-  },
-  "components/anthology/StoryCard.tsx": {
-    "@typescript-eslint/no-deprecated": {
       "count": 1
     }
   },
@@ -413,17 +403,6 @@
   "components/glossary/GlossaryLinkedText.tsx": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
-    }
-  },
-  "components/glossary/RegulationErasPanel.tsx": {
-    "@typescript-eslint/no-confusing-void-expression": {
-      "count": 3
-    },
-    "@typescript-eslint/restrict-template-expressions": {
-      "count": 3
-    },
-    "security/detect-object-injection": {
-      "count": 3
     }
   },
   "components/glossary/TermDiagram.tsx": {
@@ -556,11 +535,6 @@
       "count": 1
     }
   },
-  "components/home/WeekendHero.tsx": {
-    "@typescript-eslint/no-deprecated": {
-      "count": 1
-    }
-  },
   "components/home/WeekendSchedule.tsx": {
     "@typescript-eslint/no-confusing-void-expression": {
       "count": 2
@@ -619,9 +593,6 @@
   "components/media/ApexImage.tsx": {
     "@typescript-eslint/no-confusing-void-expression": {
       "count": 1
-    },
-    "@typescript-eslint/no-deprecated": {
-      "count": 1
     }
   },
   "components/media/MediaAssetView.tsx": {
@@ -648,11 +619,6 @@
       "count": 1
     }
   },
-  "components/news/NewsCover.tsx": {
-    "@typescript-eslint/no-deprecated": {
-      "count": 1
-    }
-  },
   "components/news/NewsEditorialFeed.tsx": {
     "@typescript-eslint/no-confusing-void-expression": {
       "count": 1
@@ -667,9 +633,6 @@
     }
   },
   "components/profile/DriverProfileHero.tsx": {
-    "@typescript-eslint/no-deprecated": {
-      "count": 1
-    },
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
     }
@@ -1316,11 +1279,6 @@
       "count": 2
     }
   },
-  "lib/monitoring/clientErrors.ts": {
-    "@typescript-eslint/no-deprecated": {
-      "count": 1
-    }
-  },
   "lib/news/aggregate.ts": {
     "@typescript-eslint/no-confusing-void-expression": {
       "count": 5
@@ -1675,16 +1633,6 @@
       "count": 5
     },
     "@typescript-eslint/use-unknown-in-catch-callback-variable": {
-      "count": 1
-    }
-  },
-  "sentry.edge.config.ts": {
-    "@typescript-eslint/no-deprecated": {
-      "count": 1
-    }
-  },
-  "sentry.server.config.ts": {
-    "@typescript-eslint/no-deprecated": {
       "count": 1
     }
   },
