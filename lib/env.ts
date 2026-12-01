@@ -218,6 +218,38 @@ export function parsePublicEnv(
   return Object.freeze(result.data);
 }
 
+/**
+ * Parse only the OpenF1 credential pair (used by `lib/f1/sources/openf1.ts`).
+ * Returns `null` when absent or incomplete; never trims secrets.
+ */
+export function parseOpenF1Credentials(
+  source: Record<string, string | undefined>,
+): { username: string; password: string } | null {
+  const u = optionalString.safeParse(source.OPENF1_USERNAME);
+  const p = optionalString.safeParse(source.OPENF1_PASSWORD);
+  if (!u.success || !p.success || !u.data || !p.data) return null;
+  return { username: u.data, password: p.data };
+}
+
+/**
+ * Determine whether fixture replay mode is enabled.
+ * Strictly disabled in production (`VERCEL_ENV === 'production'` or non-Vercel
+ * production builds without an explicit preview/development `VERCEL_ENV`).
+ */
+export function isLiveReplayEnabled(
+  source: Record<string, string | undefined>,
+): boolean {
+  if (source.VERCEL_ENV === 'production') return false;
+  if (
+    source.NODE_ENV === 'production' &&
+    source.VERCEL_ENV !== 'preview' &&
+    source.VERCEL_ENV !== 'development'
+  ) {
+    return false;
+  }
+  return source.LIVE_SOURCE === 'replay';
+}
+
 export function parseServerEnv(
   source: Record<string, string | undefined>,
 ): ServerEnv {

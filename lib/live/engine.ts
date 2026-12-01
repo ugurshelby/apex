@@ -73,7 +73,7 @@ const LOG_INTERVAL_MS = 60_000;
 
 function isRateLimitError(err: unknown): boolean {
   if (!(err instanceof Error)) return false;
-  return /\b429\b/.test(err.message) || (err as { status?: number }).status === 429;
+  return (err as { status?: number }).status === 429;
 }
 
 function isGroupDue(
@@ -204,6 +204,37 @@ export function createLiveEngine(options: LiveEngineOptions): LiveEngine {
         return true;
       };
 
+      const persist = { enabled: true };
+      const shouldPersist = () => persist.enabled;
+      const handleGroupError = (group: LiveGroup, err: unknown): boolean => {
+        if (isOpenF1Restricted(err)) {
+          persist.enabled = false;
+          return true;
+        }
+        recordCalls(1);
+        if (isRateLimitError(err)) {
+          state = {
+            ...state,
+            backoff: {
+              ...state.backoff,
+              [group]: nextBackoffOn429(group, getBackoff(state, group), nowMs),
+            },
+          };
+        } else {
+          warn(`[live] ${group} fetch failed: ${err instanceof Error ? err.message : 'unknown'}`);
+        }
+        return false;
+      };
+
+      const restrictedResult = (): LiveEngineResult => ({
+        kind: 'restricted',
+        response: projectLiveResponse(state, nowMs, {
+          live: true,
+          redisDegraded,
+          budgetExhausted: false,
+        }),
+      });
+
       try {
         // 1. Session group first (establishes session_key and live window)
         if (dueGroups.includes('session') && canCallGroup('session', 1)) {
@@ -221,25 +252,7 @@ export function createLiveEngine(options: LiveEngineOptions): LiveEngine {
               }
             }
           } catch (err) {
-            if (isOpenF1Restricted(err)) {
-              return {
-                kind: 'restricted',
-                response: projectLiveResponse(state, nowMs, {
-                  live: true,
-                  redisDegraded,
-                  budgetExhausted: false,
-                }),
-              };
-            }
-            if (isRateLimitError(err)) {
-              state = {
-                ...state,
-                backoff: {
-                  ...state.backoff,
-                  session: nextBackoffOn429('session', state.backoff.session, nowMs),
-                },
-              };
-            }
+            if (handleGroupError('session', err)) return restrictedResult();
           }
         }
 
@@ -280,25 +293,7 @@ export function createLiveEngine(options: LiveEngineOptions): LiveEngine {
                 nowMs,
               );
             } catch (err) {
-              if (isOpenF1Restricted(err)) {
-                return {
-                  kind: 'restricted',
-                  response: projectLiveResponse(state, nowMs, {
-                    live: true,
-                    redisDegraded,
-                    budgetExhausted: false,
-                  }),
-                };
-              }
-              if (isRateLimitError(err)) {
-                state = {
-                  ...state,
-                  backoff: {
-                    ...state.backoff,
-                    fast: nextBackoffOn429('fast', state.backoff.fast, nowMs),
-                  },
-                };
-              }
+              if (handleGroupError('fast', err)) return restrictedResult();
             }
           }
 
@@ -314,25 +309,7 @@ export function createLiveEngine(options: LiveEngineOptions): LiveEngine {
                 nowMs,
               );
             } catch (err) {
-              if (isOpenF1Restricted(err)) {
-                return {
-                  kind: 'restricted',
-                  response: projectLiveResponse(state, nowMs, {
-                    live: true,
-                    redisDegraded,
-                    budgetExhausted: false,
-                  }),
-                };
-              }
-              if (isRateLimitError(err)) {
-                state = {
-                  ...state,
-                  backoff: {
-                    ...state.backoff,
-                    drivers: nextBackoffOn429('drivers', state.backoff.drivers, nowMs),
-                  },
-                };
-              }
+              if (handleGroupError('drivers', err)) return restrictedResult();
             }
           }
 
@@ -364,15 +341,7 @@ export function createLiveEngine(options: LiveEngineOptions): LiveEngine {
                 nowMs,
               );
             } catch (err) {
-              if (isRateLimitError(err)) {
-                state = {
-                  ...state,
-                  backoff: {
-                    ...state.backoff,
-                    control: nextBackoffOn429('control', state.backoff.control, nowMs),
-                  },
-                };
-              }
+              if (handleGroupError('control', err)) return restrictedResult();
             }
           }
 
@@ -398,15 +367,7 @@ export function createLiveEngine(options: LiveEngineOptions): LiveEngine {
                 nowMs,
               );
             } catch (err) {
-              if (isRateLimitError(err)) {
-                state = {
-                  ...state,
-                  backoff: {
-                    ...state.backoff,
-                    laps: nextBackoffOn429('laps', state.backoff.laps, nowMs),
-                  },
-                };
-              }
+              if (handleGroupError('laps', err)) return restrictedResult();
             }
           }
 
@@ -438,15 +399,7 @@ export function createLiveEngine(options: LiveEngineOptions): LiveEngine {
                 nowMs,
               );
             } catch (err) {
-              if (isRateLimitError(err)) {
-                state = {
-                  ...state,
-                  backoff: {
-                    ...state.backoff,
-                    tyres: nextBackoffOn429('tyres', state.backoff.tyres, nowMs),
-                  },
-                };
-              }
+              if (handleGroupError('tyres', err)) return restrictedResult();
             }
           }
 
@@ -458,22 +411,17 @@ export function createLiveEngine(options: LiveEngineOptions): LiveEngine {
               const valid = parseValidRows(UpstreamWeatherSchema, res.data, 'weather', warn).valid;
               state = mergeWeather(state, valid, nowMs);
             } catch (err) {
-              if (isRateLimitError(err)) {
-                state = {
-                  ...state,
-                  backoff: {
-                    ...state.backoff,
-                    weather: nextBackoffOn429('weather', state.backoff.weather, nowMs),
-                  },
-                };
-              }
+              if (handleGroupError('weather', err)) return restrictedResult();
             }
           }
         }
       } finally {
-        state = { ...state, callTimestamps: pruneCallLog(callLog, nowMs) };
-        const writeRes = await store.write(state, nowMs);
-        redisDegraded = redisDegraded || writeRes.redisDegraded;
+        if (shouldPersist()) {
+          const writeNow = overrideNowMs ?? getNow();
+          state = { ...state, callTimestamps: pruneCallLog(callLog, writeNow) };
+          const writeRes = await store.write(state, writeNow);
+          redisDegraded = redisDegraded || writeRes.redisDegraded;
+        }
       }
 
       const response = projectLiveResponse(state, nowMs, {

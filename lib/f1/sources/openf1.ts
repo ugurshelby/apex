@@ -19,6 +19,7 @@
  * Returns raw team_radio rows which sync-radio maps to `radio_moments` inserts.
  */
 
+import { parseOpenF1Credentials } from '@/lib/env';
 import { OpenF1RestrictedError } from './openf1Errors';
 
 const OPENF1_BASE = 'https://api.openf1.org/v1';
@@ -30,18 +31,18 @@ const TOKEN_EXPIRY_MARGIN_MS = 5 * 60 * 1000;
 // Floor: one request per 350 ms ≈ 2.86 req/s — comfortably under the cap.
 const INTER_REQUEST_FLOOR_MS = 350;
 const REQUEST_TIMEOUT_MS = 10_000;
+const TOKEN_TIMEOUT_MS = 4_000;
+const MAX_TOKEN_LIFETIME_S = 86_400;
 const MAX_RETRIES = 4;
 
-let _lastRequestAt = 0;
+let _nextSlotAt = 0;
 
 async function sleep(ms: number): Promise<void> {
   return new Promise((r) => setTimeout(r, ms));
 }
 
 function openf1Credentials(): { username: string; password: string } | null {
-  const username = process.env.OPENF1_USERNAME?.trim();
-  const password = process.env.OPENF1_PASSWORD?.trim();
-  return username && password ? { username, password } : null;
+  return parseOpenF1Credentials(process.env);
 }
 
 let _token: { value: string; expiresAt: number } | null = null;
@@ -59,94 +60,150 @@ export async function getOpenF1Token(forceRefresh = false): Promise<string | nul
   if (_tokenInflight) return _tokenInflight;
 
   _tokenInflight = (async () => {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => {
+      ctrl.abort();
+    }, TOKEN_TIMEOUT_MS);
     try {
       const res = await fetch(OPENF1_TOKEN_URL, {
         method: 'POST',
+        signal: ctrl.signal,
+        cache: 'no-store',
+        redirect: 'error',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
         body: new URLSearchParams({ username: creds.username, password: creds.password }).toString(),
       });
       if (!res.ok) {
-        console.warn(`  openf1 token request failed (${res.status})`);
+        void res.body?.cancel();
+        console.warn(`  openf1 token request failed (${String(res.status)})`);
         _token = null;
         return null;
       }
-      const json = (await res.json()) as { access_token?: string; expires_in?: string | number };
-      if (!json.access_token) return null;
-      const lifetimeMs = (Number(json.expires_in) || 3600) * 1000;
+      const json = (await res.json()) as { access_token?: unknown; expires_in?: string | number };
+      if (typeof json.access_token !== 'string' || json.access_token.length === 0 || /[\r\n]/.test(json.access_token)) {
+        _token = null;
+        return null;
+      }
+      const rawSec = Number(json.expires_in);
+      const boundedSec = Number.isFinite(rawSec) && rawSec > 0 ? Math.min(rawSec, MAX_TOKEN_LIFETIME_S) : 3600;
+      const lifetimeMs = boundedSec * 1000;
       _token = { value: json.access_token, expiresAt: Date.now() + Math.max(60_000, lifetimeMs - TOKEN_EXPIRY_MARGIN_MS) };
       return _token.value;
     } catch {
       console.warn('  openf1 token request failed (network)');
       return null;
     } finally {
+      clearTimeout(timer);
       _tokenInflight = null;
     }
   })();
   return _tokenInflight;
 }
 
-async function openf1Fetch<T>(path: string, params?: Record<string, string | number>): Promise<T[]> {
-  const url = new URL(`${OPENF1_BASE}/${path.replace(/^\//, '')}`);
+async function openf1Fetch<T>(
+  path: string,
+  params?: Record<string, string | number>,
+  comparisons?: ReadonlyArray<{ field: 'date' | 'date_start'; op: '>' | '>=' | '<='; value: string }>,
+  options?: { maxRetries?: number },
+): Promise<T[]> {
+  const cleanPath = path.replace(/^\//, '');
+  const parts: string[] = [];
   if (params) {
-    for (const [k, v] of Object.entries(params)) url.searchParams.set(k, String(v));
+    for (const [k, v] of Object.entries(params)) {
+      parts.push(`${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`);
+    }
   }
+  if (comparisons) {
+    for (const cmp of comparisons) {
+      parts.push(`${cmp.field}${cmp.op}${encodeURIComponent(cmp.value)}`);
+    }
+  }
+  const urlString = `${OPENF1_BASE}/${cleanPath}${parts.length > 0 ? `?${parts.join('&')}` : ''}`;
 
   let token = await getOpenF1Token();
   let refreshedAfter401 = false;
+  let lastStatus = 0;
+  const maxRetries = options?.maxRetries ?? MAX_RETRIES;
 
-  for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    // Synchronously reserve the next rate-limit slot before awaiting so concurrent calls serialize cleanly.
     const now = Date.now();
-    const wait = Math.max(0, INTER_REQUEST_FLOOR_MS - (now - _lastRequestAt));
-    if (wait > 0) await sleep(wait);
-    _lastRequestAt = Date.now();
+    const slot = Math.max(now, _nextSlotAt);
+    _nextSlotAt = slot + INTER_REQUEST_FLOOR_MS;
+    if (slot > now) await sleep(slot - now);
 
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), REQUEST_TIMEOUT_MS);
+    const timer = setTimeout(() => {
+      ctrl.abort();
+    }, REQUEST_TIMEOUT_MS);
 
-    let res: Response;
     try {
-      res = await fetch(url.toString(), {
+      const res = await fetch(urlString, {
         signal: ctrl.signal,
+        cache: 'no-store',
+        redirect: 'error',
         headers: {
           Accept: 'application/json',
           'User-Agent': 'apex-f1/1.0',
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
       });
+
+      lastStatus = res.status;
+      if (res.status === 404) {
+        void res.body?.cancel();
+        return [];
+      }
+
+      if (res.status === 401) {
+        void res.body?.cancel();
+        // A stale token gets one refresh; otherwise clear it and surface OpenF1's live-session lock.
+        if (token && !refreshedAfter401) {
+          refreshedAfter401 = true;
+          token = await getOpenF1Token(true);
+          if (token) {
+            attempt = Math.max(-1, attempt - 1);
+            continue;
+          }
+        }
+        _token = null;
+        throw new OpenF1RestrictedError(path);
+      }
+
+      if (res.status === 429 || res.status >= 500) {
+        void res.body?.cancel();
+        if (attempt === maxRetries) {
+          const err = new Error(`OpenF1 ${String(res.status)} for ${path}`) as Error & { status?: number };
+          err.status = res.status;
+          throw err;
+        }
+        const backoff = 1_000 * 2 ** attempt;
+        console.warn(`  openf1 retry ${path} (${String(res.status)}) in ${String(backoff)}ms`);
+        await sleep(backoff);
+        continue;
+      }
+
+      if (!res.ok) {
+        void res.body?.cancel();
+        throw new Error(`OpenF1 ${String(res.status)} for ${path}`);
+      }
+
+      const body: unknown = await res.json();
+      return Array.isArray(body) ? (body as T[]) : [];
     } catch (err) {
-      clearTimeout(timer);
-      if (attempt === MAX_RETRIES) throw new Error(`OpenF1 network error ${path}: ${String(err)}`);
+      if (err instanceof OpenF1RestrictedError) throw err;
+      if ((err as { status?: number }).status === 429) throw err;
+      if (attempt === maxRetries) {
+        if (err instanceof Error && err.message.startsWith('OpenF1 ')) throw err;
+        throw new Error(`OpenF1 network error ${path}: ${String(err)}`);
+      }
       await sleep(500 * 2 ** attempt);
-      continue;
     } finally {
       clearTimeout(timer);
     }
-
-    if (res.status === 404) return [];
-
-    if (res.status === 401) {
-      // A stale token gets one refresh; otherwise this is OpenF1's live-session lock.
-      if (token && !refreshedAfter401) {
-        refreshedAfter401 = true;
-        token = await getOpenF1Token(true);
-        if (token) continue;
-      }
-      throw new OpenF1RestrictedError(path);
-    }
-
-    if (res.status === 429 || res.status >= 500) {
-      const backoff = 1_000 * 2 ** attempt;
-      console.warn(`  openf1 retry ${path} (${res.status}) in ${backoff}ms`);
-      await sleep(backoff);
-      continue;
-    }
-
-    if (!res.ok) throw new Error(`OpenF1 ${res.status} for ${path}`);
-
-    return res.json() as Promise<T[]>;
   }
 
-  throw new Error(`OpenF1 exhausted retries for ${path}`);
+  throw new Error(`OpenF1 exhausted retries (${String(lastStatus)}) for ${path}`);
 }
 
 // ── Public types ──────────────────────────────────────────────────────────────
@@ -356,12 +413,68 @@ export interface OpenF1Lap {
   session_key: number;
 }
 
+export interface OpenF1Stint {
+  driver_number: number;
+  stint_number: number;
+  lap_start: number;
+  lap_end: number | null;
+  compound: string | null;
+  tyre_age_at_start: number | null;
+}
+
+export interface OpenF1Pit {
+  driver_number: number;
+  lap_number: number;
+  date: string;
+  pit_duration: number | null;
+}
+
+export interface OpenF1Weather {
+  date: string;
+  air_temperature: number;
+  track_temperature: number;
+  rainfall: number;
+}
+
 /** Race control messages of a session: flags, safety car, stewards' decisions. */
-export async function fetchRaceControl(sessionKey: number): Promise<OpenF1RaceControl[]> {
-  return openf1Fetch<OpenF1RaceControl>('race_control', { session_key: sessionKey });
+export async function fetchRaceControl(
+  sessionKey: number,
+  sinceIso?: string,
+  liveNoRetry = false,
+): Promise<OpenF1RaceControl[]> {
+  return openf1Fetch<OpenF1RaceControl>(
+    'race_control',
+    { session_key: sessionKey },
+    sinceIso ? [{ field: 'date', op: '>', value: sinceIso }] : undefined,
+    liveNoRetry ? { maxRetries: 0 } : undefined,
+  );
 }
 
 /** Every lap of every driver in a session (start time and duration). */
-export async function fetchLaps(sessionKey: number): Promise<OpenF1Lap[]> {
-  return openf1Fetch<OpenF1Lap>('laps', { session_key: sessionKey });
+export async function fetchLaps(
+  sessionKey: number,
+  sinceDateStartIso?: string,
+  liveNoRetry = false,
+): Promise<OpenF1Lap[]> {
+  return openf1Fetch<OpenF1Lap>(
+    'laps',
+    { session_key: sessionKey },
+    sinceDateStartIso ? [{ field: 'date_start', op: '>', value: sinceDateStartIso }] : undefined,
+    liveNoRetry ? { maxRetries: 0 } : undefined,
+  );
+}
+
+/** Tyre stints for a session. */
+export async function fetchLiveStints(sessionKey: number): Promise<OpenF1Stint[]> {
+  return openf1Fetch<OpenF1Stint>('stints', { session_key: sessionKey }, undefined, { maxRetries: 0 });
+}
+
+/** Pit stop events for a session. */
+export async function fetchLivePit(sessionKey: number): Promise<OpenF1Pit[]> {
+  return openf1Fetch<OpenF1Pit>('pit', { session_key: sessionKey }, undefined, { maxRetries: 0 });
+}
+
+/** Track weather readings for a session. */
+export async function fetchLiveWeather(sessionKey: number): Promise<OpenF1Weather[]> {
+  return openf1Fetch<OpenF1Weather>('weather', { session_key: sessionKey }, undefined, { maxRetries: 0 });
 }

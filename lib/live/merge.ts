@@ -130,6 +130,14 @@ export function formatGap(value: number | string | null | undefined): string | n
   return `+${value.toFixed(3)}`;
 }
 
+const HEX_COLOR_RE = /^[0-9a-fA-F]{6}$/;
+
+function sanitizeTeamColour(raw: string | null | undefined): string {
+  if (!raw) return '#666666';
+  const stripped = raw.trim().replace(/^#/, '');
+  return HEX_COLOR_RE.test(stripped) ? `#${stripped}` : '#666666';
+}
+
 function normalizeCompound(raw: string | null | undefined): TyreCompound | null {
   if (!raw) return null;
   const upper = raw.trim().toUpperCase();
@@ -546,9 +554,7 @@ export function projectLiveResponse(
       code: driver?.name_acronym ?? numStr,
       fullName: driver?.full_name ?? `#${numStr}`,
       teamName: driver?.team_name ?? 'Unknown',
-      teamColour: driver?.team_colour
-        ? `#${driver.team_colour.replace(/^#/, '')}`
-        : '#666666',
+      teamColour: sanitizeTeamColour(driver?.team_colour),
       gapToLeader: useIntervals ? formatGap(interval?.gap_to_leader) : null,
       interval: useIntervals ? formatGap(interval?.interval) : null,
     };

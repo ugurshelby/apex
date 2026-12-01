@@ -246,23 +246,6 @@
       "count": 1
     }
   },
-  "app/api/live-timing/route.ts": {
-    "@typescript-eslint/no-confusing-void-expression": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    },
-    "@typescript-eslint/prefer-promise-reject-errors": {
-      "count": 1
-    },
-    "@typescript-eslint/restrict-template-expressions": {
-      "count": 5
-    },
-    "@typescript-eslint/use-unknown-in-catch-callback-variable": {
-      "count": 1
-    }
-  },
   "app/api/media/route.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
@@ -1023,14 +1006,6 @@
     },
     "@typescript-eslint/restrict-template-expressions": {
       "count": 19
-    }
-  },
-  "lib/f1/sources/openf1.ts": {
-    "@typescript-eslint/no-confusing-void-expression": {
-      "count": 1
-    },
-    "@typescript-eslint/restrict-template-expressions": {
-      "count": 4
     }
   },
   "lib/f1/syncSchedule.ts": {
@@ -1848,20 +1823,6 @@
   "tests/i18n-messages.test.ts": {
     "security/detect-object-injection": {
       "count": 1
-    }
-  },
-  "tests/live-timing-route.test.ts": {
-    "@typescript-eslint/no-unsafe-assignment": {
-      "count": 5
-    },
-    "@typescript-eslint/no-unsafe-call": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unsafe-member-access": {
-      "count": 11
-    },
-    "@typescript-eslint/no-unsafe-return": {
-      "count": 5
     }
   },
   "tests/localized-seo.test.ts": {

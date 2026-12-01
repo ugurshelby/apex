@@ -100,6 +100,11 @@ export interface ReplaySourceOptions {
   wallStartMs?: number;
   /** Simulated speed multiplier relative to wall clock (defaults to 1). */
   speedMultiplier?: number;
+  /**
+   * When true, maps wall-clock `opts.nowMs` through `simTimeAt(opts.nowMs)`
+   * instead of treating `opts.nowMs` as an already-simulated race timestamp.
+   */
+  useWallClock?: boolean;
 }
 
 function filterByTime<T>(
@@ -141,7 +146,10 @@ export function createReplayLiveSource(options: ReplaySourceOptions = {}): Repla
     return startSimMs + Math.floor(elapsedWall * speed);
   }
 
-  const resolveNow = (opts: FetchGroupOptions): number => opts.nowMs ?? simTimeAt();
+  const resolveNow = (opts: FetchGroupOptions): number => {
+    if (options.useWallClock) return simTimeAt(opts.nowMs);
+    return opts.nowMs ?? simTimeAt();
+  };
 
   const base = createLiveSourceFromHandlers('replay', {
     session() {

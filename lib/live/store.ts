@@ -41,12 +41,31 @@ export interface LiveStateStore {
 
 const WARN_COOLDOWN_MS = 60_000;
 
+function isValidStoredLiveState(value: unknown): value is LiveInternalState {
+  if (!value || typeof value !== 'object') return false;
+  const candidate = value as Partial<LiveInternalState>;
+  return (
+    candidate.v === 2 &&
+    typeof candidate.updatedAtMs === 'number' &&
+    Array.isArray(candidate.raceControl) &&
+    Array.isArray(candidate.callTimestamps) &&
+    typeof candidate.drivers === 'object' &&
+    typeof candidate.positions === 'object' &&
+    typeof candidate.intervals === 'object' &&
+    typeof candidate.fetchedAt === 'object'
+  );
+}
+
 export function createUpstashLiveRedis(
   url?: string,
   token?: string,
 ): LiveRedisClient | null {
   if (!url || !token) return null;
-  const redis = new Redis({ url, token });
+  const redis = new Redis({
+    url,
+    token,
+    retry: { retries: 1, backoff: () => 150 },
+  });
   return {
     get<T>(key: string) {
       return redis.get<T>(key);
@@ -54,6 +73,12 @@ export function createUpstashLiveRedis(
     set(key: string, value: unknown, opts?: { ex?: number; px?: number; nx?: boolean }) {
       if (opts?.nx && opts.px !== undefined) {
         return redis.set(key, value, { nx: true, px: opts.px });
+      }
+      if (opts?.nx && opts.ex !== undefined) {
+        return redis.set(key, value, { nx: true, ex: opts.ex });
+      }
+      if (opts?.px !== undefined) {
+        return redis.set(key, value, { px: opts.px });
       }
       if (opts?.ex !== undefined) {
         return redis.set(key, value, { ex: opts.ex });
@@ -125,6 +150,7 @@ export function createLiveStateStore(options: {
 
   let l1State: LiveInternalState | null = null;
   let l1StoredAtMs = 0;
+  let l1RedisDegraded = redis === null;
   let localLockUntilMs = 0;
   let lastWarnAtMs = Number.NEGATIVE_INFINITY;
 
@@ -137,25 +163,35 @@ export function createLiveStateStore(options: {
 
   return {
     async read(nowMs: number): Promise<LiveStoreReadResult> {
-      if (l1State && nowMs - l1StoredAtMs < L1_FRESH_MS) {
-        return { state: l1State, fromL1: true, redisDegraded: redis === null };
+      if (l1State && nowMs >= l1StoredAtMs && nowMs - l1StoredAtMs < L1_FRESH_MS) {
+        return { state: l1State, fromL1: true, redisDegraded: l1RedisDegraded };
       }
 
       if (!redis) {
         warnRedisOnce(nowMs, 'not configured');
+        l1RedisDegraded = true;
         return { state: l1State, fromL1: false, redisDegraded: true };
       }
 
       try {
-        const remote = await redis.get<LiveInternalState>(LIVE_STATE_REDIS_KEY);
-        if (remote) {
-          l1State = remote;
-          l1StoredAtMs = nowMs;
-          return { state: remote, fromL1: false, redisDegraded: false };
+        const remote = await redis.get<unknown>(LIVE_STATE_REDIS_KEY);
+        if (remote === null) {
+          l1State = null;
+          l1StoredAtMs = 0;
+          l1RedisDegraded = false;
+          return { state: null, fromL1: false, redisDegraded: false };
         }
-        return { state: l1State, fromL1: false, redisDegraded: false };
+        if (!isValidStoredLiveState(remote)) {
+          warnRedisOnce(nowMs, 'corrupt state payload');
+          return { state: null, fromL1: false, redisDegraded: false };
+        }
+        l1State = remote;
+        l1StoredAtMs = nowMs;
+        l1RedisDegraded = false;
+        return { state: remote, fromL1: false, redisDegraded: false };
       } catch (err) {
         warnRedisOnce(nowMs, err instanceof Error ? err.message : 'read error');
+        l1RedisDegraded = true;
         return { state: l1State, fromL1: false, redisDegraded: true };
       }
     },
@@ -166,14 +202,17 @@ export function createLiveStateStore(options: {
 
       if (!redis) {
         warnRedisOnce(nowMs, 'not configured');
+        l1RedisDegraded = true;
         return { redisDegraded: true };
       }
 
       try {
         await redis.set(LIVE_STATE_REDIS_KEY, state, { ex: REDIS_STATE_TTL_S });
+        l1RedisDegraded = false;
         return { redisDegraded: false };
       } catch (err) {
         warnRedisOnce(nowMs, err instanceof Error ? err.message : 'write error');
+        l1RedisDegraded = true;
         return { redisDegraded: true };
       }
     },

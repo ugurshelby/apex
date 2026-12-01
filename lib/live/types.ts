@@ -8,57 +8,59 @@
 
 import { z } from 'zod';
 
+const isoTimestamp = z.iso.datetime({ offset: true });
+
 // ── Upstream OpenF1 row schemas ──────────────────────────────────────────────
 
 export const UpstreamSessionSchema = z.object({
   session_key: z.number().int().positive(),
   meeting_key: z.number().int().optional(),
-  session_name: z.string().min(1),
-  session_type: z.string().min(1),
-  date_start: z.string().min(1),
-  date_end: z.string().min(1),
+  session_name: z.string().min(1).max(120),
+  session_type: z.string().min(1).max(60),
+  date_start: isoTimestamp,
+  date_end: isoTimestamp,
   year: z.number().int(),
   circuit_key: z.number().int().optional(),
-  circuit_short_name: z.string().min(1),
-  country_name: z.string().optional(),
-  location: z.string().optional(),
+  circuit_short_name: z.string().min(1).max(120),
+  country_name: z.string().max(120).optional(),
+  location: z.string().max(120).optional(),
 });
 
 export const UpstreamDriverSchema = z.object({
   driver_number: z.number().int().positive(),
-  name_acronym: z.string().min(1),
-  full_name: z.string().min(1),
-  team_name: z.string().min(1),
-  team_colour: z.string().nullable().optional(),
+  name_acronym: z.string().min(1).max(10),
+  full_name: z.string().min(1).max(120),
+  team_name: z.string().min(1).max(120),
+  team_colour: z.string().max(16).nullable().optional(),
 });
 
 export const UpstreamPositionSchema = z.object({
   driver_number: z.number().int().positive(),
   position: z.number().int().positive(),
-  date: z.string().min(1),
+  date: isoTimestamp,
 });
 
 export const UpstreamIntervalSchema = z.object({
   driver_number: z.number().int().positive(),
-  gap_to_leader: z.union([z.number(), z.string()]).nullable().optional(),
-  interval: z.union([z.number(), z.string()]).nullable().optional(),
-  date: z.string().min(1),
+  gap_to_leader: z.union([z.number(), z.string().max(32)]).nullable().optional(),
+  interval: z.union([z.number(), z.string().max(32)]).nullable().optional(),
+  date: isoTimestamp,
 });
 
 export const UpstreamRaceControlSchema = z.object({
-  date: z.string().min(1),
+  date: isoTimestamp,
   lap_number: z.number().int().nullable().optional(),
-  category: z.string().min(1),
-  flag: z.string().nullable().optional(),
-  message: z.string().min(1),
-  scope: z.string().nullable().optional(),
+  category: z.string().min(1).max(64),
+  flag: z.string().max(40).nullable().optional(),
+  message: z.string().min(1).max(500),
+  scope: z.string().max(64).nullable().optional(),
 });
 
 export const UpstreamLapSchema = z.object({
   driver_number: z.number().int().positive(),
   lap_number: z.number().int().positive(),
   lap_duration: z.number().positive().nullable().optional(),
-  date_start: z.string().nullable().optional(),
+  date_start: isoTimestamp.nullable().optional(),
   is_pit_out_lap: z.boolean().nullable().optional(),
 });
 
@@ -67,19 +69,19 @@ export const UpstreamStintSchema = z.object({
   stint_number: z.number().int().positive(),
   lap_start: z.number().int().positive(),
   lap_end: z.number().int().positive().nullable().optional(),
-  compound: z.string().nullable().optional(),
+  compound: z.string().max(32).nullable().optional(),
   tyre_age_at_start: z.number().int().nonnegative().nullable().optional(),
 });
 
 export const UpstreamPitSchema = z.object({
   driver_number: z.number().int().positive(),
   lap_number: z.number().int().positive(),
-  date: z.string().min(1),
+  date: isoTimestamp,
   pit_duration: z.number().nullable().optional(),
 });
 
 export const UpstreamWeatherSchema = z.object({
-  date: z.string().min(1),
+  date: isoTimestamp,
   air_temperature: z.number(),
   track_temperature: z.number(),
   rainfall: z.number(),
