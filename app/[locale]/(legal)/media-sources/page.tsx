@@ -64,7 +64,12 @@ export default async function MediaSourcesPage({ params }: { params: Promise<{ l
         },
         {
           title: t('newsTitle'),
-          body: <p>{t('newsP1')}</p>,
+          body: (
+            <>
+              <p>{t('newsP1')}</p>
+              <p>{t('newsAiP1')}</p>
+            </>
+          ),
         },
         {
           title: t('storiesTitle'),

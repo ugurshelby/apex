@@ -705,7 +705,10 @@
         "title": "News",
         "intro": "Featured paddock dispatches, race weekends, and a live telemetry feed of everything else.",
         "metaDescription": "Curated Formula 1 headlines aggregated from across the paddock — featured stories, race recaps, tech upgrades, and the 24H wire.",
-        "empty": "No headlines available right now. Check back soon."
+        "empty": "No headlines available right now. Check back soon.",
+        "aiDisclosureLabel": "AI Rewrite Disclosure",
+        "aiDisclosure": "Stories are rewritten from publishers' RSS feeds with AI assistance; each one names its source and links to the original.",
+        "aiDisclosureLink": "Sources & methodology →"
       }
     },
     "profile": {
@@ -895,8 +898,9 @@
       "s3p1": "Where no openly licensed photo exists, drivers, cars, teams and circuits show one generic illustration per kind. The four illustrations were generated with Google Flow for Apex and approved by the site owner; they depict no real person, team livery, logo or sponsor. A licensed photo always replaces them once one is found. Circuit maps are drawn from MIT-licensed open geometry data.",
       "s4Title": "Copyright Takedowns and Inquiries",
       "s4p1": "If you believe an image violates copyright or carries an incorrect license declaration, please contact us at <mail>contact@apexstats.example</mail> or follow our DMCA process. Flagged assets are instantly hidden from the public read layer.",
-      "newsTitle": "News images",
+      "newsTitle": "News images and rewritten copy",
       "newsP1": "News cards show the image the publisher attaches to its own feed (for example Motorsport.com, The Race or BBC Sport). Apex does not copy or store these images: your browser loads them directly from the publisher's servers, in a size the publisher offers, next to a link to the original article. All rights remain with the publisher, who can ask for an image to be removed through the process below.",
+      "newsAiP1": "News copy is rewritten with AI assistance from the publisher's feed headline and summary; it is not reviewed by a human editor before publication. Numbers and names are automatically verified against the source, and any text sharing 7 or more consecutive words with a source is rejected. If you spot an error, the original article is authoritative.",
       "storiesTitle": "Story photographs",
       "storiesP1": "Anthology stories use real photographs for non-commercial, editorial purposes. They are not covered by the open-license pipeline above: all rights remain with their owners. Where the original source is known it is named under the image, and the image links to it. Rights holders can ask for an image to be removed through the process below.",
       "storiesCount": "{sourced} of {total} story images have a recorded source.",

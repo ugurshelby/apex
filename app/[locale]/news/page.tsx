@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { getLatestNews } from '@/lib/data/news';
 import { PageShell } from '@/components/layout/BentoGrid';
+import { Link } from '@/i18n/routing';
 import { hasRealImage, sortWireByTime } from '@/lib/news/categories';
 import { NewsLeadBlock } from '@/components/news/NewsLeadBlock';
 import { NewsEditorialFeed } from '@/components/news/NewsEditorialFeed';
@@ -89,6 +90,28 @@ export default async function NewsPage({ params }: PageProps) {
           <NewsEditorialFeed cards={cardPool} wire={wirePool} />
         </>
       )}
+
+      <aside
+        aria-label={t('aiDisclosureLabel')}
+        className="mt-10 rounded-[var(--radius-lg)] border border-white/[0.09] bg-surface/65 px-5 py-4 sm:px-6"
+      >
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+          <div className="min-w-0">
+            <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-text-low">
+              {t('aiDisclosureLabel')}
+            </p>
+            <p className="mt-1 text-sm leading-relaxed text-text-mid">
+              {t('aiDisclosure')}
+            </p>
+          </div>
+          <Link
+            href="/media-sources"
+            className="inline-flex min-h-[44px] shrink-0 items-center font-mono text-xs font-semibold uppercase tracking-wider text-accent-text underline-offset-4 transition-colors hover:text-white hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            {t('aiDisclosureLink')}
+          </Link>
+        </div>
+      </aside>
     </PageShell>
   );
 }

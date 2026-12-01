@@ -705,7 +705,10 @@
         "title": "Haberler",
         "intro": "Padoktan derlenen son gelişmeler, yarış analizleri ve 24 saatlik telemetri telgraf akışı.",
         "metaDescription": "Padoktan derlenen Formula 1 manşetleri — öne çıkan hikâyeler, yarış analizleri, teknik güncellemeler ve 24 saatlik telemetri telgrafı.",
-        "empty": "Şu anda gösterilecek haber yok. Kısa süre sonra tekrar bakın."
+        "empty": "Şu anda gösterilecek haber yok. Kısa süre sonra tekrar bakın.",
+        "aiDisclosureLabel": "Yapay Zekâ Bildirimi",
+        "aiDisclosure": "Haberler, yayıncıların RSS akışlarından alınıp yapay zekâ ile özgün olarak yeniden yazılır; her haberin altında kaynağı ve özgün bağlantısı bulunur.",
+        "aiDisclosureLink": "Kaynaklar ve yöntem →"
       }
     },
     "profile": {
@@ -895,8 +898,9 @@
       "s3p1": "Açık lisanslı fotoğrafı bulunmayan pilot, araç, takım ve pistlerde her tür için tek bir genel görsel gösterilir. Bu dört görsel Apex için Google Flow ile üretildi ve site sahibi tarafından onaylandı; gerçek bir kişi, takım renk düzeni, logo ya da sponsor içermez. Lisanslı bir fotoğraf bulunduğunda her zaman onun yerini alır. Pist haritaları MIT lisanslı açık geometri verisinden çizilir.",
       "s4Title": "Telif ve İçerik Kaldırma (Takedown)",
       "s4p1": "Bir görselin telif haklarınızı ihlal ettiğini veya yanlış lisanslandığını düşünüyorsanız, lütfen DMCA sayfamızdaki adımları takip ederek <mail>contact@apexstats.example</mail> adresine bildirin. Bildirilen görsel gecikmeksizin yayından kaldırılır ve tekrar seçilmemek üzere kilitlenir.",
-      "newsTitle": "Haber görselleri",
+      "newsTitle": "Haber görselleri ve metinleri",
       "newsP1": "Haber kartları, yayıncının kendi akışında yayımladığı görseli gösterir (örneğin Motorsport.com, The Race veya BBC Sport). Apex bu görselleri kopyalamaz ve saklamaz: tarayıcınız onları doğrudan yayıncının sunucusundan, yayıncının sunduğu bir boyutta ve özgün habere giden bağlantının yanında yükler. Tüm hakları yayıncıya aittir; yayıncı aşağıdaki süreçle bir görselin kaldırılmasını isteyebilir.",
+      "newsAiP1": "Haber metinleri, yayıncının akışındaki başlık ve özetten yapay zekâ ile yeniden yazılır; yayın öncesi insan denetiminden geçmez. Sayı ve isimler kaynağa karşı otomatik denetlenir, kaynakla 7 ve üzeri ardışık kelime örtüşen metin yayımlanmaz. Hata görürseniz özgün haber esastır.",
       "storiesTitle": "Hikâye fotoğrafları",
       "storiesP1": "Antoloji hikâyelerinde gerçek fotoğraflar ticari olmayan, editoryal amaçla kullanılır. Bu görseller yukarıdaki açık lisans hattının dışındadır; tüm hakları sahiplerine aittir. Özgün kaynağı bilinen görselin altında kaynak yazılır ve görsel o kaynağa bağlanır. Hak sahipleri aşağıdaki süreçle bir görselin kaldırılmasını isteyebilir.",
       "storiesCount": "{total} hikâye görselinden {sourced} tanesinin kaynağı kayıtlı.",
