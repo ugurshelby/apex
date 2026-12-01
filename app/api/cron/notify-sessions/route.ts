@@ -26,6 +26,7 @@ import {
 import { fetchCalendar } from '@/lib/f1/sources/jolpica';
 import { getSupabaseAdmin } from '@/lib/supabase';
 import { sendExpoPushNotifications } from '@/lib/push/sendExpoPush';
+import { watchMissingRaceStories } from '@/lib/watch/raceStory';
 import type { ExpoPushMessage } from 'expo-server-sdk';
 import type { Json, NotifiedSessionInsert, PushSubscriptionRow } from '@/types/database';
 
@@ -161,6 +162,10 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     const now = Date.now();
     const db = getSupabaseAdmin() as unknown as NotifyDb;
     const { races, source: calendarSource } = await loadCalendarRaces(db);
+
+    // Watchdog (Faz 21.10): verify recently finished races have a race_stories row
+    // (at most one retry per round per hour; never fails the notification cron).
+    await watchMissingRaceStories({ season: CURRENT_SEASON, races, now });
 
     const upcoming = findUpcomingSessions(races, now);
     if (upcoming.length === 0) {
