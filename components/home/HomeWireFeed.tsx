@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import Image from 'next/image';
 import type { NewsItem } from '@/lib/data/types';
 import { localizedNewsTitle } from '@/lib/news/i18n';
-import { detectTeamTag, formatWireTime, hasRealImage, sortWireByTime } from '@/lib/news/categories';
+import { detectTeamTag, formatWireStamp, hasRealImage, sortWireByTime } from '@/lib/news/categories';
 import { resolveTeamUiColor } from '@/config/team-colors';
 import { HOME_NEWS_COUNT } from '@/lib/home/homeLayout';
 import { hasPublisherSizes, publisherImageLoader } from '@/lib/news/imageVariants';
@@ -113,7 +113,7 @@ export function HomeWireFeed({ items, season }: { items: NewsItem[]; season?: nu
             const team = detectTeamTag(item.title, item.summary);
             const teamColor = team ? resolveTeamUiColor(undefined, team, season) : undefined;
             const thumb = hasRealImage(item) ? item.image : null;
-            const rawTime = formatWireTime(item.publishedTs).replace(' UTC', '');
+            const timeStamp = formatWireStamp(item.publishedTs);
 
             return (
               <li key={item.id} className="flex flex-1 items-center">
@@ -127,7 +127,7 @@ export function HomeWireFeed({ items, season }: { items: NewsItem[]; season?: nu
                     {/* Sleek Apple-style metadata chips */}
                     <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-text-low">
                       <span className="tabular-nums text-text-mid/90 font-medium">
-                        {rawTime}
+                        {timeStamp}
                       </span>
                       <span className="text-white/20">·</span>
                       {team ? (

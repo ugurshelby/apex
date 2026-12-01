@@ -204,8 +204,10 @@ export async function getLatestNews(
   limit = 20,
   opts: { includeImageless?: boolean } = {},
 ): Promise<NewsItem[]> {
-  // 0) Merged stories (7-day window). Lists/heroes only show stories that have a
-  //    real cover; the detail page still renders imageless ones (getNewsById).
+  // 0) Merged stories (7-day window). Callers that allow imageless stories
+  //    (home wire, news index) query the exact `limit` so the newest headlines
+  //    always appear in chronological order without image-filtering bias.
+  const queryLimit = opts.includeImageless ? limit : limit * 2;
   try {
     const supabase = getSupabaseClient();
     const { result, durationMs } = await timed(async () =>
@@ -213,9 +215,9 @@ export async function getLatestNews(
         .from('news_stories')
         .select('*')
         .order('published_at', { ascending: false })
-        .limit(limit * 2),
+        .limit(queryLimit),
     );
-    logSupabaseCall('news_stories', `select order published_at limit ${limit * 2}`, durationMs);
+    logSupabaseCall('news_stories', `select order published_at limit ${String(queryLimit)}`, durationMs);
     if (!result.error && result.data?.length) {
       const all = (result.data as NewsStoryRow[]).map(newsFromStory);
       const items = opts.includeImageless ? all : all.filter(hasRealImage);
@@ -235,15 +237,12 @@ export async function getLatestNews(
         .order('published_at', { ascending: false, nullsFirst: false })
         .limit(limit),
     );
-    logSupabaseCall('news_cache', `select order published_at limit ${limit}`, durationMs);
+    logSupabaseCall('news_cache', `select order published_at limit ${String(limit)}`, durationMs);
 
     if (!result.error && result.data?.length) {
-      // Defense in depth: news_cache rows written before an image-reachability
-      // check existed (or before a source pulled its asset) shouldn't surface a
-      // broken/placeholder thumbnail; this protects against stale ones until the 30-day
-      // retention cron clears them.
-      const withImages = (result.data as NewsCacheRow[]).map(newsFromCache).filter(hasRealImage);
-      if (withImages.length > 0) return sortNews(withImages).slice(0, limit);
+      const mapped = (result.data as NewsCacheRow[]).map(newsFromCache);
+      const items = opts.includeImageless ? mapped : mapped.filter(hasRealImage);
+      if (items.length > 0) return sortNews(items).slice(0, limit);
     }
     if (result.error) {
       logFallback('supabase news_cache', 'empty list', result.error.message);

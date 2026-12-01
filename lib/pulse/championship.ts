@@ -28,6 +28,8 @@ export interface CalendarRound {
 export interface RoundPoints {
   round: number;
   points: ReadonlyMap<string, number>;
+  /** False when only a sprint classification exists for this round and the Grand Prix has not yet run. */
+  hasRace?: boolean;
 }
 
 export function maxPointsAfter(calendar: readonly CalendarRound[], round: number, rules: PointsRules = CURRENT_POINTS): number {
@@ -50,6 +52,19 @@ export interface TitleDecider {
   racesLeft: number;
 }
 
+export interface ClinchScenario {
+  leaderId: string;
+  rivalId: string;
+  leaderPoints: number;
+  rivalPoints: number;
+  gap: number;
+  nextRound: number;
+  raceName: string;
+  /** Minimum net points the leader must outscore (or can afford to concede when negative) the rival by at `nextRound` to clinch. */
+  outscoreBy: number;
+  maxPointsAfterNext: number;
+}
+
 /** The first round after which the title could no longer be lost; null while it is open. */
 export function findTitleDecider(
   calendar: readonly CalendarRound[],
@@ -58,12 +73,25 @@ export function findTitleDecider(
 ): TitleDecider | null {
   const totals = new Map<string, number>();
   const byRound = [...rounds].sort((a, b) => a.round - b.round);
-  for (const { round, points } of byRound) {
+  const completedRaceRounds = new Set<number>();
+  for (const r of byRound) {
+    if (r.hasRace !== false) completedRaceRounds.add(r.round);
+  }
+
+  for (const { round, points, hasRace } of byRound) {
     for (const [id, p] of points) totals.set(id, (totals.get(id) ?? 0) + p);
     const ranked = [...totals].sort((a, b) => b[1] - a[1]);
     if (ranked.length < 2) continue;
     const [[leaderId, leaderPts], [rivalId, rivalPts]] = ranked;
-    const pointsLeft = maxPointsAfter(calendar, round, rules);
+
+    // Missing earlier GP rounds still carry uncounted GP points: never declare an early clinch on partial history.
+    const uncountedEarlierPts = calendar
+      .filter((c) => c.round < round && !completedRaceRounds.has(c.round))
+      .reduce((sum, c) => sum + rules.race + (c.hasSprint ? rules.sprint : 0), 0);
+    // A sprint-only round has NOT spent its Grand Prix's 25 points yet.
+    const thisRoundPendingRacePts = hasRace === false ? rules.race : 0;
+    const pointsLeft = maxPointsAfter(calendar, round, rules) + thisRoundPendingRacePts + uncountedEarlierPts;
+
     if (leaderPts - rivalPts > pointsLeft) {
       const race = calendar.find((r) => r.round === round);
       if (!race) return null;
@@ -76,11 +104,54 @@ export function findTitleDecider(
         rivalId,
         rivalPoints: rivalPts,
         pointsLeft,
-        racesLeft: calendar.filter((r) => r.round > round).length,
+        racesLeft: calendar.filter((r) => r.round > round).length + (hasRace === false ? 1 : 0),
       };
     }
   }
   return null;
+}
+
+/**
+ * When the championship is still mathematically open, computes whether the
+ * leader can clinch at `nextRound`. Returns null if already decided, if no
+ * rival exists, or if clinching at `nextRound` is mathematically impossible.
+ */
+export function computeClinchScenario(
+  calendar: readonly CalendarRound[],
+  rounds: readonly RoundPoints[],
+  nextRound: number,
+  rules: PointsRules = CURRENT_POINTS,
+): ClinchScenario | null {
+  if (findTitleDecider(calendar, rounds, rules) !== null) return null;
+  const target = calendar.find((r) => r.round === nextRound);
+  if (!target) return null;
+
+  const totals = new Map<string, number>();
+  for (const { points } of rounds) {
+    for (const [id, p] of points) totals.set(id, (totals.get(id) ?? 0) + p);
+  }
+  const ranked = [...totals].sort((a, b) => b[1] - a[1]);
+  if (ranked.length < 2) return null;
+  const [[leaderId, leaderPoints], [rivalId, rivalPoints]] = ranked;
+  const gap = leaderPoints - rivalPoints;
+  const maxAtNext = rules.race + (target.hasSprint ? rules.sprint : 0);
+  const maxPointsAfterNext = maxPointsAfter(calendar, nextRound, rules);
+
+  // Leader clinches if final gap > maxPointsAfterNext → gap + delta >= maxPointsAfterNext + 1
+  const outscoreBy = maxPointsAfterNext + 1 - gap;
+  if (outscoreBy > maxAtNext) return null;
+
+  return {
+    leaderId,
+    rivalId,
+    leaderPoints,
+    rivalPoints,
+    gap,
+    nextRound,
+    raceName: target.raceName,
+    outscoreBy,
+    maxPointsAfterNext,
+  };
 }
 
 export interface Age {

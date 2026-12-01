@@ -279,9 +279,13 @@
       "openArchive": "Open the archive →",
       "scheduleTbc": "Schedule to be confirmed",
       "lastRoundWinner": "Last Round Winner",
+      "provisionalShort": "Provisional · OpenF1",
+      "clinchOutscore": "Title scenario: {leader} clinches by outscoring {rival} by at least {points} pts",
+      "clinchProtect": "Title scenario: {leader} clinches unless outscored by {rival} by more than {points} pts",
       "wind": "{kmh} km/h wind",
       "pulse": {
         "heading": "Championship Pulse",
+        "afterRound": "After R{round}",
         "standings": "Standings",
         "leader": "P1 Leader",
         "pts": "PTS",
@@ -336,6 +340,28 @@
         "anthology": "Anthology",
         "longRead": "Long Read",
         "readStory": "Read Story"
+      },
+      "storyHero": {
+        "eyebrow": "{season} · Round {round} · Race Story",
+        "provisional": "Provisional · OpenF1",
+        "fallbackTitlePole": "{winner} wins {race} from pole",
+        "fallbackTitleFromGrid": "{winner} wins {race} from P{grid}",
+        "fallbackTitlePlain": "{winner} wins the {race}",
+        "momentsAria": "Key race moments",
+        "lapShort": "L{lap}",
+        "momentRedFlag": "Red flag halted the race.",
+        "momentSafetyCar": "Safety car deployed.",
+        "momentVsc": "Virtual safety car deployed.",
+        "momentPenalty": "{name} received a {seconds}-second time penalty.",
+        "badgeChampion": "{season} Champion",
+        "badgeYoungestChampion": "Youngest Champion",
+        "badgeFirstWin": "First Win",
+        "badgeFirstPole": "First Pole",
+        "badgeFirstPodium": "First Podium",
+        "badgeWinStreak": "{count}-Race Win Streak",
+        "badgeSeasonWins": "Season Record · {count} Wins",
+        "openRound": "Full race story",
+        "nextUp": "Next up: {race}"
       }
     },
     "common": {

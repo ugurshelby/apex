@@ -24,6 +24,7 @@ export function WeekendHero({
   weather,
   isLive = false,
   resultsHref,
+  clinchLine,
   brand,
 }: {
   eyebrow: string;
@@ -43,6 +44,8 @@ export function WeekendHero({
   isLive?: boolean;
   /** Round page of the race on screen (race-day panel links there after the flag). */
   resultsHref?: string;
+  /** Optional mathematically derived championship-clinching scenario for pre-race (`before`) phase. */
+  clinchLine?: string | null;
   /** Apex brand band at the top of the hero. */
   brand?: ReactNode;
 }) {
@@ -116,6 +119,12 @@ export function WeekendHero({
           {displayUpper(title, locale)}
         </h1>
         {subtitle ? <p className="data-tabular mt-2 text-text-mid">{subtitle}</p> : null}
+        {clinchLine && !isLive ? (
+          <p className="mt-3 inline-flex w-fit max-w-2xl items-center gap-2 rounded-full border border-accent/40 bg-black/55 px-3.5 py-1.5 font-mono text-xs text-text-hi backdrop-blur-md">
+            <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
+            <span>{clinchLine}</span>
+          </p>
+        ) : null}
 
         <div className="mt-5 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           {isLive ? (

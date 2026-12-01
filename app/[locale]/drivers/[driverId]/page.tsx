@@ -25,6 +25,8 @@ import { getMachineryCarsForDriver } from '@/data/machinery/cars';
 import { MachineryCrossLink } from '@/components/machinery/MachineryCrossLink';
 import { countryCode } from '@/lib/data/countryFlags';
 import { getSeasonHeadToHead, fetchAllRoundResults, getSeasonData, type MrData } from '@/lib/data/f1';
+import { getTitleDecision } from '@/lib/data/pulse';
+import { CURRENT_SEASON } from '@/lib/f1Calendar';
 import type { TeamHeadToHead } from '@/lib/f1/headToHead';
 
 const DriverSeasonPulse = nextDynamic(
@@ -159,13 +161,18 @@ export default async function DriverProfilePage({ params }: PageProps) {
   const lastTeam = view.teams[view.teams.length - 1];
   const theme = teamThemeVars(lastTeam?.id ?? null, view.year);
 
-  // Parallel data fetching for media, live news, teammate H2H, and season bundle
-  const [driverMedia, relatedNews, headToHeadMap, seasonDataBundle] = await Promise.all([
+  // Parallel data fetching for media, live news, teammate H2H, season bundle, and live champion status
+  const [driverMedia, relatedNews, headToHeadMap, seasonDataBundle, titleDecision] = await Promise.all([
     getMedia('driver', view.id),
     view.isCurrentSeason ? getNewsForEntity(view.name, 4) : Promise.resolve([]),
     getSeasonHeadToHead(view.year).catch((): Record<string, TeamHeadToHead> => ({})),
     getSeasonData(view.year).catch(() => null),
+    view.isCurrentSeason ? getTitleDecision(CURRENT_SEASON).catch(() => null) : Promise.resolve(null),
   ]);
+  const normId = view.id.toLowerCase().replace(/-/g, '_');
+  const isCurrentChampion =
+    titleDecision !== null &&
+    titleDecision.driverId.toLowerCase().replace(/-/g, '_') === normId;
 
   // Round-by-round finishes for DriverSeasonPulse
   const roundResults = seasonDataBundle?.races
@@ -266,6 +273,8 @@ export default async function DriverProfilePage({ params }: PageProps) {
         constructorName={lastTeam?.name ?? null}
         driverId={view.id}
         nationality={view.nationality ? countryName(view.nationality, locale) : null}
+        seasonRank={s.position}
+        championSeason={isCurrentChampion ? titleDecision.season : null}
       />
 
       <DriverTelemetryRibbon career={career} year={view.year} />

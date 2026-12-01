@@ -279,9 +279,13 @@
       "openArchive": "Arşivi aç →",
       "scheduleTbc": "Program henüz belli değil",
       "lastRoundWinner": "Son Yarışın Kazananı",
+      "provisionalShort": "Geçici · OpenF1",
+      "clinchOutscore": "Şampiyonluk senaryosu: {leader}, {rival}'in en az {points} puan önünde bitirirse şampiyon",
+      "clinchProtect": "Şampiyonluk senaryosu: {leader}, {rival}'e en fazla {points} puan kaybederse şampiyon",
       "wind": "{kmh} km/sa rüzgâr",
       "pulse": {
         "heading": "Şampiyona Nabzı",
+        "afterRound": "R{round} sonrası",
         "standings": "Sıralama",
         "leader": "P1 Lider",
         "pts": "PUAN",
@@ -336,6 +340,28 @@
         "anthology": "Antoloji",
         "longRead": "Derin Okuma",
         "readStory": "Hikâyeyi Oku"
+      },
+      "storyHero": {
+        "eyebrow": "{season} · {round}. Yarış · Yarışın Hikâyesi",
+        "provisional": "Geçici sonuç · OpenF1",
+        "fallbackTitlePole": "{winner} pole'den {race} zaferine ulaştı",
+        "fallbackTitleFromGrid": "{winner} {grid}. sıradan {race} zaferini aldı",
+        "fallbackTitlePlain": "{winner} {race} yarışını kazandı",
+        "momentsAria": "Yarışın anahtar anları",
+        "lapShort": "T{lap}",
+        "momentRedFlag": "Kırmızı bayrak yarışa ara verdi.",
+        "momentSafetyCar": "Güvenlik aracı piste çıktı.",
+        "momentVsc": "Sanal güvenlik aracı devreye girdi.",
+        "momentPenalty": "{name} {seconds} saniye zaman cezası aldı.",
+        "badgeChampion": "{season} Şampiyonu",
+        "badgeYoungestChampion": "En Genç Şampiyon",
+        "badgeFirstWin": "İlk Galibiyet",
+        "badgeFirstPole": "İlk Pole",
+        "badgeFirstPodium": "İlk Podyum",
+        "badgeWinStreak": "{count} Galibiyet Serisi",
+        "badgeSeasonWins": "Sezon Rekoru · {count} Galibiyet",
+        "openRound": "Yarışın tüm hikâyesi",
+        "nextUp": "Sırada: {race}"
       }
     },
     "common": {

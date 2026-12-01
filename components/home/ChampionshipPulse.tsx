@@ -27,10 +27,13 @@ export function ChampionshipPulse({
   drivers,
   constructors,
   season,
+  standingsRound,
 }: {
   drivers: DriverStandingRow[];
   constructors: ConstructorStandingRow[];
   season: number;
+  /** Round number the standings snapshot reflects (when upstream provides it). */
+  standingsRound?: number | null;
 }) {
   const t = useTranslations('ui.home.pulse');
   const [leader, ...rest] = drivers;
@@ -60,6 +63,11 @@ export function ChampionshipPulse({
           <h2 className="whitespace-nowrap font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-text-mid @[340px]:text-xs @[340px]:tracking-[0.1em]">
             {t('heading')}
           </h2>
+          {standingsRound != null ? (
+            <span className="shrink-0 rounded-full border border-white/[0.1] bg-white/[0.04] px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-text-mid tabular-nums">
+              {t('afterRound', { round: standingsRound })}
+            </span>
+          ) : null}
         </div>
         <Link
           href={season === CURRENT_SEASON ? '/season' : `/season/${season}`}

@@ -30,6 +30,20 @@ export interface DriverStandingRow {
   familyName: string;
 }
 
+export function getStandingsRound(data: MrData | null): number | null {
+  const raw = (
+    data?.MRData as {
+      StandingsTable?: {
+        round?: string;
+        StandingsLists?: Array<{ round?: string }>;
+      };
+    } | undefined
+  )?.StandingsTable;
+  const candidate = raw?.StandingsLists?.[0]?.round ?? raw?.round;
+  const n = Number(candidate);
+  return Number.isInteger(n) && n > 0 ? n : null;
+}
+
 export function getDriverStandings(data: MrData | null, limit?: number): DriverStandingRow[] {
   const list = (
     data?.MRData as {
@@ -135,6 +149,8 @@ export interface LastRaceRecap {
   podium: RacePodiumDriver[];
   fastestLapDriver: string | null;
   fastestLapTime: string | null;
+  /** True when the classification is OpenF1's provisional table before Jolpica publishes. */
+  provisional: boolean;
 }
 
 function firstRace(data: MrData | null): Record<string, unknown> | null {
@@ -162,7 +178,23 @@ export function getLastRaceResult(data: MrData | null): LastRaceRecap | null {
 
   if (results.length === 0) return null;
 
-  const podium: RacePodiumDriver[] = results.slice(0, 3).map((r) => {
+  // Build the podium strictly from published finishing positions (P1, P2, P3)
+  // rather than raw array order. If P1 is missing, do not announce a winner.
+  const byPos = new Map<number, (typeof results)[number]>();
+  for (const row of results) {
+    const pos = Number(row.position);
+    if (Number.isInteger(pos) && pos >= 1 && pos <= 3 && !byPos.has(pos)) {
+      byPos.set(pos, row);
+    }
+  }
+  const p1 = byPos.get(1);
+  if (!p1) return null;
+
+  const orderedPodiumRows = [p1, byPos.get(2), byPos.get(3)].filter(
+    (r): r is (typeof results)[number] => r !== undefined,
+  );
+
+  const podium: RacePodiumDriver[] = orderedPodiumRows.map((r) => {
     const given = r.Driver?.givenName ?? '';
     const family = r.Driver?.familyName ?? '';
     return {
@@ -196,6 +228,7 @@ export function getLastRaceResult(data: MrData | null): LastRaceRecap | null {
     podium,
     fastestLapDriver,
     fastestLapTime: flEntry?.FastestLap?.Time?.time ?? null,
+    provisional: data?.MRData?.apexProvisional === true,
   };
 }
 

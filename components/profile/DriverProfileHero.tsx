@@ -197,6 +197,7 @@ export function DriverProfileHero({
   countryCode: countryCodeProp,
   nationality,
   seasonRank,
+  championSeason,
 }: {
   kicker?: string;
   title: string;
@@ -214,7 +215,10 @@ export function DriverProfileHero({
   countryCode?: string | null;
   nationality?: string | null;
   seasonRank?: number | null;
+  /** When set, renders a "World Champion" badge for that season (champion mode). */
+  championSeason?: number | null;
 }) {
+  const tPulse = useTranslations('ui.pulse');
   const nameParts = title.trim().split(/\s+/);
   const firstName = nameParts.slice(0, -1).join(' ') || title;
   const lastName = nameParts.length > 1 ? nameParts[nameParts.length - 1] : null;
@@ -286,6 +290,13 @@ export function DriverProfileHero({
               {seasonRank != null ? (
                 <span className="rounded-full border border-hairline/80 bg-surface-raised/90 px-2.5 py-1 font-mono text-[10px] font-600 uppercase tracking-wider text-text-hi">
                   P{seasonRank}
+                </span>
+              ) : null}
+
+              {championSeason != null ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-500/15 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-amber-200 backdrop-blur-sm">
+                  <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-amber-300" />
+                  {tPulse('championKicker', { season: championSeason })}
                 </span>
               ) : null}
             </div>
@@ -395,6 +406,13 @@ export function DriverProfileHero({
               {seasonRank != null ? (
                 <span className="rounded-full border border-white/15 bg-white/10 px-2 py-0.5 font-mono text-[10px] font-600 uppercase text-text-hi">
                   P{seasonRank}
+                </span>
+              ) : null}
+
+              {championSeason != null ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-500/15 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-amber-200">
+                  <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-amber-300" />
+                  {tPulse('championKicker', { season: championSeason })}
                 </span>
               ) : null}
             </div>

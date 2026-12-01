@@ -85,14 +85,21 @@ export function LastWinnerCard({
         className="absolute inset-0 z-10 rounded-[var(--radius-lg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
       />
 
-      <div className="pointer-events-none relative z-[5] flex items-center justify-between gap-2 p-4 sm:p-5">
+      <div className="pointer-events-none relative z-[5] flex flex-wrap items-center justify-between gap-2 p-4 sm:p-5">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/45 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-white backdrop-blur-md">
           <span className="h-1.5 w-1.5 rounded-full bg-accent" />
           {t('lastRoundWinner')}
         </span>
-        <span className="rounded-full border border-white/15 bg-black/45 px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-text-hi/85 backdrop-blur-md">
-          {t('latest.round', { round: recap.round })}
-        </span>
+        <div className="flex items-center gap-1.5">
+          {recap.provisional ? (
+            <span className="rounded-full border border-amber-400/35 bg-amber-500/20 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-amber-200 backdrop-blur-md">
+              {t('provisionalShort')}
+            </span>
+          ) : null}
+          <span className="rounded-full border border-white/15 bg-black/45 px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-text-hi/85 backdrop-blur-md">
+            {t('latest.round', { round: recap.round })}
+          </span>
+        </div>
       </div>
 
       <div className="pointer-events-none relative z-[5] flex flex-col gap-1.5 p-4 pt-6 sm:p-5 sm:pt-8">

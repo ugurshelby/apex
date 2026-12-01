@@ -10,24 +10,30 @@ import {
   getConstructorStandings,
   getDriverStandings,
   getLastRaceResult,
+  getRaceResultRows,
   getRacesFromCalendar,
+  getStandingsRound,
   nowMs,
 } from '@/lib/f1/mrdata';
 import {
   CURRENT_SEASON,
-  isRaceDone,
-  getLastFinishedRace,
   getLiveOrNextRace,
-  getRaceCountdownPhase,
   raceStartMs,
   weekendSessionChips,
 } from '@/lib/f1Calendar';
+import { weekendPhase } from '@/lib/home/weekendPhase';
+import { getRaceStory } from '@/lib/data/raceStories';
+import { buildRaceSummary } from '@/lib/pulse/raceSummary';
+import type { RaceFacts } from '@/lib/pulse/facts';
+import type { Milestone } from '@/lib/pulse/milestones';
+import type { RaceNarrative } from '@/lib/pulse/narrate';
 import { getCircuitFacts } from '@/data/circuits/facts';
 import { getCircuitWeather, getCircuitLocation } from '@/lib/data/circuits';
 import { getMedia } from '@/lib/media/read';
 import { pickWeekendStory } from '@/lib/home/pickWeekendStory';
 import { pickOnThisDayImage } from '@/lib/home/onThisDayImage';
 import { WeekendHero } from '@/components/home/WeekendHero';
+import { RaceStoryHero } from '@/components/home/RaceStoryHero';
 import { HeroBrandBar } from '@/components/home/HeroBrandBar';
 import { archiveTotals } from '@/lib/history/store';
 import { ChampionshipPulse } from '@/components/home/ChampionshipPulse';
@@ -38,7 +44,7 @@ import { LastWinnerCard, LastWinnerPendingCard } from '@/components/home/LastWin
 import { resolveTeamUiColor } from '@/config/team-colors';
 import { OnThisDayCard } from '@/components/home/OnThisDayCard';
 import { ChampionBand } from '@/components/pulse/ChampionBand';
-import { getTitleDecision } from '@/lib/data/pulse';
+import { getTitleDecision, getTitleScenario } from '@/lib/data/pulse';
 import { SeasonTicker } from '@/components/home/SeasonTicker';
 import { HomePaddockRail } from '@/components/home/HomePaddockRail';
 import {
@@ -91,41 +97,125 @@ async function HomeHeroBlock({ locale }: { locale: string }) {
   const renderNowMs = nowMs();
   const now = new Date(renderNowMs);
   const races = getRacesFromCalendar(calendarData);
-  const nextRace = getLiveOrNextRace(races, now);
 
-  const circuitId = nextRace?.Circuit?.circuitId;
+  // Check if a currently-live round already has a published classification so
+  // hero, ticker, and winner card agree on race completion.
+  const initialPhase = weekendPhase(now, races);
+  const publishedRounds = new Set<number>();
+  if (initialPhase.phase === 'live' && initialPhase.race?.round != null) {
+    const liveRound = Number(initialPhase.race.round);
+    if (Number.isInteger(liveRound) && liveRound > 0) {
+      const liveResults = await fetchRoundSnapshot(CURRENT_SEASON, liveRound, 'results');
+      if (getLastRaceResult(liveResults) !== null) publishedRounds.add(liveRound);
+    }
+  }
+  const phaseState = publishedRounds.size > 0 ? weekendPhase(now, races, { publishedRounds }) : initialPhase;
+  const doneCount = phaseState.completedCount;
 
-  const [circuitWeather, nextRaceLocation, circuitMedia] = await Promise.all([
-    circuitId ? getCircuitWeather(circuitId) : Promise.resolve(null),
-    circuitId ? getCircuitLocation(circuitId) : Promise.resolve(null),
-    circuitId ? getMedia('circuit', circuitId) : Promise.resolve(null),
-  ]);
-  const nextRaceTitle = raceName(nextRace?.raceName ?? nextRace?.Circuit?.Location?.country ?? t('seasonFallback'), locale);
-  const nextRaceCircuit = circuitName(nextRace?.Circuit?.circuitName, locale);
-  const nextRaceDate = nextRace?.date ? formatDate(`${nextRace.date}T12:00:00Z`, locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : '';
-  const nextRaceStart = nextRace ? raceStartMs(nextRace) : null;
-  const isLive = nextRaceStart !== null && getRaceCountdownPhase(nextRaceStart, renderNowMs) === 'live';
-  const coverImage = circuitMedia && circuitMedia.status === 'image' ? circuitMedia : null;
-  const circuitCover = coverImage?.image.src ?? null;
-  const nextRaceFacts = getCircuitFacts(nextRace?.Circuit?.circuitId);
-
-  const eyebrow = nextRace?.round
-    ? t('eyebrowRound', { season: CURRENT_SEASON, round: nextRace.round })
-    : t('eyebrowNext', { season: CURRENT_SEASON });
-  const subtitle = [nextRaceCircuit, nextRaceDate].filter(Boolean).join(' · ');
-
-  const doneCount = races.filter((r) => isRaceDone(r, now)).length;
   const ticker: string[] = [];
   if (races.length > 0) {
     ticker.push(t('tickerSeason', { season: CURRENT_SEASON, done: doneCount, total: races.length }));
   }
-  if (nextRace) {
-    const locality = nextRace.Circuit?.Location?.locality;
+  const tickerNext = phaseState.nextRace;
+  if (tickerNext) {
+    const locality = tickerNext.Circuit?.Location?.locality;
     const nextLabel = locality
       ? latinUpper(locality)
-      : displayUpper(nextRace.Circuit?.circuitName ?? nextRace.raceName ?? t('nextRound'), locale);
-    const km = nextRaceFacts?.lengthKm != null ? t('tickerKm', { km: nextRaceFacts.lengthKm }) : '';
+      : displayUpper(tickerNext.Circuit?.circuitName ?? tickerNext.raceName ?? t('nextRound'), locale);
+    const nextFacts = getCircuitFacts(tickerNext.Circuit?.circuitId);
+    const km = nextFacts?.lengthKm != null ? t('tickerKm', { km: nextFacts.lengthKm }) : '';
     ticker.push(t('tickerNext', { label: nextLabel, km }));
+  }
+
+  // Post-race (`after`, 72 h): hero leads with the race story (narrative or verified facts).
+  if (phaseState.phase === 'after' && phaseState.race?.round != null) {
+    const storyRace = phaseState.race;
+    const storyRound = Number(storyRace.round);
+    const storyCircuitId = storyRace.Circuit?.circuitId;
+    const [storyRow, roundResultsData, circuitMedia] = await Promise.all([
+      getRaceStory(CURRENT_SEASON, storyRound, 'race'),
+      fetchRoundSnapshot(CURRENT_SEASON, storyRound, 'results'),
+      storyCircuitId ? getMedia('circuit', storyCircuitId) : Promise.resolve(null),
+    ]);
+    const coverImage = circuitMedia && circuitMedia.status === 'image' ? circuitMedia : null;
+    const summaryFallback = buildRaceSummary(getRaceResultRows(roundResultsData));
+    const facts = (storyRow?.facts as RaceFacts | null) ?? null;
+    const milestones = Array.isArray(storyRow?.milestones) ? (storyRow.milestones as unknown as Milestone[]) : [];
+    const narrative =
+      storyRow?.status === 'published' && storyRow.narrative
+        ? (storyRow.narrative as unknown as RaceNarrative)
+        : null;
+    const provisional = roundResultsData?.MRData?.apexProvisional === true;
+    const nextLabel = phaseState.nextRace?.raceName
+      ? raceName(phaseState.nextRace.raceName, locale)
+      : null;
+
+    return (
+      <>
+        <RaceStoryHero
+          season={CURRENT_SEASON}
+          round={storyRound}
+          raceNameRaw={storyRace.raceName ?? t('seasonFallback')}
+          circuitName={circuitName(storyRace.Circuit?.circuitName, locale)}
+          dateIso={storyRace.date ?? null}
+          circuitCoverSrc={coverImage?.image.src ?? null}
+          circuitCoverVariants={coverImage?.image.variants}
+          circuitCoverCredit={coverImage?.attribution}
+          narrative={narrative}
+          facts={facts}
+          summaryFallback={summaryFallback}
+          milestones={milestones}
+          provisional={provisional}
+          nextRaceLabel={nextLabel}
+          brand={<HeroBrandBar totals={archiveTotals(doneCount)} />}
+        />
+        <div className="mt-6 md:mt-8">
+          <SeasonTicker items={ticker} />
+        </div>
+      </>
+    );
+  }
+
+  const heroRace = phaseState.race ?? getLiveOrNextRace(races, now);
+  const circuitId = heroRace?.Circuit?.circuitId;
+  const heroRound = heroRace?.round != null ? Number(heroRace.round) : null;
+
+  const [circuitWeather, nextRaceLocation, circuitMedia, scenario] = await Promise.all([
+    circuitId ? getCircuitWeather(circuitId) : Promise.resolve(null),
+    circuitId ? getCircuitLocation(circuitId) : Promise.resolve(null),
+    circuitId ? getMedia('circuit', circuitId) : Promise.resolve(null),
+    phaseState.phase === 'before' && heroRound != null && Number.isInteger(heroRound)
+      ? getTitleScenario(CURRENT_SEASON, heroRound).catch(() => null)
+      : Promise.resolve(null),
+  ]);
+  const nextRaceTitle = raceName(heroRace?.raceName ?? heroRace?.Circuit?.Location?.country ?? t('seasonFallback'), locale);
+  const nextRaceCircuit = circuitName(heroRace?.Circuit?.circuitName, locale);
+  const nextRaceDate = heroRace?.date ? formatDate(`${heroRace.date}T12:00:00Z`, locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : '';
+  const nextRaceStart = heroRace ? raceStartMs(heroRace) : null;
+  const isLive = phaseState.phase === 'live';
+  const coverImage = circuitMedia && circuitMedia.status === 'image' ? circuitMedia : null;
+  const circuitCover = coverImage?.image.src ?? null;
+  const nextRaceFacts = getCircuitFacts(heroRace?.Circuit?.circuitId);
+
+  const eyebrow = heroRace?.round
+    ? t('eyebrowRound', { season: CURRENT_SEASON, round: heroRace.round })
+    : t('eyebrowNext', { season: CURRENT_SEASON });
+  const subtitle = [nextRaceCircuit, nextRaceDate].filter(Boolean).join(' · ');
+
+  let clinchLine: string | null = null;
+  if (scenario) {
+    clinchLine =
+      scenario.outscoreBy > 0
+        ? t('clinchOutscore', {
+            leader: scenario.leaderName,
+            rival: scenario.rivalName,
+            points: scenario.outscoreBy,
+          })
+        : t('clinchProtect', {
+            leader: scenario.leaderName,
+            rival: scenario.rivalName,
+            points: Math.abs(scenario.outscoreBy),
+          });
   }
 
   return (
@@ -138,11 +228,12 @@ async function HomeHeroBlock({ locale }: { locale: string }) {
         circuitCoverSrc={circuitCover}
         circuitCoverVariants={coverImage?.image.variants}
         circuitCoverCredit={coverImage?.attribution}
-        sessions={weekendSessionChips(nextRace, locale)}
+        sessions={weekendSessionChips(heroRace, locale)}
         circuitTimeZone={nextRaceLocation?.timeZone ?? nextRaceFacts?.timeZone}
         weather={circuitWeather}
         isLive={isLive}
-        resultsHref={nextRace?.round ? `/season/${CURRENT_SEASON}/round/${nextRace.round}` : undefined}
+        resultsHref={heroRace?.round ? `/season/${CURRENT_SEASON}/round/${heroRace.round}` : undefined}
+        clinchLine={clinchLine}
         brand={<HeroBrandBar totals={archiveTotals(doneCount)} />}
       />
       <div className="mt-6 md:mt-8">
@@ -159,18 +250,19 @@ async function HomeStandingsColumn({ season }: { season: number }) {
   ]);
   const standings = getDriverStandings(standingsData, 6);
   const constructors = getConstructorStandings(constructorData, 3);
+  const standingsRound = getStandingsRound(standingsData);
   const leaderColor = standings[0]
     ? resolveTeamUiColor(standings[0].constructorId, standings[0].constructorName, season)
     : undefined;
   return (
     <BentoCard span={4} ambientColor={leaderColor} captureId="championship-pulse" className={paddockCardClass}>
-      <ChampionshipPulse drivers={standings} constructors={constructors} season={season} />
+      <ChampionshipPulse drivers={standings} constructors={constructors} season={season} standingsRound={standingsRound} />
     </BentoCard>
   );
 }
 
 async function HomeWireColumn({ season }: { season: number }) {
-  const news = await getLatestNews(HOME_NEWS_COUNT);
+  const news = await getLatestNews(HOME_NEWS_COUNT, { includeImageless: true });
   return (
     <BentoCard span={4} ambientColor="#ff1801" captureId="home-news-wire" className={paddockCardClass}>
       <HomeWireFeed items={news} season={season} />
@@ -193,7 +285,21 @@ async function HomeRightStack({ locale }: { locale: string }) {
 
 async function HomeLastWinnerCell() {
   const calendarData = await fetchSeasonSnapshotTyped(CURRENT_SEASON, 'calendar');
-  const previousRace = getLastFinishedRace(getRacesFromCalendar(calendarData));
+  const races = getRacesFromCalendar(calendarData);
+  const now = new Date(nowMs());
+  const phaseState = weekendPhase(now, races);
+  // If a race is currently live and its classification is already published, show it;
+  // otherwise keep the previous completed race instead of prematurely switching to pending.
+  let previousRace = phaseState.lastCompletedRace;
+  if (phaseState.phase === 'live' && phaseState.race?.round != null) {
+    const liveRound = Number(phaseState.race.round);
+    if (Number.isInteger(liveRound) && liveRound > 0) {
+      const liveResults = await fetchRoundSnapshot(CURRENT_SEASON, liveRound, 'results');
+      if (getLastRaceResult(liveResults) !== null) {
+        previousRace = phaseState.race;
+      }
+    }
+  }
   const round = previousRace?.round != null ? Number(previousRace.round) : null;
   const results = round != null && Number.isFinite(round) ? await fetchRoundSnapshot(CURRENT_SEASON, round, 'results') : null;
   const recap = getLastRaceResult(results);
@@ -213,7 +319,7 @@ async function HomeLastWinnerCell() {
     );
   }
   const driverMedia = winner.driverId ? await getMedia('driver', winner.driverId) : null;
-  const teamColor = resolveTeamUiColor(undefined, winner.constructorName, CURRENT_SEASON);
+  const teamColor = resolveTeamUiColor(winner.constructorId || undefined, winner.constructorName, CURRENT_SEASON);
   return <LastWinnerCard recap={recap} teamColor={teamColor} driverMedia={driverMedia} />;
 }
 
