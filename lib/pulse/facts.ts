@@ -8,6 +8,7 @@
 
 import type { LapPositionsSnapshot, RaceControlMessage, RaceControlSnapshot } from '@/lib/f1/raceEvents';
 import type { RaceResultRow } from '@/lib/f1/mrdata';
+import { classifyRaceControlSignal } from '@/lib/pulse/raceControl';
 import { buildRaceSummary, isFinisher, type RaceSummary } from '@/lib/pulse/raceSummary';
 
 export interface FactDriver {
@@ -108,25 +109,25 @@ function neutralisationsOf(messages: readonly RaceControlMessage[]): Neutralisat
     return n;
   };
   for (const m of messages) {
-    const text = m.message;
-    if (m.category === 'SafetyCar') {
-      if (/^SAFETY CAR DEPLOYED/.test(text)) sc = open('safety_car', m.lap);
-      else if (/^SAFETY CAR IN THIS LAP/.test(text) && sc) {
-        sc.endLap = m.lap;
-        sc = null;
-      } else if (/^VSC DEPLOYED/.test(text)) vsc = open('vsc', m.lap);
-      else if (/^VSC ENDING/.test(text) && vsc) {
-        vsc.endLap = m.lap;
-        vsc = null;
-      }
-    } else if (/^RED FLAG/.test(text)) {
+    const signal = classifyRaceControlSignal(m);
+    if (signal === 'sc_deployed') {
+      sc = open('safety_car', m.lap);
+    } else if (signal === 'sc_ending' && sc) {
+      sc.endLap = m.lap;
+      sc = null;
+    } else if (signal === 'vsc_deployed') {
+      vsc = open('vsc', m.lap);
+    } else if (signal === 'vsc_ending' && vsc) {
+      vsc.endLap = m.lap;
+      vsc = null;
+    } else if (signal === 'red_flag') {
       // The red flag ends a running safety car period.
       if (sc) {
         sc.endLap = m.lap;
         sc = null;
       }
       red = open('red_flag', m.lap);
-    } else if (red && (/^(STANDING|ROLLING) START/.test(text) || (m.category === 'SessionStatus' && text === 'SESSION STARTED'))) {
+    } else if (red && signal === 'restart') {
       red.endLap = m.lap;
       red = null;
     }
