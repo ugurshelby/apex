@@ -27,8 +27,9 @@ import {
   type RaceOutcome,
   type RecordsIndex,
 } from '@/lib/pulse/milestones';
+import { narrateRaceStory, type NarrateInput, type RaceNarrative } from '@/lib/pulse/narrate';
 import { getSupabaseAdmin } from '@/lib/supabase';
-import type { Json, RaceStoryRow, RaceStorySession, SnapshotSource } from '@/types/database';
+import type { Json, RaceStoryRow, RaceStorySession, RaceStoryStatus, SnapshotSource } from '@/types/database';
 
 const recordsIndex = recordsIndexJson as unknown as RecordsIndex;
 
@@ -52,6 +53,8 @@ export interface StoryInputs {
   lapPositions: LapPositionsSnapshot | null;
   /** Every stored round of the season (database rows only, no live fallback), this one included. */
   history: { results: RoundResultSnapshot[]; sprints: RoundResultSnapshot[]; qualifying: RoundResultSnapshot[] };
+  /** Titles of the top 3 paddock news clusters around the race (framing context for the narrator). */
+  topHeadlines?: string[];
 }
 
 export interface ComposedStory {
@@ -236,13 +239,16 @@ export function composeRaceStory(input: StoryInputs, index: RecordsIndex = recor
 
 type StoryKey = { season: number; round: number; session: RaceStorySession };
 type StoryRowInput = Omit<RaceStoryRow, 'generated_at'>;
-type StoredStory = Pick<RaceStoryRow, 'facts_hash' | 'source_final' | 'milestones'>;
+type StoredStory = Pick<RaceStoryRow, 'facts_hash' | 'source_final' | 'milestones'> & {
+  status?: RaceStoryStatus;
+};
 
 export type StoryWrite =
   | { action: 'insert'; row: StoryRowInput }
   | { action: 'replace'; row: StoryRowInput; expectedHash: string }
   | { action: 'refresh-milestones'; milestones: Json; final: boolean; factsHash: string }
   | { action: 'mark-final'; factsHash: string }
+  | { action: 'publish-narrative'; narrative: Json; final: boolean; factsHash: string }
   | { action: 'none' };
 
 /**
@@ -285,6 +291,37 @@ export interface StoryDeps {
   readStory(key: StoryKey): Promise<StoredStory | null>;
   /** True when a row was written; false when another writer changed the row first (nothing is overwritten). */
   writeStory(write: Exclude<StoryWrite, { action: 'none' }>, key: StoryKey): Promise<boolean>;
+  /** Optional fact-guarded narrator; omitted in facts-only tests. */
+  narrate?(input: NarrateInput): Promise<RaceNarrative | null>;
+}
+
+const PADDOCK_WINDOW_MS = 48 * 60 * 60 * 1000;
+
+async function loadTopPaddockHeadlines(raceDate: string): Promise<string[]> {
+  if (!raceDate) return [];
+  const startMs = Date.parse(`${raceDate}T00:00:00Z`);
+  if (!Number.isFinite(startMs)) return [];
+  try {
+    const { data, error } = await getSupabaseAdmin()
+      .from('news_stories')
+      .select('title, sources, published_at')
+      .gte('published_at', new Date(startMs).toISOString())
+      .lte('published_at', new Date(startMs + PADDOCK_WINDOW_MS).toISOString())
+      .limit(30);
+    if (error) return [];
+    return [...data]
+      .sort((a, b) => {
+        const aCount = Array.isArray(a.sources) ? a.sources.length : 0;
+        const bCount = Array.isArray(b.sources) ? b.sources.length : 0;
+        return bCount - aCount;
+      })
+      .slice(0, 3)
+      .map((r) => r.title)
+      .filter((t) => t.trim().length > 0);
+  } catch (err) {
+    console.warn('[race story] paddock headlines read failed:', err instanceof Error ? err.message : err);
+    return [];
+  }
 }
 
 async function loadInputs(season: number, round: number): Promise<StoryInputs> {
@@ -320,6 +357,8 @@ async function loadInputs(season: number, round: number): Promise<StoryInputs> {
   const qualifyingRow = row('qualifying');
   const raceControlRow = row('race_control');
   const lapPositionsRow = row('lap_positions');
+  const thisRaceDate = calendar.find((c) => c.round === round)?.date ?? '';
+  const topHeadlines = await loadTopPaddockHeadlines(thisRaceDate);
   return {
     season,
     round,
@@ -334,15 +373,17 @@ async function loadInputs(season: number, round: number): Promise<StoryInputs> {
       ? (lapPositionsRow?.data as unknown as LapPositionsSnapshot)
       : null,
     history: { results: past('results'), sprints: past('sprint'), qualifying: past('qualifying') },
+    topHeadlines,
   };
 }
 
 const defaultDeps: StoryDeps = {
   loadInputs,
+  narrate: narrateRaceStory,
   async readStory(key) {
     const { data, error } = await getSupabaseAdmin()
       .from('race_stories')
-      .select('facts_hash, source_final, milestones')
+      .select('facts_hash, source_final, milestones, status')
       .eq('season', key.season)
       .eq('round', key.round)
       .eq('session', key.session)
@@ -385,6 +426,22 @@ const defaultDeps: StoryDeps = {
         .eq('facts_hash', write.factsHash)
         .select('round');
       if (error) throw new Error(`race_stories milestones: ${error.message}`);
+      return data.length > 0;
+    }
+    if (write.action === 'publish-narrative') {
+      const { data, error } = await db
+        .from('race_stories')
+        .update(
+          write.final
+            ? { narrative: write.narrative, status: 'published', source_final: true }
+            : { narrative: write.narrative, status: 'published' },
+        )
+        .eq('season', key.season)
+        .eq('round', key.round)
+        .eq('session', key.session)
+        .eq('facts_hash', write.factsHash)
+        .select('round');
+      if (error) throw new Error(`race_stories narrative: ${error.message}`);
       return data.length > 0;
     }
     const { data, error } = await db
@@ -435,8 +492,48 @@ export async function buildRaceStory(
     const composed = composeRaceStory(input);
     if (!composed) return 'no-results';
     const final = opts.final ?? input.race?.source === 'jolpica';
-    const write = planStoryWrite(await deps.readStory(key), composed, key, final);
-    if (write.action === 'none') return 'unchanged';
+    const existing = await deps.readStory(key);
+    const calRace = input.calendar.find((r) => r.round === opts.round);
+    const narrateInput: NarrateInput = {
+      season: opts.season,
+      round: opts.round,
+      raceName: calRace?.raceName ?? `Round ${String(opts.round)}`,
+      date: calRace?.date ?? '',
+      facts: composed.facts,
+      milestones: composed.milestones,
+      topHeadlines: input.topHeadlines,
+    };
+
+    const write = planStoryWrite(existing, composed, key, final);
+    if (write.action === 'insert' || write.action === 'replace') {
+      if (deps.narrate) {
+        const narrative = await deps.narrate(narrateInput);
+        if (narrative) {
+          write.row.narrative = narrative;
+          write.row.status = 'published';
+        }
+      }
+      if (!(await deps.writeStory(write, key))) return 'unchanged';
+      return 'written';
+    }
+    if (write.action === 'none') {
+      if (existing?.status === 'facts_only' && deps.narrate) {
+        const narrative = await deps.narrate(narrateInput);
+        if (narrative) {
+          const ok = await deps.writeStory(
+            {
+              action: 'publish-narrative',
+              narrative,
+              final,
+              factsHash: composed.factsHash,
+            },
+            key,
+          );
+          if (ok) return 'written';
+        }
+      }
+      return 'unchanged';
+    }
     if (!(await deps.writeStory(write, key))) return 'unchanged';
     return write.action === 'mark-final' ? 'final-marked' : 'written';
   } catch (err) {

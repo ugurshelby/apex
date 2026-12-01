@@ -268,6 +268,33 @@ export function aiRewriteConfigured(): boolean {
   return PROVIDERS.some((p) => p.enabled());
 }
 
+/**
+ * Shared single-prompt LLM caller reusing the exact Vertex → Gemini → Groq
+ * provider chain and daily Vertex cap (VERTEX_DAILY_CALL_CAP). Returns the
+ * first non-empty raw JSON text from an enabled provider, or null if none
+ * succeeded. Used by the race story narrator (lib/pulse/narrate.ts).
+ */
+export async function callLlmJson(
+  prompt: string,
+  skip: Set<string> = new Set(),
+  deadlineMs = Number.POSITIVE_INFINITY,
+): Promise<{ raw: string | null; provider: string | null; vertex: VertexUsage }> {
+  const vertex = emptyVertexUsage();
+  for (const provider of PROVIDERS) {
+    if (skip.has(provider.id) || !provider.enabled()) continue;
+    if (Date.now() + DEADLINE_MARGIN_MS >= deadlineMs) break;
+    try {
+      const raw = await provider.call(prompt, vertex);
+      if (raw && raw.trim().length > 0) {
+        return { raw, provider: provider.id, vertex };
+      }
+    } catch (err) {
+      if (err instanceof QuotaError) skip.add(provider.id);
+    }
+  }
+  return { raw: null, provider: null, vertex };
+}
+
 // ── Copyright guard ────────────────────────────────────────────────────────
 
 const SHINGLE = 7; // 7+ identical consecutive words = copying; shorter runs are names/stock phrases

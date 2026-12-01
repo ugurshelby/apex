@@ -214,6 +214,7 @@ function fakeDeps(over: Partial<StoryDeps> = {}) {
       writes.push(write);
       if (write.action === 'mark-final') current = current && { ...current, source_final: true };
       else if (write.action === 'refresh-milestones') current = current && { ...current, milestones: write.milestones };
+      else if (write.action === 'publish-narrative') current = current && { ...current, source_final: current.source_final || write.final };
       else current = { facts_hash: write.row.facts_hash, source_final: write.row.source_final, milestones: write.row.milestones };
       return Promise.resolve(true);
     },
