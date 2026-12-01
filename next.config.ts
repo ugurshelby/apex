@@ -1,7 +1,10 @@
 import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs/config";
 import createNextIntlPlugin from 'next-intl/plugin';
+import { validatePublicEnv } from "./lib/env";
 import { CSP } from "./lib/security/csp";
+
+const validatedPublicEnv = validatePublicEnv();
 
 const withNextIntl = createNextIntlPlugin('./i18n/request.ts');
 
@@ -27,7 +30,7 @@ const SECURITY_HEADERS = [
 // WebP written by the sync-media cron). Anything else stays blocked. See docs/reference/media-sistemi.md.
 function mediaRemotePatterns(): NonNullable<NonNullable<NextConfig['images']>['remotePatterns']> {
   try {
-    const url = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? '');
+    const url = new URL(validatedPublicEnv.NEXT_PUBLIC_SUPABASE_URL);
     if (url.protocol !== 'https:') return [];
     return [{ protocol: 'https', hostname: url.hostname, pathname: '/storage/v1/object/public/media/**' }];
   } catch {
