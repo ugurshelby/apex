@@ -116,8 +116,9 @@ export function createLiveEngine(options: LiveEngineOptions): LiveEngine {
     }
   }
 
-  return {
-    async getLiveState(overrideNowMs?: number): Promise<LiveEngineResult> {
+  let inflight: Promise<LiveEngineResult> | null = null;
+
+  async function runGetLiveState(overrideNowMs?: number): Promise<LiveEngineResult> {
       const nowMs = overrideNowMs ?? getNow();
       const readRes = await store.read(nowMs);
       let redisDegraded = readRes.redisDegraded;
@@ -431,6 +432,15 @@ export function createLiveEngine(options: LiveEngineOptions): LiveEngine {
       });
       maybeLogTelemetry(nowMs, state.callTimestamps.length, response.degraded);
       return { kind: 'ok', response };
+  }
+
+  return {
+    getLiveState(overrideNowMs?: number): Promise<LiveEngineResult> {
+      if (inflight) return inflight;
+      inflight = runGetLiveState(overrideNowMs).finally(() => {
+        inflight = null;
+      });
+      return inflight;
     },
   };
 }
