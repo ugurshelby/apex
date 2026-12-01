@@ -600,6 +600,7 @@
       "definitions": "Definitions",
       "compounds": "Pirelli Compounds",
       "disciplines": "Disciplines",
+      "pointsChip": "Points System",
       "search": "Search F1 technical terms, aero, engines, tyres… (Press /)",
       "clear": "Clear search",
       "noMatch": "No matching terms found",

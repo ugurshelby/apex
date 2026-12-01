@@ -2,11 +2,19 @@ import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { getGlossaryTerms } from '@/data/glossary/terms';
 import { getTyreCompounds } from '@/data/glossary/tyres';
+import { getPointsRecordsFromHistory } from '@/data/glossary/points';
+import { fetchSeasonSnapshotTyped } from '@/lib/data/f1';
+import { getRacesFromCalendar } from '@/lib/f1/mrdata';
+import { CURRENT_SEASON } from '@/lib/f1Calendar';
 import { PageShell } from '@/components/layout/BentoGrid';
 import { GlossaryExplorer } from '@/components/glossary/GlossaryExplorer';
+import { PointsSystemPanel } from '@/components/glossary/PointsSystemPanel';
 import { RegulationErasPanel } from '@/components/glossary/RegulationErasPanel';
 import { TyreThermalWindows } from '@/components/glossary/TyreThermalWindows';
 import { localizedAlternates } from '@/lib/seo';
+
+/** Cached per URL, rebuilt at most once an hour so the Points ceiling follows the live calendar. */
+export const revalidate = 3600;
 
 export async function generateMetadata({
   params,
@@ -41,6 +49,13 @@ export default async function TechGlossaryPage({ params }: { params: Promise<{ l
   const TYRE_COMPOUNDS = getTyreCompounds(locale);
   const totalDefinitions = glossaryTerms.length;
   const totalTyres = TYRE_COMPOUNDS.length;
+  const totalDisciplines = new Set(glossaryTerms.map((term) => term.category)).size;
+
+  const calendarData = await fetchSeasonSnapshotTyped(CURRENT_SEASON, 'calendar').catch(() => null);
+  const races = getRacesFromCalendar(calendarData);
+  const gpCount = races.length > 0 ? races.length : 24;
+  const sprintCount = races.length > 0 ? races.filter((r) => Boolean(r.Sprint)).length : 6;
+  const pointsRecords = getPointsRecordsFromHistory();
 
   return (
     <PageShell>
@@ -79,13 +94,27 @@ export default async function TechGlossaryPage({ params }: { params: Promise<{ l
               <span className="font-bold text-white tabular-nums">{totalTyres}</span> {t('compounds')}
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.02] px-3 py-1 text-text-mid">
-              <span className="font-bold text-white tabular-nums">6</span> {t('disciplines')}
+              <span className="font-bold text-white tabular-nums">{totalDisciplines}</span> {t('disciplines')}
             </span>
+            <a
+              href="#points"
+              className="inline-flex items-center gap-1.5 rounded-full border border-accent/35 bg-accent/[0.08] px-3 py-1 text-accent-text transition-colors hover:border-accent/60 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            >
+              <span className="font-bold tabular-nums">25–18–15</span> {t('pointsChip')}
+            </a>
           </div>
         </div>
       </div>
 
       <div className="mb-12 space-y-10">
+        {/* Points System, Season Ceiling & Records */}
+        <PointsSystemPanel
+          season={CURRENT_SEASON}
+          gpCount={gpCount}
+          sprintCount={sprintCount}
+          records={pointsRecords}
+        />
+
         {/* 5.1 Regulation Eras Module */}
         <RegulationErasPanel />
 
