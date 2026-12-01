@@ -17,6 +17,7 @@ import {
 } from '@/components/round/RoundSessionHub';
 import { WeekendSessionStrip } from '@/components/round/WeekendSessionStrip';
 import { RoundLiveControl } from '@/components/round/RoundLiveControl';
+import { LightsOutPanel } from '@/components/home/LiveRaceTracker';
 import type { QualifyingRow, RaceResultRow } from '@/lib/f1/mrdata';
 
 vi.mock('@/i18n/routing', () => ({
@@ -222,8 +223,24 @@ describe('RoundSessionHub, WeekendSessionStrip, and RoundLiveControl', () => {
       ),
     );
     expect(fp1Html).toContain('Pist Aktif');
-    expect(fp1Html).toContain('FP1 · CANLI');
-    expect(fp1Html).toContain('Seans saati');
+    expect(fp1Html).toContain('Yarış Kontrolü');
+    expect(fp1Html).toContain('Canlı zamanlama bağlanıyor');
+
+    const lockedFp1Html = renderToStaticMarkup(
+      React.createElement(
+        Provider,
+        { locale: 'tr', messages: tr, timeZone: 'UTC' },
+        React.createElement(LightsOutPanel, {
+          startMs: fp1Session.startMs,
+          initialNowMs: Date.parse('2026-11-27T14:00:00Z'),
+          connecting: false,
+          sessionLabel: fp1Session.label,
+          isRaceSession: false,
+        }),
+      ),
+    );
+    expect(lockedFp1Html).toContain('FP1 · CANLI');
+    expect(lockedFp1Html).toContain('Seans saati');
 
     const stripHtml = renderToStaticMarkup(
       React.createElement(

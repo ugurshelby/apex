@@ -499,20 +499,6 @@
       "count": 2
     }
   },
-  "components/home/LiveRaceTracker.tsx": {
-    "@typescript-eslint/no-confusing-void-expression": {
-      "count": 1
-    },
-    "@typescript-eslint/no-floating-promises": {
-      "count": 1
-    },
-    "@typescript-eslint/no-misused-promises": {
-      "count": 1
-    },
-    "@typescript-eslint/restrict-template-expressions": {
-      "count": 2
-    }
-  },
   "components/home/OnThisDayCard.tsx": {
     "@typescript-eslint/restrict-template-expressions": {
       "count": 1

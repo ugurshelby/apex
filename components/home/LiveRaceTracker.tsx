@@ -5,8 +5,10 @@ import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/routing';
 import type { LiveTimingResponse } from '@/app/api/live-timing/route';
 import { nextPollDelay } from '@/lib/home/livePoll';
+import { deriveLiveViewState } from '@/lib/live/view';
+import { LiveBoard } from '@/components/live/LiveBoard';
+import { LiveBoardCompact } from '@/components/live/LiveBoardCompact';
 
-const MAX_ROWS = 8;
 /** Light i comes on at i × LIGHT_STEP_S; all five go out together at LIGHTS_OUT_S. */
 const LIGHT_STEP_S = 0.45;
 const LIGHTS_OUT_S = 2.6;
@@ -16,12 +18,14 @@ function pad(n: number): string {
 }
 
 /**
- * Home hero during the race window. With live timing (OpenF1 paid access) it
- * shows the running order; on the free tier OpenF1 locks the session, so it
- * shows the race-day panel instead: start lights going out, a race clock
- * counting from the green light, and where results will appear. After the
- * flag it says results are on the way and links to the round page.
- * Polling slows down while the upstream source is locked or failing.
+ * Live session tracker for both the Home Hero (`variant="compact"`, Top 10)
+ * and the Round Page (`variant="full"`, full timing tower + race control).
+ *
+ * Polls `/api/live-timing` every 5s while the browser tab is visible, pauses
+ * completely when the tab is hidden (`visibilitychange`), and immediately
+ * refreshes on tab return. Renders all 7 Phase 25 states (`connecting`, `live`,
+ * `delayed`, `disconnected`, `restricted`, `suspended`, `finished`) while
+ * keeping `LightsOutPanel` intact for the restricted free-tier state (§2.3).
  */
 export function LiveRaceTracker({
   startMs,
@@ -29,85 +33,141 @@ export function LiveRaceTracker({
   resultsHref,
   sessionLabel,
   isRaceSession = true,
+  variant = 'compact',
 }: {
   startMs?: number | null;
   initialNowMs?: number | null;
   resultsHref?: string;
   sessionLabel?: string | null;
   isRaceSession?: boolean;
+  variant?: 'compact' | 'full';
 }) {
   const t = useTranslations('ui.home.live');
   const [data, setData] = useState<LiveTimingResponse | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failures, setFailures] = useState(0);
+  const [nowMs, setNowMs] = useState<number>(() => initialNowMs ?? Date.now());
 
   useEffect(() => {
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    let failures = 0;
+    let consecutiveFailures = 0;
+    let isRestricted = false;
+    let inflight = false;
+
+    const clearTimer = () => {
+      if (timer !== undefined) {
+        clearTimeout(timer);
+        timer = undefined;
+      }
+    };
+
+    const scheduleNext = () => {
+      clearTimer();
+      if (cancelled) return;
+      const hidden =
+        typeof document !== 'undefined' && document.visibilityState === 'hidden';
+      const delay = nextPollDelay({
+        failures: consecutiveFailures,
+        restricted: isRestricted,
+        hidden,
+      });
+      if (delay !== null) {
+        timer = setTimeout(() => {
+          void poll();
+        }, delay);
+      }
+    };
+
+    const isCancelled = () => cancelled;
 
     async function poll() {
-      let restricted = false;
+      if (isCancelled() || inflight) return;
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+        return;
+      }
+      inflight = true;
       try {
         const res = await fetch('/api/live-timing', { cache: 'no-store' });
         if (!res.ok) throw new Error(String(res.status));
         const json = (await res.json()) as LiveTimingResponse;
-        restricted = json.restricted === true;
-        failures = 0;
-        if (!cancelled) {
+        isRestricted = json.restricted === true;
+        consecutiveFailures = 0;
+        if (!isCancelled()) {
           setData(json);
-          setFailed(false);
+          setFailures(0);
+          setNowMs(Date.now());
         }
       } catch {
-        failures += 1;
-        if (!cancelled) setFailed(true);
+        consecutiveFailures += 1;
+        if (!isCancelled()) {
+          setFailures(consecutiveFailures);
+          setNowMs(Date.now());
+        }
+      } finally {
+        inflight = false;
+        scheduleNext();
       }
-      if (!cancelled) timer = setTimeout(poll, nextPollDelay({ failures, restricted }));
     }
 
-    poll();
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        clearTimer();
+      } else {
+        clearTimer();
+        void poll();
+      }
+    };
+
+    const clockId = setInterval(() => {
+      if (!cancelled) setNowMs(Date.now());
+    }, 5_000);
+
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    void poll();
+
     return () => {
       cancelled = true;
-      if (timer) clearTimeout(timer);
+      clearTimer();
+      clearInterval(clockId);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, []);
 
-  // Running order available (paid live access).
-  if (data?.live && !data.restricted && data.rows.length > 0) {
-    const rows = data.rows.slice(0, MAX_ROWS);
+  const view = deriveLiveViewState({ data, failures, nowMs });
+
+  // Restricted (OpenF1 live-session lock without credentials): keep LightsOutPanel (§2.3).
+  if (view.phase === 'restricted') {
     return (
-      <div className="flex flex-col gap-2.5">
-        <span className="label-caps flex items-center gap-2 text-accent">
-          <span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent motion-reduce:animate-none" />
-          {t('live')} · {data.sessionName ?? sessionLabel ?? t('session')}
-        </span>
-        <ol className="flex max-w-md flex-col gap-1 font-mono text-[13px]">
-          {rows.map((row) => (
-            <li key={row.driverNumber} className="flex items-center gap-2.5 rounded-lg border border-white/[0.06] bg-white/[0.025] px-2.5 py-1 text-text-mid">
-              <span className="w-4 text-right font-semibold tabular-nums text-text-hi">{row.position}</span>
-              <span aria-hidden className="h-3.5 w-[3px] rounded-full" style={{ backgroundColor: row.teamColour }} />
-              <span className="font-semibold text-text-hi">{row.code}</span>
-              <span className="min-w-0 flex-1 truncate text-[11px] text-text-mid">{row.fullName}</span>
-              {row.interval ? <span className="tabular-nums text-text-low">{row.interval}</span> : null}
-            </li>
-          ))}
-        </ol>
-      </div>
+      <LightsOutPanel
+        startMs={startMs ?? null}
+        initialNowMs={initialNowMs ?? null}
+        connecting={false}
+        resultsHref={resultsHref}
+        sessionLabel={sessionLabel}
+        isRaceSession={isRaceSession}
+      />
     );
   }
 
-  // The session is over (OpenF1 unlocked, not live any more): results are on the way.
-  if (data && !data.live) {
+  // Session finished (chequered flag or post-session): results are on the way.
+  if (view.phase === 'finished') {
     return (
       <div className="flex max-w-md flex-col gap-2">
         <span className="flex items-center gap-3">
           <ChequeredFlag />
-          <span className="font-condensed text-3xl font-bold uppercase italic leading-none text-text-hi" style={{ fontFamily: 'var(--font-condensed)' }}>
+          <span
+            className="font-condensed text-3xl font-bold uppercase italic leading-none text-text-hi"
+            style={{ fontFamily: 'var(--font-condensed)' }}
+          >
             {t('finishedTitle')}
           </span>
         </span>
         <span className="text-sm leading-snug text-text-mid">{t('finishedBody')}</span>
         {resultsHref ? (
-          <Link href={resultsHref} className="label-caps w-fit text-accent transition-colors hover:text-text-hi focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+          <Link
+            href={resultsHref}
+            className="label-caps w-fit text-accent transition-colors hover:text-text-hi focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
             {t('resultsLink')}
           </Link>
         ) : null}
@@ -115,15 +175,16 @@ export function LiveRaceTracker({
     );
   }
 
-  // Session running without a live timing feed (free tier lock, or proxy connecting).
+  if (variant === 'full') {
+    return <LiveBoard data={data} view={view} sessionLabel={sessionLabel} />;
+  }
+
   return (
-    <LightsOutPanel
-      startMs={startMs ?? null}
-      initialNowMs={initialNowMs ?? null}
-      connecting={!data && !failed}
+    <LiveBoardCompact
+      data={data}
+      view={view}
       resultsHref={resultsHref}
       sessionLabel={sessionLabel}
-      isRaceSession={isRaceSession}
     />
   );
 }
@@ -147,7 +208,9 @@ export function LightsOutPanel({
   const tHub = useTranslations('ui.pages.round.hub');
   const [now, setNow] = useState<number | null>(initialNowMs);
   useEffect(() => {
-    const tick = () => setNow(Date.now());
+    const tick = () => {
+      setNow(Date.now());
+    };
     const first = setTimeout(tick, 0);
     const id = setInterval(tick, 1000);
     return () => {
@@ -225,7 +288,7 @@ function ChequeredFlag() {
       <rect width="20" height="20" rx="3" fill="var(--text-hi)" />
       {[0, 1, 2, 3].map((r) =>
         [0, 1, 2, 3].map((c) =>
-          (r + c) % 2 === 0 ? <rect key={`${r}-${c}`} x={c * 5} y={r * 5} width="5" height="5" fill="var(--bg)" /> : null,
+          (r + c) % 2 === 0 ? <rect key={`${String(r)}-${String(c)}`} x={c * 5} y={r * 5} width="5" height="5" fill="var(--bg)" /> : null,
         ),
       )}
     </svg>

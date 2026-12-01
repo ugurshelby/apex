@@ -84,6 +84,7 @@ export function RoundLiveControl({
             initialNowMs={initialNowMs}
             sessionLabel={activeSession.label}
             isRaceSession={isRace}
+            variant="full"
           />
         </div>
 
