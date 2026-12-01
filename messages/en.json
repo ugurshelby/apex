@@ -699,6 +699,30 @@
           "lapRecordLabel": "Lap Record",
           "signatureCornerLabel": "Signature Corner",
           "openCircuit": "Circuit profile →"
+        },
+        "story": {
+          "eyebrow": "Race Story",
+          "heading": "How the race unfolded",
+          "provisionalStory": "Provisional",
+          "keyMoments": "Key moments",
+          "momentsCount": "{count} moments",
+          "lapBadge": "Lap {lap}",
+          "positionChart": "Lap-by-lap position chart",
+          "positionChartNote": "Top 10 · Hover or select a driver to trace their race",
+          "positionChartDrivers": "Highlight driver on chart",
+          "positionChartAria": "Driver running order across {laps} laps",
+          "movers": "Movers & shakers",
+          "gainers": "Biggest gainers",
+          "losers": "Biggest drops",
+          "penalties": "Stewards' penalties",
+          "driveThrough": "Drive-through",
+          "stopGoSeconds": "{seconds}s stop-go",
+          "timeSeconds": "+{seconds}s",
+          "timePenalty": "Time penalty",
+          "postRace": "Post-race",
+          "racePenalty": "In-race",
+          "paddockReaction": "Paddock reaction",
+          "sourcesCount": "{count} outlets"
         }
       },
       "driver": {

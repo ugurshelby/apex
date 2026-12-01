@@ -16,12 +16,16 @@ import {
 import {
   CURRENT_SEASON,
   F1_SEASON_MIN,
+  raceStartMs,
   weekendSessionChips,
   getActiveWeekendSession,
 } from '@/lib/f1Calendar';
 import { getCircuitWeather } from '@/lib/data/circuits';
 import { getCircuitFacts } from '@/data/circuits/facts';
 import { getMedia } from '@/lib/media/read';
+import { getRaceStory, getRoundLapPositions } from '@/lib/data/raceStories';
+import { getLatestNews } from '@/lib/data/news';
+import { selectPaddockReaction } from '@/lib/pulse/view';
 import { circuitIconSrc } from '@/lib/assets/f1-icons';
 import { teamThemeVars } from '@/lib/theme';
 import { BentoGrid } from '@/components/layout/BentoGrid';
@@ -30,6 +34,7 @@ import { JsonLd } from '@/components/seo/JsonLd';
 import { sportsEventJsonLd, localizedAlternates } from '@/lib/seo';
 import { RaceSummaryCard } from '@/components/pulse/RaceSummaryCard';
 import { buildRaceSummary } from '@/lib/pulse/raceSummary';
+import { RaceStory } from '@/components/round/RaceStory';
 import { WeekendSessionStrip } from '@/components/round/WeekendSessionStrip';
 import { RoundLiveControl } from '@/components/round/RoundLiveControl';
 import { RoundSessionHub } from '@/components/round/RoundSessionHub';
@@ -117,14 +122,24 @@ export default async function RoundPage({ params }: PageProps) {
 
   const circuitId = race?.Circuit?.circuitId;
 
-  const [resultsData, qualiData, sprintData, pitstopsData, weather, circuitMedia] = await Promise.all([
+  const [resultsData, qualiData, sprintData, pitstopsData, lapPositions, raceStory, weather, circuitMedia] = await Promise.all([
     fetchRoundSnapshot(year, round, 'results'),
     fetchRoundSnapshot(year, round, 'qualifying'),
     fetchRoundSnapshot(year, round, 'sprint'),
     fetchRoundSnapshot(year, round, 'pitstops'),
+    getRoundLapPositions(year, round),
+    getRaceStory(year, round, 'race'),
     circuitId ? getCircuitWeather(circuitId) : Promise.resolve(null),
     circuitId ? getMedia('circuit', circuitId) : Promise.resolve(null),
   ]);
+
+  const paddockNews = raceStory
+    ? selectPaddockReaction(
+        await getLatestNews(40, { includeImageless: true }),
+        race ? raceStartMs(race) : null,
+        3,
+      )
+    : [];
 
   const circuitFacts = circuitId ? getCircuitFacts(circuitId, locale) : null;
   const circuitSvg = circuitId ? circuitIconSrc(circuitId) : null;
@@ -259,7 +274,15 @@ export default async function RoundPage({ params }: PageProps) {
           />
         ) : null}
 
-        {raceSummary ? (
+        {raceStory ? (
+          <RaceStory
+            story={raceStory}
+            results={results}
+            lapPositions={lapPositions}
+            paddockNews={paddockNews}
+            season={year}
+          />
+        ) : raceSummary ? (
           <BentoCard span={12}>
             <RaceSummaryCard summary={raceSummary} />
           </BentoCard>

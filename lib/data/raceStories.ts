@@ -6,6 +6,7 @@
  */
 
 import { getSupabaseClient } from '@/lib/supabase';
+import type { LapPositionsSnapshot } from '@/lib/f1/raceEvents';
 import type { RaceStoryRow, RaceStorySession } from '@/types/database';
 
 export async function getRaceStory(
@@ -29,6 +30,33 @@ export async function getRaceStory(
     return data;
   } catch (err) {
     console.warn(`[race_stories] read failed (${tag}):`, err instanceof Error ? err.message : err);
+    return null;
+  }
+}
+
+/** Public read of a round's OpenF1 `lap_positions` snapshot for the lap chart (fail-soft to null). */
+export async function getRoundLapPositions(
+  season: number,
+  round: number,
+): Promise<LapPositionsSnapshot | null> {
+  const tag = `${String(season)}/${String(round)}`;
+  try {
+    const { data, error } = await getSupabaseClient()
+      .from('f1_snapshots')
+      .select('data')
+      .eq('season', season)
+      .eq('round', round)
+      .eq('type', 'lap_positions')
+      .maybeSingle();
+    if (error || !data) {
+      if (error) console.warn(`[lap_positions] read failed (${tag}): ${error.message}`);
+      return null;
+    }
+    const raw = data.data as { drivers?: unknown; laps?: unknown } | null;
+    if (!raw || !Array.isArray(raw.drivers) || typeof raw.laps !== 'number') return null;
+    return raw as unknown as LapPositionsSnapshot;
+  } catch (err) {
+    console.warn(`[lap_positions] read failed (${tag}):`, err instanceof Error ? err.message : err);
     return null;
   }
 }

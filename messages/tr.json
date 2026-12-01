@@ -699,6 +699,30 @@
           "lapRecordLabel": "Tur Rekoru",
           "signatureCornerLabel": "İmza Viraj",
           "openCircuit": "Pist profili →"
+        },
+        "story": {
+          "eyebrow": "Yarışın Hikâyesi",
+          "heading": "Yarışın akışı ve belirleyici anlar",
+          "provisionalStory": "Geçici sonuç",
+          "keyMoments": "Anahtar anlar",
+          "momentsCount": "{count} an",
+          "lapBadge": "{lap}. Tur",
+          "positionChart": "Tur tur pozisyon grafiği",
+          "positionChartNote": "İlk 10 · Bir sürücünün çizgisini vurgulamak için üzerine gelin veya seçin",
+          "positionChartDrivers": "Grafikte sürücü vurgula",
+          "positionChartAria": "{laps} turluk yarışta sürücülerin tur bazlı sıra değişimleri",
+          "movers": "Yükselenler ve düşenler",
+          "gainers": "En çok yükselenler",
+          "losers": "En çok sıra kaybedenler",
+          "penalties": "Hakem cezaları",
+          "driveThrough": "Pitten geçme",
+          "stopGoSeconds": "{seconds} sn dur-kalk",
+          "timeSeconds": "+{seconds} sn",
+          "timePenalty": "Zaman cezası",
+          "postRace": "Yarış sonrası",
+          "racePenalty": "Yarış içi",
+          "paddockReaction": "Padok tepkisi",
+          "sourcesCount": "{count} kaynak"
         }
       },
       "driver": {
