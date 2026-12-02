@@ -69,126 +69,142 @@ function makeLivePayload(overrides: Partial<LiveTimingResponse> = {}): LiveTimin
 }
 
 describe('live board view-state derivation — all 7 states (Faz 25.4)', () => {
-  it('derives connecting when no response has arrived yet', () => {
-    const view = deriveLiveViewState({ data: null, failures: 0, nowMs: NOW });
-    expect(view.phase).toBe('connecting');
-  });
+    it('derives connecting with null trackStatus (never fake green) until 3 failures', () => {
+      const c0 = deriveLiveViewState({ data: null, failures: 0, nowMs: NOW });
+      expect(c0.phase).toBe('connecting');
+      expect(c0.trackStatus).toBeNull();
 
-  it('derives live when updatedAt is within 20s and failures is 0', () => {
-    const view = deriveLiveViewState({ data: makeLivePayload(), failures: 0, nowMs: NOW });
-    expect(view.phase).toBe('live');
-    expect(view.columns.showGap).toBe(true);
-    expect(view.columns.showTyre).toBe(true);
-  });
+      const c2 = deriveLiveViewState({ data: null, failures: 2, nowMs: NOW });
+      expect(c2.phase).toBe('connecting');
+      expect(c2.trackStatus).toBeNull();
 
-  it('derives delayed when data age is between 20s and 120s', () => {
-    const data = makeLivePayload({ updatedAt: new Date(NOW - 45_000).toISOString() });
-    const view = deriveLiveViewState({ data, failures: 0, nowMs: NOW });
-    expect(view.phase).toBe('delayed');
-    expect(view.lastUpdatedTime).toBe('21:09:15 UTC');
-  });
-
-  it('derives disconnected when age > 120s or consecutive failures >= 3', () => {
-    const stale = makeLivePayload({ updatedAt: new Date(NOW - 135_000).toISOString() });
-    expect(deriveLiveViewState({ data: stale, failures: 0, nowMs: NOW }).phase).toBe('disconnected');
-    expect(deriveLiveViewState({ data: makeLivePayload(), failures: 3, nowMs: NOW }).phase).toBe(
-      'disconnected',
-    );
-    expect(deriveLiveViewState({ data: null, failures: 1, nowMs: NOW }).phase).toBe('disconnected');
-  });
-
-  it('derives restricted when upstream signals openf1 lock', () => {
-    const restricted: LiveTimingResponse = {
-      live: true,
-      restricted: true,
-      sessionName: null,
-      circuitShortName: null,
-      rows: [],
-    };
-    expect(deriveLiveViewState({ data: restricted, failures: 0, nowMs: NOW }).phase).toBe(
-      'restricted',
-    );
-  });
-
-  it('derives suspended when track status is red', () => {
-    const red = makeLivePayload({
-      session: { type: 'race', lap: 45, status: 'suspended' },
-      track: { status: 'red', sinceLap: 45, since: '2026-11-01T21:09:00.000Z' },
+      const d3 = deriveLiveViewState({ data: null, failures: 3, nowMs: NOW });
+      expect(d3.phase).toBe('disconnected');
+      expect(d3.trackStatus).toBeNull();
     });
-    const view = deriveLiveViewState({ data: red, failures: 0, nowMs: NOW });
-    expect(view.phase).toBe('suspended');
-    expect(view.trackStatus).toBe('red');
-  });
 
-  it('derives finished when chequered flag falls or live=false', () => {
-    const chequered = makeLivePayload({
-      session: { type: 'race', lap: 71, status: 'finished' },
-      track: { status: 'chequered', sinceLap: 71, since: '2026-11-01T21:55:00.000Z' },
+    it('derives live when updatedAt is within 20s and failures is 0', () => {
+      const view = deriveLiveViewState({ data: makeLivePayload(), failures: 0, nowMs: NOW });
+      expect(view.phase).toBe('live');
+      expect(view.connectionIssue).toBeNull();
+      expect(view.columns.showGap).toBe(true);
+      expect(view.columns.showTyre).toBe(true);
     });
-    expect(deriveLiveViewState({ data: chequered, failures: 0, nowMs: NOW }).phase).toBe(
-      'finished',
-    );
-    expect(
-      deriveLiveViewState({ data: makeLivePayload({ live: false }), failures: 0, nowMs: NOW })
-        .phase,
-    ).toBe('finished');
-  });
 
-  it('hides gap/interval columns in qualifying and shows bestLap instead', () => {
-    const quali = makeLivePayload({
-      session: { type: 'qualifying', status: 'running' },
-      rows: [
-        {
-          position: 1,
-          driverNumber: 44,
-          code: 'HAM',
-          fullName: 'Lewis Hamilton',
-          teamName: 'Ferrari',
-          teamColour: '#E8002D',
-          gapToLeader: null,
-          interval: null,
-          bestLap: '1:15.981',
-        },
-      ],
+    it('derives delayed when data age is between 20s and 120s', () => {
+      const data = makeLivePayload({ updatedAt: new Date(NOW - 45_000).toISOString() });
+      const view = deriveLiveViewState({ data, failures: 0, nowMs: NOW });
+      expect(view.phase).toBe('delayed');
+      expect(view.connectionIssue).toBe('delayed');
+      expect(view.lastUpdatedTime).toBe('21:09:15 UTC');
     });
-    const view = deriveLiveViewState({ data: quali, failures: 0, nowMs: NOW });
-    expect(view.columns.showGap).toBe(false);
-    expect(view.columns.showInterval).toBe(false);
-    expect(view.columns.showBestLap).toBe(true);
-  });
 
-  it('renders LiveBoard and LiveBoardCompact cleanly via SSR in TR and EN', () => {
-    const data = makeLivePayload();
-    const view = deriveLiveViewState({ data, failures: 0, nowMs: NOW });
+    it('derives disconnected when age > 120s or consecutive failures >= 3', () => {
+      const stale = makeLivePayload({ updatedAt: new Date(NOW - 135_000).toISOString() });
+      expect(deriveLiveViewState({ data: stale, failures: 0, nowMs: NOW }).phase).toBe('disconnected');
+      expect(deriveLiveViewState({ data: makeLivePayload(), failures: 3, nowMs: NOW }).phase).toBe(
+        'disconnected',
+      );
+    });
 
-    const IntlProvider = NextIntlClientProvider as ComponentType<{
-      locale: string;
-      messages: Record<string, unknown>;
-      timeZone?: string;
-      children?: ReactNode;
-    }>;
+    it('derives restricted when upstream signals openf1 lock', () => {
+      const restricted: LiveTimingResponse = {
+        live: true,
+        restricted: true,
+        sessionName: null,
+        circuitShortName: null,
+        rows: [],
+      };
+      expect(deriveLiveViewState({ data: restricted, failures: 0, nowMs: NOW }).phase).toBe(
+        'restricted',
+      );
+    });
 
-    const trHtml = renderToStaticMarkup(
-      createElement(
-        IntlProvider,
-        { locale: 'tr', messages: trMessages, timeZone: 'UTC' },
-        createElement(LiveBoard, { data, view }),
-      ),
-    );
-    expect(trHtml).toContain('VER');
-    expect(trHtml).toContain('SAFETY CAR DEPLOYED');
-    expect(trHtml).toContain('Yarış Yönetimi');
-    expect(trHtml).toContain('aria-live="polite"');
+      it('derives suspended on red flag while preserving orthogonal connectionIssue on outage', () => {
+        const red = makeLivePayload({
+          updatedAt: new Date(NOW - 150_000).toISOString(),
+          session: { type: 'race', lap: 45, status: 'suspended' },
+          track: { status: 'red', sinceLap: 45, since: '2026-11-01T21:09:00.000Z' },
+        });
+        const view = deriveLiveViewState({ data: red, failures: 0, nowMs: NOW });
+        expect(view.phase).toBe('suspended');
+        expect(view.trackStatus).toBe('red');
+        expect(view.connectionIssue).toBe('disconnected');
+      });
 
-    const enHtml = renderToStaticMarkup(
-      createElement(
-        IntlProvider,
-        { locale: 'en', messages: enMessages, timeZone: 'UTC' },
-        createElement(LiveBoardCompact, { data, view, resultsHref: '/season/2026/round/19' }),
-      ),
-    );
-    expect(enHtml).toContain('VER');
-    expect(enHtml).toContain('Green Flag');
-    expect(enHtml).toContain('View all');
-  });
-});
+      it('derives finished when chequered flag falls or live=false', () => {
+        const chequered = makeLivePayload({
+          session: { type: 'race', lap: 71, status: 'finished' },
+          track: { status: 'chequered', sinceLap: 71, since: '2026-11-01T21:55:00.000Z' },
+        });
+        expect(deriveLiveViewState({ data: chequered, failures: 0, nowMs: NOW }).phase).toBe(
+          'finished',
+        );
+        expect(
+          deriveLiveViewState({ data: makeLivePayload({ live: false }), failures: 0, nowMs: NOW })
+            .phase,
+        ).toBe('finished');
+      });
+
+      it('hides gap/interval columns in qualifying and shows bestLap instead', () => {
+        const quali = makeLivePayload({
+          session: { type: 'qualifying', status: 'running' },
+          rows: [
+            {
+              position: 1,
+              driverNumber: 44,
+              code: 'HAM',
+              fullName: 'Lewis Hamilton',
+              teamName: 'Ferrari',
+              teamColour: '#E8002D',
+              gapToLeader: null,
+              interval: null,
+              bestLap: '1:15.981',
+            },
+          ],
+        });
+        const view = deriveLiveViewState({ data: quali, failures: 0, nowMs: NOW });
+        expect(view.columns.showGap).toBe(false);
+        expect(view.columns.showInterval).toBe(false);
+        expect(view.columns.showBestLap).toBe(true);
+      });
+
+        it('renders LiveBoard and LiveBoardCompact cleanly via SSR in TR and EN with proper ARIA and non-purple slower lastLap', () => {
+          const data = makeLivePayload();
+          const view = deriveLiveViewState({ data, failures: 0, nowMs: NOW });
+
+          const IntlProvider = NextIntlClientProvider as ComponentType<{
+            locale: string;
+            messages: Record<string, unknown>;
+            timeZone?: string;
+            children?: ReactNode;
+          }>;
+
+          const trHtml = renderToStaticMarkup(
+            createElement(
+              IntlProvider,
+              { locale: 'tr', messages: trMessages, timeZone: 'UTC' },
+              createElement(LiveBoard, { data, view }),
+            ),
+          );
+          expect(trHtml).toContain('VER');
+          expect(trHtml).toContain('SAFETY CAR DEPLOYED');
+          expect(trHtml).toContain('Yarış Kontrolü');
+          expect(trHtml).toContain('Orta lastik, 14 tur, 1 pit');
+          expect(trHtml).toContain('aria-live="polite"');
+          // VER's lastLap (1:19.420) is slower than fastestLap (1:18.900), so lastLap cell must NOT get purple highlight
+          expect(trHtml).not.toContain('text-[#d19bff]">1:19.420');
+
+          const enHtml = renderToStaticMarkup(
+            createElement(
+              IntlProvider,
+              { locale: 'en', messages: enMessages, timeZone: 'UTC' },
+              createElement(LiveBoardCompact, { data, view, resultsHref: '/season/2026/round/19' }),
+            ),
+          );
+          expect(enHtml).toContain('VER');
+          expect(enHtml).toContain('Green Flag');
+          expect(enHtml).toContain('Medium tyre, 14 laps, 1 stop');
+          expect(enHtml).toContain('View all');
+        });
+      });

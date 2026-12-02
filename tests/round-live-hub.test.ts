@@ -222,8 +222,8 @@ describe('RoundSessionHub, WeekendSessionStrip, and RoundLiveControl', () => {
         }),
       ),
     );
-    expect(fp1Html).toContain('Pist Aktif');
     expect(fp1Html).toContain('Yarış Kontrolü');
+    expect(fp1Html).toContain('FP1');
     expect(fp1Html).toContain('Canlı zamanlama bağlanıyor');
 
     const lockedFp1Html = renderToStaticMarkup(
@@ -233,7 +233,6 @@ describe('RoundSessionHub, WeekendSessionStrip, and RoundLiveControl', () => {
         React.createElement(LightsOutPanel, {
           startMs: fp1Session.startMs,
           initialNowMs: Date.parse('2026-11-27T14:00:00Z'),
-          connecting: false,
           sessionLabel: fp1Session.label,
           isRaceSession: false,
         }),

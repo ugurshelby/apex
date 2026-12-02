@@ -4,6 +4,10 @@
  * Maps a `/api/live-timing` response, consecutive failure count, and current
  * wall clock into one of the seven explicit board states defined in Faz 25 §7:
  *   connecting | live | delayed | disconnected | restricted | suspended | finished
+ *
+ * `connectionIssue` is tracked orthogonally so a feed delay or disconnect
+ * during a Red Flag (`suspended`) still surfaces the connection status banner.
+ * `trackStatus` is `null` when no payload has been received yet (never fakes green).
  */
 
 import type { LiveTimingResponse } from '@/app/api/live-timing/route';
@@ -17,6 +21,8 @@ export type LiveBoardPhase =
   | 'restricted'
   | 'suspended'
   | 'finished';
+
+export type LiveConnectionIssue = 'delayed' | 'disconnected' | null;
 
 export const LIVE_FRESH_THRESHOLD_MS = 20_000;
 export const LIVE_DISCONNECTED_THRESHOLD_MS = 120_000;
@@ -33,9 +39,10 @@ export interface LiveBoardColumns {
 
 export interface LiveViewState {
   phase: LiveBoardPhase;
+  connectionIssue: LiveConnectionIssue;
   ageMs: number | null;
   lastUpdatedTime: string | null;
-  trackStatus: TrackStatusCode;
+  trackStatus: TrackStatusCode | null;
   sessionType: LiveSessionType;
   columns: LiveBoardColumns;
   degraded: readonly string[];
@@ -83,17 +90,19 @@ export function deriveLiveViewState(input: {
   nowMs: number;
 }): LiveViewState {
   const { data, failures, nowMs } = input;
+  const safeFailures = Math.max(0, failures);
   const sessionType: LiveSessionType = data?.session?.type ?? 'race';
-  const trackStatus: TrackStatusCode = data?.track?.status ?? 'green';
   const columns = deriveBoardColumns(data);
   const degraded = data?.degraded ?? [];
 
   if (!data) {
+    const disconnected = safeFailures >= CONSECUTIVE_FAILURE_DISCONNECT;
     return {
-      phase: failures > 0 ? 'disconnected' : 'connecting',
+      phase: disconnected ? 'disconnected' : 'connecting',
+      connectionIssue: disconnected ? 'disconnected' : null,
       ageMs: null,
       lastUpdatedTime: null,
-      trackStatus: 'green',
+      trackStatus: null,
       sessionType: 'race',
       columns,
       degraded: [],
@@ -103,15 +112,17 @@ export function deriveLiveViewState(input: {
   if (data.restricted) {
     return {
       phase: 'restricted',
+      connectionIssue: null,
       ageMs: null,
       lastUpdatedTime: null,
-      trackStatus: 'green',
+      trackStatus: null,
       sessionType,
       columns,
       degraded,
     };
   }
 
+  const trackStatus: TrackStatusCode = data.track?.status ?? 'green';
   const updatedMs = data.updatedAt ? Date.parse(data.updatedAt) : Number.NaN;
   const ageMs = Number.isFinite(updatedMs) ? Math.max(0, nowMs - updatedMs) : null;
   const lastUpdatedTime = data.updatedAt ? formatClockHms(data.updatedAt) : null;
@@ -123,6 +134,7 @@ export function deriveLiveViewState(input: {
   ) {
     return {
       phase: 'finished',
+      connectionIssue: null,
       ageMs,
       lastUpdatedTime,
       trackStatus: trackStatus === 'chequered' ? 'chequered' : trackStatus,
@@ -132,9 +144,20 @@ export function deriveLiveViewState(input: {
     };
   }
 
+  let connectionIssue: LiveConnectionIssue = null;
+  if (
+    safeFailures >= CONSECUTIVE_FAILURE_DISCONNECT ||
+    (ageMs !== null && ageMs > LIVE_DISCONNECTED_THRESHOLD_MS)
+  ) {
+    connectionIssue = 'disconnected';
+  } else if (safeFailures > 0 || (ageMs !== null && ageMs > LIVE_FRESH_THRESHOLD_MS)) {
+    connectionIssue = 'delayed';
+  }
+
   if (trackStatus === 'red' || data.session?.status === 'suspended') {
     return {
       phase: 'suspended',
+      connectionIssue,
       ageMs,
       lastUpdatedTime,
       trackStatus: 'red',
@@ -144,40 +167,40 @@ export function deriveLiveViewState(input: {
     };
   }
 
-  if (
-    failures >= CONSECUTIVE_FAILURE_DISCONNECT ||
-    (ageMs !== null && ageMs > LIVE_DISCONNECTED_THRESHOLD_MS)
-  ) {
-    return {
-      phase: 'disconnected',
-      ageMs,
-      lastUpdatedTime,
-      trackStatus,
-      sessionType,
-      columns,
-      degraded,
-    };
-  }
+    if (connectionIssue === 'disconnected') {
+      return {
+        phase: 'disconnected',
+        connectionIssue,
+        ageMs,
+        lastUpdatedTime,
+        trackStatus,
+        sessionType,
+        columns,
+        degraded,
+      };
+    }
 
-  if (failures > 0 || (ageMs !== null && ageMs > LIVE_FRESH_THRESHOLD_MS)) {
-    return {
-      phase: 'delayed',
-      ageMs,
-      lastUpdatedTime,
-      trackStatus,
-      sessionType,
-      columns,
-      degraded,
-    };
-  }
+      if (connectionIssue === 'delayed') {
+        return {
+          phase: 'delayed',
+          connectionIssue,
+          ageMs,
+          lastUpdatedTime,
+          trackStatus,
+          sessionType,
+          columns,
+          degraded,
+        };
+      }
 
-  return {
-    phase: 'live',
-    ageMs,
-    lastUpdatedTime,
-    trackStatus,
-    sessionType,
-    columns,
-    degraded,
-  };
-}
+      return {
+        phase: 'live',
+        connectionIssue: null,
+        ageMs,
+        lastUpdatedTime,
+        trackStatus,
+        sessionType,
+        columns,
+        degraded,
+      };
+    }

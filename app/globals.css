@@ -701,7 +701,7 @@ body {
   }
 }
 
-/* Race-day panel (components/home/LiveRaceTracker.tsx) */
+/* Race-day panel (components/home/LiveRaceTracker.tsx) — always FIA red, never team-themed */
 @keyframes apexStartLight {
   0% {
     background-color: var(--surface-raised);
@@ -710,13 +710,19 @@ body {
 
   6%,
   96% {
-    background-color: var(--accent);
-    box-shadow: 0 0 12px 2px color-mix(in srgb, var(--accent) 60%, transparent);
+    background-color: #ff1801;
+    box-shadow: 0 0 12px 2px rgba(255, 24, 1, 0.6);
   }
 
   100% {
     background-color: var(--surface-raised);
     box-shadow: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .apex-start-light {
+    animation: none !important;
   }
 }
 

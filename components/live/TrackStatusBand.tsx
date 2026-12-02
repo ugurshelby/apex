@@ -7,8 +7,9 @@ import type { LiveFastestLap, LiveWeather, TrackStatusCode } from '@/lib/live/ty
  * Broadcast-grade track status strip (Faz 25.4).
  *
  * Accessibility:
- * - Only this band carries `aria-live="polite"` so flag changes announce once
- *   without spamming screen readers on every 5s timing update.
+ * - `aria-live="polite" aria-atomic="true"` is scoped STRICTLY to the flag status
+ *   badge + `sinceLap` pill so lap ticks, fastest-lap changes, and weather updates
+ *   never spam screen readers.
  * - Never relies on colour alone: every status renders its localized label.
  */
 
@@ -60,16 +61,6 @@ const STATUS_STYLE: Record<
   },
 };
 
-export interface TrackStatusBandProps {
-  status: TrackStatusCode;
-  sinceLap?: number;
-  lap?: number;
-  totalLaps?: number;
-  fastestLap?: LiveFastestLap;
-  weather?: LiveWeather;
-  compact?: boolean;
-}
-
 function statusStyleFor(status: TrackStatusCode) {
   switch (status) {
     case 'green':
@@ -85,6 +76,16 @@ function statusStyleFor(status: TrackStatusCode) {
     case 'chequered':
       return STATUS_STYLE.chequered;
   }
+}
+
+export interface TrackStatusBandProps {
+  status: TrackStatusCode;
+  sinceLap?: number;
+  lap?: number;
+  totalLaps?: number;
+  fastestLap?: LiveFastestLap;
+  weather?: LiveWeather;
+  compact?: boolean;
 }
 
 export function TrackStatusBand({
@@ -103,30 +104,31 @@ export function TrackStatusBand({
   return (
     <div
       className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 ${style.border} ${style.bg}`}
-      aria-live="polite"
-      aria-atomic="true"
     >
       <div className="flex flex-wrap items-center gap-2.5">
-        <span className="inline-flex items-center gap-2">
           <span
-            aria-hidden
-            className={`h-2.5 w-2.5 shrink-0 rounded-full ${style.dot} ${style.pulse ? 'animate-pulse motion-reduce:animate-none' : ''}`}
-          />
-          <span
-            className={`font-mono text-[11px] font-bold uppercase tracking-[0.12em] ${style.text}`}
+            className="inline-flex items-center gap-2"
+            aria-live="polite"
+            aria-atomic="true"
           >
-            {statusLabel}
+            <span
+              aria-hidden="true"
+              className={`h-2.5 w-2.5 shrink-0 rounded-full ${style.dot} ${style.pulse ? 'animate-pulse motion-reduce:animate-none' : ''}`}
+            />
+            <span
+              className={`font-mono text-xs font-bold uppercase tracking-[0.11em] ${style.text}`}
+            >
+              {statusLabel}
+            </span>
+            {sinceLap !== undefined && status !== 'green' ? (
+              <span className="rounded-md border border-white/15 bg-black/40 px-1.5 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-text-mid tabular-nums">
+                {t('lapShort', { lap: sinceLap })}
+              </span>
+            ) : null}
           </span>
-        </span>
 
-        {sinceLap !== undefined && status !== 'green' ? (
-          <span className="rounded-md border border-white/15 bg-black/40 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-text-mid tabular-nums">
-            {t('lapShort', { lap: sinceLap })}
-          </span>
-        ) : null}
-
-        {lap !== undefined ? (
-          <span className="rounded-md border border-white/12 bg-black/45 px-2 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-white tabular-nums">
+          {lap !== undefined ? (
+          <span className="rounded-md border border-white/12 bg-black/45 px-2 py-0.5 font-mono text-xs font-semibold uppercase tracking-[0.08em] text-white tabular-nums">
             {totalLaps !== undefined
               ? t('lapOfTotal', { lap, total: totalLaps })
               : t('lapSingle', { lap })}
@@ -134,12 +136,15 @@ export function TrackStatusBand({
         ) : null}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] tabular-nums">
+      <div className="flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums">
         {fastestLap ? (
           <span className="inline-flex items-center gap-1.5 rounded-md border border-[#b356fe]/45 bg-[#b356fe]/15 px-2 py-0.5 text-[#e2c2ff]">
-            <span className="font-bold uppercase tracking-[0.08em] text-[#d19bff]">
+            <abbr
+              title={t('fastestLapSr')}
+              className="font-bold uppercase tracking-[0.08em] text-[#d19bff] no-underline"
+            >
               {t('fastestLapShort')}
-            </span>
+            </abbr>
             <span className="font-bold text-white">{fastestLap.code}</span>
             <span>{fastestLap.time}</span>
           </span>
@@ -147,16 +152,12 @@ export function TrackStatusBand({
 
         {!compact && weather ? (
           <span className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-black/40 px-2 py-0.5 text-text-mid">
-            <span>
-              {t('airTemp', { value: Math.round(weather.airC) })}
-            </span>
-            <span aria-hidden className="text-white/25">·</span>
-            <span>
-              {t('trackTemp', { value: Math.round(weather.trackC) })}
-            </span>
+            <span>{t('airTemp', { value: Math.round(weather.airC) })}</span>
+            <span aria-hidden="true" className="text-white/25">·</span>
+            <span>{t('trackTemp', { value: Math.round(weather.trackC) })}</span>
             {weather.rain ? (
               <>
-                <span aria-hidden className="text-white/25">·</span>
+                <span aria-hidden="true" className="text-white/25">·</span>
                 <span className="font-semibold text-sky-300">{t('rain')}</span>
               </>
             ) : null}
@@ -164,5 +165,5 @@ export function TrackStatusBand({
         ) : null}
       </div>
     </div>
-  );
+      );
 }
