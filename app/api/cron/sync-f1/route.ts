@@ -326,6 +326,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
           const qual = await fetchQualifying(CURRENT_SEASON, round);
           if (hasQualifyingResults(qual)) {
             await ingestRoundSnapshot(CURRENT_SEASON, round, 'qualifying', qual as unknown as Json, 'jolpica', stats);
+            console.log(`[sync-f1] qualifying official jolpica R${String(round)}`);
           }
         } catch (err) {
           const msg = `R${round} qualifying: ${err instanceof Error ? err.message : String(err)}`;
@@ -483,7 +484,13 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     // 7) OpenF1 provisional Qualifying and Sprint classifications. Sequential:
     // OpenF1 allows 3 req/s.
     const qualifying = await syncProvisionalSessionFromOpenF1({ kind: 'qualifying', races, now, stats });
+    if (qualifying.status === 'written' && qualifying.round !== null) {
+      console.log(`[sync-f1] provisional qualifying openf1 R${String(qualifying.round)}`);
+    }
     const sprint = await syncProvisionalSessionFromOpenF1({ kind: 'sprint', races, now, stats });
+    if (sprint.status === 'written' && sprint.round !== null) {
+      console.log(`[sync-f1] provisional sprint openf1 R${String(sprint.round)}`);
+    }
 
     // 8) OpenF1 race control messages and lap-by-lap order for the race that just finished.
     // Not a page input yet, so it does not trigger a revalidation.

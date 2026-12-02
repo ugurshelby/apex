@@ -139,4 +139,48 @@ describe('ChampionBand conditional rendering & fallbacks', () => {
     expect(html).not.toContain('NaN');
     expect(html).not.toContain('En genç şampiyonlar');
   });
+
+  it('renders season-complete state and live margin after the final round', () => {
+    const trHtml = renderBand(
+      {
+        ...baseDecision,
+        season: 2026,
+        round: 20,
+        totalRounds: 23,
+        standingsRound: 23,
+        points: 380,
+        rivalPoints: 290,
+        currentPoints: 452,
+        currentRivalPoints: 340,
+        racesLeft: 3,
+        liveRacesLeft: 0,
+        seasonComplete: true,
+      },
+      '#00D2BE',
+      'tr',
+    );
+    expect(trHtml).toContain('Sezon tamamlandı');
+    expect(trHtml).toContain('+112');
+    expect(trHtml).not.toContain('yarış kala');
+    expect(trHtml).toContain('data-season-complete="true"');
+
+    const enHtml = renderBand(
+      {
+        ...baseDecision,
+        season: 2026,
+        round: 20,
+        totalRounds: 23,
+        standingsRound: 23,
+        currentPoints: 452,
+        currentRivalPoints: 340,
+        racesLeft: 3,
+        liveRacesLeft: 0,
+        seasonComplete: true,
+      },
+      '#00D2BE',
+      'en',
+    );
+    expect(enHtml).toContain('Season complete');
+    expect(enHtml).not.toContain('races left');
+  });
 });

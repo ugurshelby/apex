@@ -60,7 +60,14 @@ export function ChampionBand({
     .slice(0, Math.max(0, decision.driverName.length - decision.familyName.length))
     .trim();
   const decidedRace = decision.raceName ? raceName(decision.raceName, locale) : null;
-  const margin = Math.max(0, decision.points - decision.rivalPoints);
+  const margin =
+    decision.currentRivalPoints != null
+      ? Math.max(0, decision.currentPoints - decision.currentRivalPoints)
+      : Math.max(0, decision.points - decision.rivalPoints);
+  const isSeasonComplete =
+    decision.seasonComplete === true ||
+    (decision.standingsRound != null && decision.totalRounds > 0 && decision.standingsRound >= decision.totalRounds);
+  const remainingRaces = isSeasonComplete ? 0 : (decision.liveRacesLeft ?? decision.racesLeft);
   const rivalSurname = decision.rivalName?.trim().split(/\s+/).pop() ?? null;
   const milestone = decision.milestone;
 
@@ -82,6 +89,7 @@ export function ChampionBand({
   return (
     <section
       data-capture="champion-band"
+      data-season-complete={isSeasonComplete ? 'true' : undefined}
       aria-label={t('championKicker', { season: decision.season })}
       style={{ '--card-ambient': safeColor } as CSSProperties}
       className="apex-featured-card group relative rounded-[var(--radius-lg)]"
@@ -217,11 +225,18 @@ export function ChampionBand({
                 </span>
               </>
             ) : null}
-            {decision.racesLeft > 0 ? (
+            {isSeasonComplete ? (
+              <>
+                <span aria-hidden className="text-white/20">·</span>
+                <span className="rounded bg-white/[0.08] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-text-hi">
+                  {t('seasonComplete')}
+                </span>
+              </>
+            ) : remainingRaces > 0 ? (
               <>
                 <span aria-hidden className="text-white/20">·</span>
                 <span className="tabular-nums text-text-mid">
-                  {t('racesRemaining', { races: decision.racesLeft })}
+                  {t('racesRemaining', { races: remainingRaces })}
                 </span>
               </>
             ) : null}

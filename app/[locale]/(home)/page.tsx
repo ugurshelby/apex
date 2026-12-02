@@ -193,6 +193,7 @@ async function HomeHeroBlock({ locale }: { locale: string }) {
   const nextRaceDate = heroRace?.date ? formatDate(`${heroRace.date}T12:00:00Z`, locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : '';
   const nextRaceStart = heroRace ? raceStartMs(heroRace) : null;
   const isLive = phaseState.phase === 'live';
+  const isSeasonComplete = phaseState.phase === 'idle' && races.length > 0 && doneCount >= races.length;
   const coverImage = circuitMedia && circuitMedia.status === 'image' ? circuitMedia : null;
   const circuitCover = coverImage?.image.src ?? null;
   const nextRaceFacts = getCircuitFacts(heroRace?.Circuit?.circuitId);
@@ -224,7 +225,7 @@ async function HomeHeroBlock({ locale }: { locale: string }) {
         eyebrow={eyebrow}
         title={nextRaceTitle}
         subtitle={subtitle || undefined}
-        countdownTargetMs={nextRaceStart}
+        countdownTargetMs={isSeasonComplete ? null : nextRaceStart}
         circuitCoverSrc={circuitCover}
         circuitCoverVariants={coverImage?.image.variants}
         circuitCoverCredit={coverImage?.attribution}
@@ -232,7 +233,10 @@ async function HomeHeroBlock({ locale }: { locale: string }) {
         circuitTimeZone={nextRaceLocation?.timeZone ?? nextRaceFacts?.timeZone}
         weather={circuitWeather}
         isLive={isLive}
-        resultsHref={heroRace?.round ? `/season/${CURRENT_SEASON}/round/${heroRace.round}` : undefined}
+        seasonComplete={isSeasonComplete}
+        season={CURRENT_SEASON}
+        seasonHref={`/season/${String(CURRENT_SEASON)}`}
+        resultsHref={heroRace?.round ? `/season/${String(CURRENT_SEASON)}/round/${String(heroRace.round)}` : undefined}
         clinchLine={clinchLine}
         brand={<HeroBrandBar totals={archiveTotals(doneCount)} />}
       />

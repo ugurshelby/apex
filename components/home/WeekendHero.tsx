@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
+import { Link } from '@/i18n/routing';
 import { displayUpper } from '@/lib/i18n/caps';
 import { ApexImage } from '@/components/media/ApexImage';
 import { MediaCredit } from '@/components/media/MediaCredit';
@@ -23,6 +24,9 @@ export function WeekendHero({
   circuitTimeZone,
   weather,
   isLive = false,
+  seasonComplete = false,
+  season,
+  seasonHref,
   resultsHref,
   clinchLine,
   brand,
@@ -42,6 +46,12 @@ export function WeekendHero({
   weather?: CircuitWeather | null;
   /** True while the current session falls within RACE_LIVE_WINDOW_MS — swaps the countdown for LiveRaceTracker. */
   isLive?: boolean;
+  /** True once every round of the season has completed (off-season idle state). */
+  seasonComplete?: boolean;
+  /** Season year displayed in the season-complete status label. */
+  season?: number;
+  /** Link to the completed season standings page. */
+  seasonHref?: string;
   /** Round page of the race on screen (race-day panel links there after the flag). */
   resultsHref?: string;
   /** Optional mathematically derived championship-clinching scenario for pre-race (`before`) phase. */
@@ -129,6 +139,21 @@ export function WeekendHero({
         <div className="mt-5 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           {isLive ? (
             <LiveRaceTracker startMs={countdownTargetMs} resultsHref={resultsHref} />
+          ) : seasonComplete ? (
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="label-caps rounded-full border border-white/15 bg-black/50 px-3.5 py-2 text-text-hi backdrop-blur-md">
+                {season ? t('seasonComplete', { season }) : t('seasonFallback')}
+              </span>
+              {seasonHref ? (
+                <Link
+                  href={seasonHref}
+                  className="apex-cta-glass label-caps min-h-11 px-4 py-2 text-[11px] text-text-hi"
+                >
+                  {t('viewSeasonStandings')}
+                  <span aria-hidden>→</span>
+                </Link>
+              ) : null}
+            </div>
           ) : countdownTargetMs ? (
             <Countdown targetMs={countdownTargetMs} />
           ) : (

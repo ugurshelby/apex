@@ -58,6 +58,10 @@ export interface TitleDecision {
   rivalPoints: number;
   /** Races left after the deciding round and the most points they were worth. */
   racesLeft: number;
+  /** Races remaining in the season right now (0 once the final round is complete). */
+  liveRacesLeft?: number;
+  /** True once every round in the calendar is finished or standings have reached the final round. */
+  seasonComplete?: boolean;
   pointsLeft: number;
   /** Null when the birth date is missing or invalid upstream. */
   age: Age | null;
@@ -162,6 +166,10 @@ export const getTitleDecision = cache(async function getTitleDecision(season: nu
   const currentRivalPoints = Number.isFinite(parsedCurrentRival) ? parsedCurrentRival : null;
   const wins = winCounts.get(decider.championId) ?? 0;
   const totalRounds = calendar.length;
+  const completedRaceCount = rounds.filter((r) => r.hasRace !== false).length;
+  const latestRound = Math.max(standingsRound ?? 0, completedRaceCount);
+  const seasonComplete = totalRounds > 0 && latestRound >= totalRounds;
+  const liveRacesLeft = Math.max(0, totalRounds - latestRound);
   const seasonMostWins = (recordsIndex as { seasonMostWins?: SeasonMostWinsRecord }).seasonMostWins ?? null;
 
   const milestone = deriveChampionMilestone({
@@ -194,6 +202,8 @@ export const getTitleDecision = cache(async function getTitleDecision(season: nu
     rivalName: rival?.driverName ?? null,
     rivalPoints: decider.rivalPoints,
     racesLeft: decider.racesLeft,
+    liveRacesLeft,
+    seasonComplete,
     pointsLeft: decider.pointsLeft,
     age,
     youngest,
