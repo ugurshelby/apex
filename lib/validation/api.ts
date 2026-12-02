@@ -79,7 +79,7 @@ export function hasUnknownKeys(error: z.ZodError): boolean {
 export function searchParamsToObject(params: URLSearchParams): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [key, value] of params) {
-    if (!(key in out)) out[key] = value;
+    if (!Object.hasOwn(out, key)) out[key] = value;
   }
   return out;
 }
@@ -127,7 +127,7 @@ export const liveTimingReplayQuery = z.strictObject({
   pack: z.string().regex(REPLAY_PACK_ID_RE),
   t: z
     .string()
-    .regex(/^\d+$/)
+    .regex(/^(?:0|[1-9]\d{0,4})$/)
     .transform((v) => Number(v))
     .refine((n) => Number.isSafeInteger(n) && n >= 0 && n <= 86_400),
 });
@@ -138,7 +138,7 @@ export const liveTimingMotionQuery = z.strictObject({
   pack: z.string().regex(REPLAY_PACK_ID_RE),
   chunk: z
     .string()
-    .regex(/^\d+$/)
+    .regex(/^(?:0|[1-9]\d?)$/)
     .transform((v) => Number(v))
     .refine((n) => Number.isSafeInteger(n) && n >= 0 && n <= 99),
 });

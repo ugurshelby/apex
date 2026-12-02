@@ -70,7 +70,7 @@ export function evaluateReplayHealth(opts: {
 
 function getOptionalRedis(): Redis | null {
   const url = process.env.UPSTASH_REDIS_REST_URL?.trim();
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
   if (!url || !token) return null;
   try {
     return new Redis({ url, token });

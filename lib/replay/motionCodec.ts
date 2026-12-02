@@ -131,6 +131,9 @@ export function decodeMotionChunk(bytes: Uint8Array): DecodedMotionChunk {
   const sampleCount = view.getUint16(6, true);
   const t0Ms = view.getUint32(8, true);
   const dtMs = view.getUint16(12, true);
+  if (carCount < 1 || sampleCount < 1 || dtMs < 1) {
+    throw new Error('Invalid APXM header: carCount, sampleCount, and dtMs must be >= 1');
+  }
   const expectedLen = carCount * sampleCount;
   const expectedBytes = APXM_HEADER_BYTES + expectedLen * 2;
   if (bytes.byteLength !== expectedBytes) {

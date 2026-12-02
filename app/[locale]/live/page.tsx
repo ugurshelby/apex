@@ -16,7 +16,7 @@ import {
 } from '@/lib/f1Calendar';
 import { getRacesFromCalendar, nowMs } from '@/lib/f1/mrdata';
 import { raceName as localRaceName } from '@/lib/i18n/format';
-import { isLiveReplayDisabled } from '@/lib/env';
+import { isLiveReplayDisabled, parseOpenF1Credentials } from '@/lib/env';
 import { getReplayIndex } from '@/lib/replay/index';
 import { resolveMode } from '@/lib/replay/mode';
 import { getCachedReplayFrame, loadReplayPack } from '@/lib/replay/store';
@@ -66,9 +66,7 @@ export default async function LivePage({ params }: PageProps) {
   const sessionChips = weekendSessionChips(currentRace, locale);
   const activeSession = getActiveWeekendSession(sessionChips, renderNowMs, { isHistorical: false });
 
-  const hasCredentials = Boolean(
-    process.env.OPENF1_USERNAME?.trim() && process.env.OPENF1_PASSWORD?.trim(),
-  );
+  const hasCredentials = Boolean(parseOpenF1Credentials(process.env));
 
   const resolution = resolveMode({
     now: renderNowMs,

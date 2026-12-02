@@ -35,12 +35,23 @@ describe('GET /api/live-timing replay frame and motion endpoints (Faz 32 / S11.3
   it('rejects unaligned or out-of-range timestamps with 400 and unknown pack with 404', async () => {
     const badTick = await GET(makeReq(`pack=${packId}&t=3`));
     expect(badTick.status).toBe(400);
+    expect(badTick.headers.get('cache-control')).toBe('no-store');
+
+    const leadingZeroT = await GET(makeReq(`pack=${packId}&t=00`));
+    expect(leadingZeroT.status).toBe(400);
+
+    const leadingZeroChunk = await GET(makeReq(`pack=${packId}&chunk=00`));
+    expect(leadingZeroChunk.status).toBe(400);
+
+    const protoKey = await GET(makeReq(`pack=${packId}&t=0&constructor=1`));
+    expect(protoKey.status).toBe(400);
 
     const outOfRange = await GET(makeReq(`pack=${packId}&t=${String(durationS + 400)}`));
     expect(outOfRange.status).toBe(400);
 
     const unknownPack = await GET(makeReq('pack=2026-99-race-deadbeef&t=0'));
     expect(unknownPack.status).toBe(404);
+    expect(unknownPack.headers.get('cache-control')).toBe('no-store');
   });
 
   it('serves immutable binary APXM motion chunks', async () => {

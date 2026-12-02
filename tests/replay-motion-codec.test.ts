@@ -69,5 +69,10 @@ describe('Replay APXM motion codec (S11.2 §4.4)', () => {
     badMagic[0] = 0x00;
     expect(() => decodeMotionChunk(badMagic)).toThrow(/magic/);
     expect(() => decodeMotionChunk(chunk.slice(0, 6))).toThrow(/short/);
+
+    // Reject zero dtMs / carCount / sampleCount header fields (prevents div-by-zero in interpolator).
+    const zeroDt = new Uint8Array(APXM_HEADER_BYTES);
+    zeroDt.set([0x41, 0x50, 0x58, 0x4d, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0]);
+    expect(() => decodeMotionChunk(zeroDt)).toThrow(/dtMs|carCount|sampleCount/);
   });
 });

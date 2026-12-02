@@ -102,11 +102,11 @@ describe('story image source line and link', () => {
   it('renders the editorial-use notice with a link to the takedown page in both locales', () => {
     const enHtml = render(React.createElement(StoryImageNotice));
     expect(enHtml).toContain('non-commercial, editorial purposes');
-    expect(enHtml).toMatch(/<a [^>]*href="\/dmca"[^>]*>takedown process<\/a>/);
+    expect(enHtml).toMatch(/<a [^>]*href="\/about#contact"[^>]*>takedown process<\/a>/);
     const trHtml = render(React.createElement(StoryImageNotice), 'tr');
     expect(trHtml).toContain('ticari olmayan, editoryal amaçla');
     // The real Link adds the /tr prefix from the active locale.
-    expect(trHtml).toMatch(/<a [^>]*href="\/dmca"[^>]*>kaldırma süreci<\/a>/);
+    expect(trHtml).toMatch(/<a [^>]*href="\/about#contact"[^>]*>kaldırma süreci<\/a>/);
   });
 });
 

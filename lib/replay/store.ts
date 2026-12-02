@@ -165,6 +165,7 @@ export async function loadReplayPack(packId: string): Promise<ReplayPack | null>
   const parsedManifest = ReplayManifestSchema.safeParse(rawManifest);
   const parsedTiming = ReplayTimingBundleSchema.safeParse(rawTiming);
   if (!parsedManifest.success || !parsedTiming.success) return null;
+  if (parsedManifest.data.packId !== packId) return null;
 
   const pack: ReplayPack = {
     manifest: parsedManifest.data,

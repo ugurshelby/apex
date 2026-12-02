@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { applyRateLimit } from '@/lib/rateLimit';
 import { logApiError, jsonApiError } from '@/lib/api/errors';
-import { isLiveReplayEnabled } from '@/lib/env';
+import { isLiveReplayDisabled, isLiveReplayEnabled } from '@/lib/env';
 import { CURRENT_SEASON } from '@/lib/f1Calendar';
 import {
   liveTimingMotionQuery,
@@ -185,78 +185,94 @@ async function getEngine(): Promise<LiveEngine> {
   return instance;
 }
 
+function replayError(message: string, status: number): NextResponse {
+  const res = jsonApiError(message, status);
+  res.headers.set('Cache-Control', 'no-store');
+  return res;
+}
+
+function seasonFromPackId(packId: string): number {
+  const parsed = Number(packId.slice(0, 4));
+  return Number.isInteger(parsed) && parsed >= 2023 ? parsed : CURRENT_SEASON;
+}
+
 async function handleReplayRequest(req: NextRequest): Promise<NextResponse> {
-  const { success, retryAfter } = await applyRateLimit(req.headers, {
-    prefix: 'live-timing-replay',
-    max: REPLAY_RATE_LIMIT_MAX_REQUESTS,
-    windowMs: RATE_LIMIT_WINDOW_MS,
-  });
-  if (!success) {
-    return NextResponse.json(
-      { error: 'Too many requests' },
-      {
-        status: 429,
-        headers: {
-          'Retry-After': String(retryAfter || 30),
-          'Cache-Control': 'no-store',
-        },
-      },
-    );
-  }
-
-  if (process.env.LIVE_REPLAY === 'off') {
-    return jsonApiError('Replay mode disabled', 404);
-  }
-
-  const rawParams = searchParamsToObject(req.nextUrl.searchParams);
-
-  // Binary APXM motion chunk path (`?pack=<id>&chunk=<n>`).
-  if ('chunk' in rawParams) {
-    const parsedChunk = liveTimingMotionQuery.safeParse(rawParams);
-    if (!parsedChunk.success) {
-      return jsonApiError('Invalid motion chunk parameters', 400);
-    }
-    const { pack: packId, chunk } = parsedChunk.data;
-    const index = await getReplayIndex(CURRENT_SEASON);
-    if (!index.packs.some((p) => p.packId === packId)) {
-      return jsonApiError('Replay pack not found', 404);
-    }
-    const bytes = await loadReplayMotionChunk(packId, chunk);
-    if (!bytes) {
-      return jsonApiError('Replay motion chunk not found', 404);
-    }
-    return new NextResponse(Buffer.from(bytes), {
-      status: 200,
-      headers: {
-        'Content-Type': 'application/octet-stream',
-        'Cache-Control': REPLAY_IMMUTABLE_CACHE_CONTROL,
-      },
+  try {
+    const { success, retryAfter } = await applyRateLimit(req.headers, {
+      prefix: 'live-timing-replay',
+      max: REPLAY_RATE_LIMIT_MAX_REQUESTS,
+      windowMs: RATE_LIMIT_WINDOW_MS,
     });
-  }
+    if (!success) {
+      return NextResponse.json(
+        { error: 'Too many requests' },
+        {
+          status: 429,
+          headers: {
+            'Retry-After': String(retryAfter || 30),
+            'Cache-Control': 'no-store',
+          },
+        },
+      );
+    }
 
-  // Deterministic timing frame path (`?pack=<id>&t=<n>`).
-  const parsed = liveTimingReplayQuery.safeParse(rawParams);
-  if (!parsed.success) {
-    return jsonApiError('Invalid replay parameters', 400);
-  }
-  const { pack: packId, t } = parsed.data;
-  const index = await getReplayIndex(CURRENT_SEASON);
-  if (!index.packs.some((p) => p.packId === packId)) {
-    return jsonApiError('Replay pack not found', 404);
-  }
-  const pack = await loadReplayPack(packId);
-  if (!pack) {
-    return jsonApiError('Replay pack unavailable', 404);
-  }
-  if (t > pack.manifest.durationS || t % pack.manifest.tickS !== 0) {
-    return jsonApiError('Replay timestamp out of bounds or unaligned', 400);
-  }
+    if (isLiveReplayDisabled()) {
+      return replayError('Replay mode disabled', 404);
+    }
 
-  const frame = getCachedReplayFrame(pack, t);
-  return NextResponse.json(frame, {
-    status: 200,
-    headers: { 'Cache-Control': REPLAY_IMMUTABLE_CACHE_CONTROL },
-  });
+    const rawParams = searchParamsToObject(req.nextUrl.searchParams);
+
+    // Binary APXM motion chunk path (`?pack=<id>&chunk=<n>`).
+    if (Object.hasOwn(rawParams, 'chunk')) {
+      const parsedChunk = liveTimingMotionQuery.safeParse(rawParams);
+      if (!parsedChunk.success) {
+        return replayError('Invalid motion chunk parameters', 400);
+      }
+      const { pack: packId, chunk } = parsedChunk.data;
+      const index = await getReplayIndex(seasonFromPackId(packId));
+      if (!index.packs.some((p) => p.packId === packId)) {
+        return replayError('Replay pack not found', 404);
+      }
+      const bytes = await loadReplayMotionChunk(packId, chunk);
+      if (!bytes) {
+        return replayError('Replay motion chunk not found', 404);
+      }
+      return new NextResponse(Buffer.from(bytes), {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/octet-stream',
+          'Cache-Control': REPLAY_IMMUTABLE_CACHE_CONTROL,
+        },
+      });
+    }
+
+    // Deterministic timing frame path (`?pack=<id>&t=<n>`).
+    const parsed = liveTimingReplayQuery.safeParse(rawParams);
+    if (!parsed.success) {
+      return replayError('Invalid replay parameters', 400);
+    }
+    const { pack: packId, t } = parsed.data;
+    const index = await getReplayIndex(seasonFromPackId(packId));
+    if (!index.packs.some((p) => p.packId === packId)) {
+      return replayError('Replay pack not found', 404);
+    }
+    const pack = await loadReplayPack(packId);
+    if (!pack) {
+      return replayError('Replay pack unavailable', 404);
+    }
+    if (t > pack.manifest.durationS || t % pack.manifest.tickS !== 0) {
+      return replayError('Replay timestamp out of bounds or unaligned', 400);
+    }
+
+    const frame = getCachedReplayFrame(pack, t);
+    return NextResponse.json(frame, {
+      status: 200,
+      headers: { 'Cache-Control': REPLAY_IMMUTABLE_CACHE_CONTROL },
+    });
+  } catch (err) {
+    logApiError('live-timing', err);
+    return replayError('Replay service error', 500);
+  }
 }
 
 export async function GET(req: NextRequest): Promise<NextResponse> {

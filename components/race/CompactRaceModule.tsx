@@ -127,7 +127,6 @@ export function CompactRaceModule({
                 })}{' '}
                 · 4×
               </span>
-              <span>{t('dataAttribution')}</span>
             </div>
           </div>
 

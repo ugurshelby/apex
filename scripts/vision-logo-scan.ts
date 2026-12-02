@@ -114,12 +114,6 @@ export function parseArgs(argv: readonly string[]): ScanArgs {
         throw new Error(`--max-requests must be an integer between 1 and ${String(HARD_MAX_REQUESTS)}`);
       }
       args.maxRequests = n;
-    } else if (flag === '--out') {
-      const next = argv.at(++i);
-      if (!next || next.trim().length === 0) {
-        throw new Error('--out requires a file path');
-      }
-      args.outPath = path.resolve(process.cwd(), next);
     }
   }
 
@@ -292,15 +286,18 @@ export function formatMarkdownReport(
     '|---|---|---|---|---|---|',
   ];
 
+  const escapeCell = (raw: string): string =>
+    raw.replace(/\|/g, '\\|').replace(/[\r\n]+/g, ' ').trim();
+
   for (const f of findings) {
     const logoText =
       f.logos.length > 0
-        ? f.logos.map((l) => `${l.description} (${l.score.toFixed(2)})`).join(', ')
+        ? f.logos.map((l) => `${escapeCell(l.description)} (${l.score.toFixed(2)})`).join(', ')
         : '—';
     const ssText = f.safeSearchFlags.length > 0 ? f.safeSearchFlags.join(', ') : '—';
-    const noteText = f.note ?? '—';
+    const noteText = f.note ? escapeCell(f.note) : '—';
     lines.push(
-      `| \`${f.target.label}\` | ${f.target.kind} | **${f.status}** | ${logoText} | ${ssText} | ${noteText} |`,
+      `| \`${escapeCell(f.target.label)}\` | ${f.target.kind} | **${f.status}** | ${logoText} | ${ssText} | ${noteText} |`,
     );
   }
 
@@ -308,12 +305,20 @@ export function formatMarkdownReport(
   return lines.join('\n');
 }
 
+const SAFE_MEDIA_OBJECT_RE = /^[a-zA-Z0-9._/-]+$/;
+const FETCH_TIMEOUT_MS = 15_000;
+
 async function fetchMediaAssetTargets(env: Record<string, string | undefined>): Promise<ScanTarget[]> {
   const supabaseUrl = env.NEXT_PUBLIC_SUPABASE_URL?.trim();
-  const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY;
   if (!supabaseUrl || !serviceKey) return [];
 
-  const endpoint = new URL('/rest/v1/media_assets', supabaseUrl);
+  const parsedSupabase = new URL(supabaseUrl);
+  if (parsedSupabase.protocol !== 'https:') {
+    throw new Error('NEXT_PUBLIC_SUPABASE_URL must use https: when authenticating with service key');
+  }
+
+  const endpoint = new URL('/rest/v1/media_assets', parsedSupabase.origin);
   endpoint.searchParams.set('select', 'entity_type,entity_key,storage_path,variants');
   endpoint.searchParams.set('status', 'eq.resolved');
   endpoint.searchParams.set('entity_type', 'in.(team,car,circuit)');
@@ -324,6 +329,7 @@ async function fetchMediaAssetTargets(env: Record<string, string | undefined>): 
       apikey: serviceKey,
       Authorization: `Bearer ${serviceKey}`,
     },
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     redirect: 'error',
   });
   if (!res.ok) {
@@ -334,7 +340,8 @@ async function fetchMediaAssetTargets(env: Record<string, string | undefined>): 
     throw new Error('Supabase media_assets query returned non-array payload');
   }
 
-  const origin = new URL(supabaseUrl).origin;
+  const origin = parsedSupabase.origin;
+  const mediaPrefix = '/storage/v1/object/public/media/';
   const targets: ScanTarget[] = [];
   for (const raw of rows) {
     if (!raw || typeof raw !== 'object') continue;
@@ -358,12 +365,19 @@ async function fetchMediaAssetTargets(env: Record<string, string | undefined>): 
     if (!objectPath) continue;
 
     const cleanPath = objectPath.replace(/^\/+/, '');
+    if (!SAFE_MEDIA_OBJECT_RE.test(cleanPath) || cleanPath.includes('..') || cleanPath.includes('//')) {
+      continue;
+    }
+    const resolvedAssetUrl = new URL(`${mediaPrefix}${cleanPath}`, origin);
+    if (resolvedAssetUrl.origin !== origin || !resolvedAssetUrl.pathname.startsWith(mediaPrefix)) {
+      continue;
+    }
     targets.push({
       id: `${kind}:${key}`,
       kind,
       label: `${kind}/${key}`,
       source: 'url',
-      location: `${origin}/storage/v1/object/public/media/${cleanPath}`,
+      location: resolvedAssetUrl.toString(),
     });
   }
 
@@ -381,7 +395,10 @@ async function readTargetBase64(target: ScanTarget): Promise<string> {
     const buf = Buffer.from(await blob.arrayBuffer());
     return buf.toString('base64');
   }
-  const res = await fetch(target.location, { redirect: 'error' });
+  const res = await fetch(target.location, {
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    redirect: 'error',
+  });
   if (!res.ok) {
     throw new Error(`Asset download failed (HTTP ${String(res.status)})`);
   }
@@ -399,7 +416,8 @@ export async function runVisionLogoScan(opts: {
   loadBase64?: (target: ScanTarget) => Promise<string>;
   nowIso?: string;
 }): Promise<{ findings: ScanFinding[]; report: string }> {
-  const slice = opts.targets.slice(0, opts.maxRequests);
+  const safeMax = Math.min(HARD_MAX_REQUESTS, Math.max(0, Math.floor(opts.maxRequests)));
+  const slice = opts.targets.slice(0, safeMax);
   const findings: ScanFinding[] = [];
   const load = opts.loadBase64 ?? readTargetBase64;
 
@@ -451,7 +469,7 @@ async function main(): Promise<void> {
 
   let annotate: VisionAnnotateFn | undefined;
   if (!args.dryRun) {
-    const apiKey = (process.env.GOOGLE_CLOUD_VISION_API_KEY ?? process.env.VERTEX_API_KEY)?.trim();
+    const apiKey = process.env.GOOGLE_CLOUD_VISION_API_KEY ?? process.env.VERTEX_API_KEY;
     if (!apiKey) {
       console.error(
         'Missing GOOGLE_CLOUD_VISION_API_KEY (or VERTEX_API_KEY). Run with --dry-run or provide --env-file=.env.local.',
@@ -466,6 +484,7 @@ async function main(): Promise<void> {
           'x-goog-api-key': apiKey,
         },
         body: JSON.stringify(buildVisionRequest(imageBase64)),
+        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
         redirect: 'error',
       });
       if (!res.ok) {

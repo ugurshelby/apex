@@ -18,7 +18,11 @@ function replayPublicOrigin(): string | null {
   if (!raw) return null;
   try {
     const parsed = new URL(raw);
-    if (parsed.protocol !== 'https:' && parsed.hostname !== 'localhost' && parsed.hostname !== '127.0.0.1') {
+    const isHttps = parsed.protocol === 'https:';
+    const isLocalHttp =
+      parsed.protocol === 'http:' &&
+      (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1');
+    if (!isHttps && !isLocalHttp) {
       return null;
     }
     return parsed.origin;
@@ -27,11 +31,30 @@ function replayPublicOrigin(): string | null {
   }
 }
 
+const SAFE_OBJECT_PATH_RE = /^[a-zA-Z0-9._/-]+$/;
+
 export function replayObjectPublicUrl(objectPath: string): string | null {
   const origin = replayPublicOrigin();
   if (!origin) return null;
   const clean = objectPath.replace(/^\/+/, '');
-  return `${origin}/storage/v1/object/public/${REPLAY_BUCKET}/${clean}`;
+  if (
+    clean.length === 0 ||
+    !SAFE_OBJECT_PATH_RE.test(clean) ||
+    clean.includes('..') ||
+    clean.includes('//')
+  ) {
+    return null;
+  }
+  const prefix = `/storage/v1/object/public/${REPLAY_BUCKET}/`;
+  try {
+    const resolved = new URL(`${prefix}${clean}`, origin);
+    if (resolved.origin !== origin || !resolved.pathname.startsWith(prefix)) {
+      return null;
+    }
+    return resolved.toString();
+  } catch {
+    return null;
+  }
 }
 
 export async function getReplayIndex(season: number): Promise<ReplayIndex> {
