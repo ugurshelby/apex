@@ -52,13 +52,14 @@ export function CompactRaceModule({
 
   // Start silent 4x loop automatically ONLY when the user has not requested reduced motion.
   useEffect(() => {
+    const unmountStore = store.mount();
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
     if (!mq.matches) {
       player.play();
     }
     return () => {
       player.pause();
-      store.dispose();
+      unmountStore();
     };
   }, [player, store]);
 

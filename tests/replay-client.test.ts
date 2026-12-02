@@ -107,6 +107,20 @@ describe('Replay client engine: player, interpolation & store (Faz 32 / S11.4)',
     expect(store.getSnapshot().followedDriver).toBe(3);
     store.setFollowedDriver(3); // toggle off
     expect(store.getSnapshot().followedDriver).toBeNull();
+
+    // React 19 Strict Mode double-mount must preserve external store listeners and re-arm updates.
+    let listenerHits = 0;
+    const unsub = store.subscribe(() => {
+      listenerHits += 1;
+    });
+    const unmount1 = store.mount();
+    unmount1();
+    const unmount2 = store.mount();
+    store.setFollowedDriver(12);
+    expect(store.getSnapshot().followedDriver).toBe(12);
+    expect(listenerHits).toBe(1);
+    unmount2();
+    unsub();
     store.dispose();
 
     // Error -> fallback after 3 failures

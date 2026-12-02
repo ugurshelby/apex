@@ -58,7 +58,7 @@ export class RaceStore {
   private readonly chunks = new Map<number, DecodedMotionChunk>();
   private readonly inflightChunks = new Set<number>();
   private readonly listeners = new Set<() => void>();
-  private readonly abortCtrl = new AbortController();
+  private abortCtrl = new AbortController();
 
   private currentBucketT: number;
   private followedDriver: number | null = null;
@@ -207,6 +207,21 @@ export class RaceStore {
       .finally(() => {
         this.inflightChunks.delete(chunkIndex);
       });
+  }
+
+  /**
+   * React 19 Strict Mode–safe lifecycle hook (`useEffect(() => store.mount(), [store])`).
+   * Re-arms the AbortController on re-mount without wiping `useSyncExternalStore` listeners.
+   */
+  mount(): () => void {
+    this.disposed = false;
+    if (this.abortCtrl.signal.aborted) {
+      this.abortCtrl = new AbortController();
+    }
+    return () => {
+      this.disposed = true;
+      this.abortCtrl.abort();
+    };
   }
 
   dispose(): void {

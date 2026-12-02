@@ -47,11 +47,7 @@ export function EmbeddedReplayPlayer({
 
   const store = useMemo(() => new RaceStore(manifest, initialFrame), [manifest, initialFrame]);
 
-  useEffect(() => {
-    return () => {
-      store.dispose();
-    };
-  }, [store]);
+  useEffect(() => store.mount(), [store]);
 
   const playerSnap = useSyncExternalStore(
     player.subscribeUi,
