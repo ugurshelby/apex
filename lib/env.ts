@@ -253,6 +253,16 @@ export function isLiveReplayEnabled(
   return source.LIVE_SOURCE === 'replay';
 }
 
+/**
+ * Production Race Centre replay kill-switch (`LIVE_REPLAY=off`, Faz 32 / §12).
+ * Defaults to enabled (`false`) unless explicitly set to `off`.
+ */
+export function isLiveReplayDisabled(
+  source: Record<string, string | undefined> = process.env,
+): boolean {
+  return source.LIVE_REPLAY?.trim().toLowerCase() === 'off';
+}
+
 export function parseServerEnv(
   source: Record<string, string | undefined>,
 ): ServerEnv {

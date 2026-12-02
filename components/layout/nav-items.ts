@@ -1,5 +1,6 @@
 export type NavItemKey =
   | 'home'
+  | 'live'
   | 'season'
   | 'grid'
   | 'circuits'
@@ -19,6 +20,7 @@ export interface NavItem {
 
 export type NavIconKey =
   | 'home'
+  | 'live'
   | 'season'
   | 'drivers'
   | 'anthology'
@@ -36,6 +38,7 @@ export type NavIconKey =
  * appended to one side of the header by hand.
  */
 export const NAV_PAGES_BY_RANK: NavItem[] = [
+  { href: '/live', label: 'Live', key: 'live', icon: 'live' },
   { href: '/season', label: 'Season', key: 'season', icon: 'season' },
   { href: '/grid', label: 'Grid', key: 'grid', icon: 'drivers' },
   { href: '/news', label: 'News', key: 'news', icon: 'news' },

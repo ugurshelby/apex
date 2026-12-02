@@ -1,9 +1,13 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { countryName } from '@/lib/i18n/format';
+import { countryName, raceName as localRaceName } from '@/lib/i18n/format';
 import { localizedAlternates } from '@/lib/seo';
 import { getCircuitDetail, getCurrentSeasonResults, getCircuitWeather } from '@/lib/data/circuits';
+import { isLiveReplayDisabled } from '@/lib/env';
+import { getReplayEntryByCircuit } from '@/lib/replay/index';
+import { getCachedReplayFrame, loadReplayPack } from '@/lib/replay/store';
+import { EmbeddedReplay } from '@/components/race/EmbeddedReplay';
 import { getCircuitFacts } from '@/data/circuits/facts';
 import { CURRENT_SEASON, seasonHasDrs } from '@/lib/f1Calendar';
 import nextDynamic from 'next/dynamic';
@@ -77,14 +81,20 @@ export default async function CircuitDetailPage({ params }: PageProps) {
   const { id, locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: 'ui.circuit' });
-  const [circuit, results, weather, circuitMedia, telemetry] = await Promise.all([
+  const [circuit, results, weather, circuitMedia, telemetry, replayEntry] = await Promise.all([
     getCircuitDetail(id),
     getCurrentSeasonResults(),
     getCircuitWeather(id),
     getMedia('circuit', id),
     getCircuitTelemetry(id),
+    isLiveReplayDisabled() ? Promise.resolve(null) : getReplayEntryByCircuit(CURRENT_SEASON, id),
   ]);
   if (!circuit) notFound();
+
+  const replayPack = replayEntry ? await loadReplayPack(replayEntry.packId) : null;
+  const replayInitialFrame = replayPack
+    ? getCachedReplayFrame(replayPack, replayPack.manifest.startT)
+    : null;
 
   const facts = getCircuitFacts(id, locale);
   const svgTrackSrc = circuit.svgSrc ?? circuitIconSrc(id);
@@ -141,6 +151,17 @@ export default async function CircuitDetailPage({ params }: PageProps) {
               <BentoCard span={5}>
                 <CircuitCharacter facts={facts} />
               </BentoCard>
+            ) : null}
+
+            {/* Embedded season race replay (Faz 32 / §8.2): viewport-deferred, only when a pack exists. */}
+            {replayPack && replayInitialFrame && replayEntry ? (
+              <div className="col-span-1 md:col-span-8 lg:col-span-12">
+                <EmbeddedReplay
+                  manifest={replayPack.manifest}
+                  initialFrame={replayInitialFrame}
+                  raceLabel={localRaceName(replayEntry.name, locale)}
+                />
+              </div>
             ) : null}
 
             {/* Measured pole lap (13.4): speed profile and figures, only when a telemetry file exists. */}

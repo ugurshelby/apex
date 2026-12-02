@@ -39,6 +39,10 @@ import { WeekendSessionStrip } from '@/components/round/WeekendSessionStrip';
 import { RoundLiveControl } from '@/components/round/RoundLiveControl';
 import { RoundSessionHub } from '@/components/round/RoundSessionHub';
 import { CircuitTechnicalBriefCard } from '@/components/round/CircuitTechnicalBriefCard';
+import { EmbeddedReplay } from '@/components/race/EmbeddedReplay';
+import { isLiveReplayDisabled } from '@/lib/env';
+import { getReplayEntryByRound } from '@/lib/replay/index';
+import { getCachedReplayFrame, loadReplayPack } from '@/lib/replay/store';
 
 // Same dynamic posture as /season: current-season rounds must pass the
 // staleness→live read path on every request; historical rounds are DB-stable.
@@ -159,6 +163,16 @@ export default async function RoundPage({ params }: PageProps) {
   const currentNowMs = nowMs();
   const activeSession = getActiveWeekendSession(sessionChips, currentNowMs, { isHistorical });
 
+  // Load embedded season replay pack only when no live session is active on this round.
+  const replayEntry =
+    !activeSession && year === CURRENT_SEASON && !isLiveReplayDisabled()
+      ? await getReplayEntryByRound(year, round)
+      : null;
+  const replayPack = replayEntry ? await loadReplayPack(replayEntry.packId) : null;
+  const replayInitialFrame = replayPack
+    ? getCachedReplayFrame(replayPack, replayPack.manifest.startT)
+    : null;
+
   const raceNameValue = race?.raceName?.trim();
   const circuitNameValue = race?.Circuit?.circuitName?.trim();
   const localityValue = race?.Circuit?.Location?.locality?.trim() ?? null;
@@ -272,6 +286,14 @@ export default async function RoundPage({ params }: PageProps) {
             corners={circuitFacts?.corners ?? null}
             cornersShortLabel={tc('cornersShort')}
           />
+        ) : replayPack && replayInitialFrame && replayEntry ? (
+          <div className="col-span-1 md:col-span-8 lg:col-span-12">
+            <EmbeddedReplay
+              manifest={replayPack.manifest}
+              initialFrame={replayInitialFrame}
+              raceLabel={localRaceName(replayEntry.name, locale)}
+            />
+          </div>
         ) : null}
 
         {raceStory ? (

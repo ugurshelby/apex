@@ -7,6 +7,7 @@ import { getLatestNews } from '@/lib/data/news';
 import { allConstructorIds, allDriverIds, resolveDriverId } from '@/lib/history/store';
 import { resolveConstructorId } from '@/lib/history/ids';
 import { CURRENT_SEASON, F1_SEASON_MIN } from '@/lib/f1Calendar';
+import { getReplayIndex } from '@/lib/replay/index';
 import { siteUrl } from '@/lib/seo';
 
 const NEWS_WINDOW_MS = 14 * 24 * 60 * 60 * 1000;
@@ -39,6 +40,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const staticRoutes: MetadataRoute.Sitemap = [
     withI18n({ url: `${base}/`, lastModified: now, changeFrequency: 'daily', priority: 1 }, '/'),
+    withI18n({ url: `${base}/live`, lastModified: now, changeFrequency: 'hourly', priority: 0.9 }, '/live'),
     withI18n({ url: `${base}/season`, lastModified: now, changeFrequency: 'daily', priority: 0.9 }, '/season'),
     withI18n({ url: `${base}/grid`, lastModified: now, changeFrequency: 'daily', priority: 0.85 }, '/grid'),
     withI18n({ url: `${base}/drivers`, lastModified: now, changeFrequency: 'weekly', priority: 0.8 }, '/drivers'),
@@ -52,14 +54,27 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     withI18n({ url: `${base}/media-sources`, lastModified: now, changeFrequency: 'monthly', priority: 0.3 }, '/media-sources'),
   ];
 
-  const [stories, circuitIds, drivers, teams, races, news] = await Promise.all([
+  const [stories, circuitIds, drivers, teams, races, news, replayIndex] = await Promise.all([
     getStorySitemapEntries(),
     getCircuitIdsForSitemap(),
     getCurrentDrivers(),
     getCurrentTeams(),
     getCurrentSeasonRaces(),
     getLatestNews(NEWS_SITEMAP_LIMIT, { includeImageless: true }).catch(() => []),
+    getReplayIndex(CURRENT_SEASON).catch(() => ({ v: 1 as const, season: CURRENT_SEASON, packs: [] })),
   ]);
+
+  const replayRoutes: MetadataRoute.Sitemap = replayIndex.packs.map((pack) =>
+    withI18n(
+      {
+        url: `${base}/live/${String(CURRENT_SEASON)}/${String(pack.round)}`,
+        lastModified: pack.date ? new Date(pack.date) : now,
+        changeFrequency: 'monthly' as const,
+        priority: 0.75,
+      },
+      `/live/${String(CURRENT_SEASON)}/${String(pack.round)}`,
+    ),
+  );
   const storyRoutes: MetadataRoute.Sitemap = stories.map((story) => {
     const updated = Date.parse(story.updatedAt);
     return withI18n(
@@ -174,6 +189,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return [
     ...staticRoutes,
+    ...replayRoutes,
     ...storyRoutes,
     ...circuitRoutes,
     ...driverRoutes,

@@ -40,6 +40,7 @@ describe('Replay pack build, determinism, mode & watchdog (Faz 32 / S11)', () =>
     expect(f1.live).toBe(false);
     expect(f1.replay?.packId).toBe(pack.manifest.packId);
     expect(f1.rows.length).toBeGreaterThanOrEqual(20);
+    expect(f1.rows.at(0)?.position).toBe(1);
 
     // Golden chapters: Safety Car and Red Flag chapters reflect expected track status.
     const scChapter = pack.manifest.chapters.find((c) => c.kind === 'sc');

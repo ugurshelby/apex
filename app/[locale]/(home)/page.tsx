@@ -47,6 +47,10 @@ import { ChampionBand } from '@/components/pulse/ChampionBand';
 import { getTitleDecision, getTitleScenario } from '@/lib/data/pulse';
 import { SeasonTicker } from '@/components/home/SeasonTicker';
 import { HomePaddockRail } from '@/components/home/HomePaddockRail';
+import { CompactRaceModule } from '@/components/race/CompactRaceModule';
+import { isLiveReplayDisabled } from '@/lib/env';
+import { getReplayIndex } from '@/lib/replay/index';
+import { getCachedReplayFrame, loadReplayPack } from '@/lib/replay/store';
 import {
   HomePaddockCardFallback,
   HomeArchiveFallback,
@@ -371,6 +375,34 @@ async function HomeChampionBand() {
   );
 }
 
+async function HomeReplayModule({ locale }: { locale: string }) {
+  if (isLiveReplayDisabled()) return null;
+  const [calendarData, index] = await Promise.all([
+    fetchSeasonSnapshotTyped(CURRENT_SEASON, 'calendar'),
+    getReplayIndex(CURRENT_SEASON),
+  ]);
+  const races = getRacesFromCalendar(calendarData);
+  const phaseState = weekendPhase(new Date(nowMs()), races);
+  // During a live session, the hero live tracker owns the live surface (§8.3).
+  if (phaseState.phase === 'live') return null;
+
+  const latest = [...index.packs].sort((a, b) => b.round - a.round).at(0);
+  if (!latest) return null;
+
+  const pack = await loadReplayPack(latest.packId);
+  if (!pack) return null;
+  const initialFrame = getCachedReplayFrame(pack, pack.manifest.startT);
+  return (
+    <div className="bento-deferred">
+      <CompactRaceModule
+        manifest={pack.manifest}
+        initialFrame={initialFrame}
+        raceLabel={raceName(latest.name, locale)}
+      />
+    </div>
+  );
+}
+
 async function HomeArchiveBlock() {
   const onThisDay = await getOnThisDay();
   if (onThisDay.length === 0) return null;
@@ -409,6 +441,10 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             <HomeRightStack locale={locale} />
           </Suspense>
         </HomePaddockRail>
+
+        <Suspense fallback={null}>
+          <HomeReplayModule locale={locale} />
+        </Suspense>
 
         <Suspense fallback={<HomeArchiveFallback />}>
           <HomeArchiveBlock />

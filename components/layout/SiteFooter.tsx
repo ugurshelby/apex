@@ -7,7 +7,8 @@ import { reopenConsent } from '@/lib/consent';
 
 const YEAR = new Date().getFullYear();
 
-const EXPLORE_LINKS: { href: string; navKey: 'season' | 'grid' | 'circuits' | 'machinery' | 'news' | 'anthology' | 'glossary'; fallback: string }[] = [
+const EXPLORE_LINKS: { href: string; navKey: 'live' | 'season' | 'grid' | 'circuits' | 'machinery' | 'news' | 'anthology' | 'glossary'; fallback: string }[] = [
+  { href: '/live', navKey: 'live', fallback: 'Live' },
   { href: '/season', navKey: 'season', fallback: 'Season' },
   { href: '/grid', navKey: 'grid', fallback: 'Grid' },
   { href: '/circuits', navKey: 'circuits', fallback: 'Circuits' },

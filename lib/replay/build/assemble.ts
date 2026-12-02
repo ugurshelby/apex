@@ -384,10 +384,6 @@ export function assembleReplayPack(input: AssembleReplayPackInput): ReplayPack {
   );
   // Align durationS to a multiple of tickS (4s).
   const durationS = Math.ceil(rawDurationS / REPLAY_TICK_S) * REPLAY_TICK_S;
-  const startT = Math.min(
-    durationS - REPLAY_TICK_S,
-    Math.floor((PRE_LIGHTS_OUT_S - START_OFFSET_BEFORE_LIGHTS_S) / REPLAY_TICK_S) * REPLAY_TICK_S,
-  );
 
   // Convert timing groups to cut-adjusted pack ms and sort deterministically.
   const position = input.position
@@ -398,6 +394,27 @@ export function assembleReplayPack(input: AssembleReplayPackInput): ReplayPack {
     }))
     .filter((r) => Number.isFinite(r.tMs))
     .sort((a, b) => a.tMs - b.tMs || a.driver_number - b.driver_number);
+
+  // Ensure the opening frame (`startT`) already has the starting grid order populated
+  // so viewers never see unranked `99` positions before the first position tick.
+  const defaultStartT = Math.floor((PRE_LIGHTS_OUT_S - START_OFFSET_BEFORE_LIGHTS_S) / REPLAY_TICK_S) * REPLAY_TICK_S;
+  const seenDrivers = new Set<number>();
+  let seenP1 = false;
+  const targetGridCount = Math.min(20, input.drivers.length);
+  let firstGridReadyMs = 0;
+  for (const row of position) {
+    seenDrivers.add(row.driver_number);
+    if (row.position === 1) seenP1 = true;
+    if (seenP1 && seenDrivers.size >= targetGridCount) {
+      firstGridReadyMs = Math.max(0, row.tMs);
+      break;
+    }
+  }
+  const gridReadyT = Math.ceil(firstGridReadyMs / (REPLAY_TICK_S * 1000)) * REPLAY_TICK_S;
+  const startT = Math.min(
+    durationS - REPLAY_TICK_S,
+    Math.max(defaultStartT, gridReadyT),
+  );
 
   let intervals = input.intervals
     .map((r) => ({
