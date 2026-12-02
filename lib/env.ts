@@ -109,6 +109,7 @@ export const ServerEnvSchema = PublicEnvSchema.extend({
   OPENF1_USERNAME: optionalString,
   OPENF1_PASSWORD: optionalString,
   LIVE_SOURCE: z.preprocess(emptyToUndefined, LiveSourceSchema.optional()),
+  LIVE_REPLAY: z.preprocess(emptyToUndefined, z.enum(['on', 'off']).optional()),
 
   UPSTASH_REDIS_REST_URL: optionalHttpsServiceUrl,
   UPSTASH_REDIS_REST_TOKEN: optionalString,

@@ -691,7 +691,7 @@ export function projectLiveResponse(
       entry.row.position = idx + 1;
     });
   } else {
-    rawRows.sort((a, b) => a.row.position - b.row.position);
+    rawRows.sort((a, b) => a.row.position - b.row.position || a.row.driverNumber - b.row.driverNumber);
   }
 
   // Derive session status

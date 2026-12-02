@@ -2,6 +2,12 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { applyRateLimit } from '@/lib/rateLimit';
 import { logApiError, jsonApiError } from '@/lib/api/errors';
 import { isLiveReplayEnabled } from '@/lib/env';
+import { CURRENT_SEASON } from '@/lib/f1Calendar';
+import {
+  liveTimingMotionQuery,
+  liveTimingReplayQuery,
+  searchParamsToObject,
+} from '@/lib/validation/api';
 import {
   fetchLaps,
   fetchLatestSession,
@@ -18,6 +24,12 @@ import { createLiveEngine, type LiveEngine } from '@/lib/live/engine';
 import { createOpenF1LiveSource } from '@/lib/live/source';
 import { createLiveStateStore, createUpstashLiveRedis } from '@/lib/live/store';
 import type { LiveTimingDriverRowV2, LiveTimingV2Response } from '@/lib/live/types';
+import { getReplayIndex } from '@/lib/replay/index';
+import {
+  getCachedReplayFrame,
+  loadReplayMotionChunk,
+  loadReplayPack,
+} from '@/lib/replay/store';
 
 /**
  * Live in-session timing route (Faz 25.3, Contract S6).
@@ -40,6 +52,9 @@ export const dynamic = 'force-dynamic';
 
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX_REQUESTS = 30;
+/** Replay frames are immutable & CDN-cached; 240/min supports 8x playback (~120 frames/min). */
+export const REPLAY_RATE_LIMIT_MAX_REQUESTS = 240;
+const REPLAY_IMMUTABLE_CACHE_CONTROL = 'public, s-maxage=31536000, immutable';
 
 const LIVE_CACHE_CONTROL = 'public, s-maxage=4, stale-while-revalidate=10';
 const RESTRICTED_TTL_MS = 60_000;
@@ -170,7 +185,85 @@ async function getEngine(): Promise<LiveEngine> {
   return instance;
 }
 
+async function handleReplayRequest(req: NextRequest): Promise<NextResponse> {
+  const { success, retryAfter } = await applyRateLimit(req.headers, {
+    prefix: 'live-timing-replay',
+    max: REPLAY_RATE_LIMIT_MAX_REQUESTS,
+    windowMs: RATE_LIMIT_WINDOW_MS,
+  });
+  if (!success) {
+    return NextResponse.json(
+      { error: 'Too many requests' },
+      {
+        status: 429,
+        headers: {
+          'Retry-After': String(retryAfter || 30),
+          'Cache-Control': 'no-store',
+        },
+      },
+    );
+  }
+
+  if (process.env.LIVE_REPLAY === 'off') {
+    return jsonApiError('Replay mode disabled', 404);
+  }
+
+  const rawParams = searchParamsToObject(req.nextUrl.searchParams);
+
+  // Binary APXM motion chunk path (`?pack=<id>&chunk=<n>`).
+  if ('chunk' in rawParams) {
+    const parsedChunk = liveTimingMotionQuery.safeParse(rawParams);
+    if (!parsedChunk.success) {
+      return jsonApiError('Invalid motion chunk parameters', 400);
+    }
+    const { pack: packId, chunk } = parsedChunk.data;
+    const index = await getReplayIndex(CURRENT_SEASON);
+    if (!index.packs.some((p) => p.packId === packId)) {
+      return jsonApiError('Replay pack not found', 404);
+    }
+    const bytes = await loadReplayMotionChunk(packId, chunk);
+    if (!bytes) {
+      return jsonApiError('Replay motion chunk not found', 404);
+    }
+    return new NextResponse(Buffer.from(bytes), {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/octet-stream',
+        'Cache-Control': REPLAY_IMMUTABLE_CACHE_CONTROL,
+      },
+    });
+  }
+
+  // Deterministic timing frame path (`?pack=<id>&t=<n>`).
+  const parsed = liveTimingReplayQuery.safeParse(rawParams);
+  if (!parsed.success) {
+    return jsonApiError('Invalid replay parameters', 400);
+  }
+  const { pack: packId, t } = parsed.data;
+  const index = await getReplayIndex(CURRENT_SEASON);
+  if (!index.packs.some((p) => p.packId === packId)) {
+    return jsonApiError('Replay pack not found', 404);
+  }
+  const pack = await loadReplayPack(packId);
+  if (!pack) {
+    return jsonApiError('Replay pack unavailable', 404);
+  }
+  if (t > pack.manifest.durationS || t % pack.manifest.tickS !== 0) {
+    return jsonApiError('Replay timestamp out of bounds or unaligned', 400);
+  }
+
+  const frame = getCachedReplayFrame(pack, t);
+  return NextResponse.json(frame, {
+    status: 200,
+    headers: { 'Cache-Control': REPLAY_IMMUTABLE_CACHE_CONTROL },
+  });
+}
+
 export async function GET(req: NextRequest): Promise<NextResponse> {
+  if (req.nextUrl.searchParams.has('pack') || req.nextUrl.searchParams.has('t') || req.nextUrl.searchParams.has('chunk')) {
+    return handleReplayRequest(req);
+  }
+
   const { success, retryAfter } = await applyRateLimit(req.headers, {
     prefix: 'live-timing',
     max: RATE_LIMIT_MAX_REQUESTS,

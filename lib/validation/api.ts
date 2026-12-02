@@ -118,3 +118,29 @@ export const circuitIdParam = z
   .regex(ERGAST_SLUG_PATTERN);
 
 export type CircuitIdParam = z.infer<typeof circuitIdParam>;
+
+// ── GET /api/live-timing?pack=...&t=... / &chunk=... ────────────────────────
+
+export const REPLAY_PACK_ID_RE = /^\d{4}-\d{1,2}-race-[a-f0-9]{8}$/;
+
+export const liveTimingReplayQuery = z.strictObject({
+  pack: z.string().regex(REPLAY_PACK_ID_RE),
+  t: z
+    .string()
+    .regex(/^\d+$/)
+    .transform((v) => Number(v))
+    .refine((n) => Number.isSafeInteger(n) && n >= 0 && n <= 86_400),
+});
+
+export type LiveTimingReplayQuery = z.infer<typeof liveTimingReplayQuery>;
+
+export const liveTimingMotionQuery = z.strictObject({
+  pack: z.string().regex(REPLAY_PACK_ID_RE),
+  chunk: z
+    .string()
+    .regex(/^\d+$/)
+    .transform((v) => Number(v))
+    .refine((n) => Number.isSafeInteger(n) && n >= 0 && n <= 99),
+});
+
+export type LiveTimingMotionQuery = z.infer<typeof liveTimingMotionQuery>;
