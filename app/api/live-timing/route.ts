@@ -155,10 +155,10 @@ async function getEngine(): Promise<LiveEngine> {
   );
   const store = createLiveStateStore({ redis });
   const source = createOpenF1LiveSource({
-    fetchLatestSession,
-    fetchDrivers: (key) => fetchLiveDrivers(key),
-    fetchPositions: (key) => fetchLivePositions(key),
-    fetchIntervals: (key) => fetchLiveIntervals(key),
+    fetchLatestSession: () => fetchLatestSession(true),
+    fetchDrivers: (key) => fetchLiveDrivers(key, true),
+    fetchPositions: (key, since) => fetchLivePositions(key, since, true),
+    fetchIntervals: (key, since) => fetchLiveIntervals(key, since, true),
     fetchRaceControl: (key, since) => fetchRaceControl(key, since, true),
     fetchLaps: (key, since) => fetchLaps(key, since, true),
     fetchStints: (key) => fetchLiveStints(key),
@@ -209,6 +209,17 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     if (result.kind === 'restricted') {
       _restrictedUntil = Date.now() + RESTRICTED_TTL_MS;
       return restrictedResponse();
+    }
+
+    if (result.kind === 'unavailable') {
+      const stale = getFreshLastGood(Date.now());
+      if (stale) {
+        return NextResponse.json(stale, {
+          status: 200,
+          headers: { 'Cache-Control': 'no-store' },
+        });
+      }
+      return unavailableResponse();
     }
 
     if (!result.response.live) {

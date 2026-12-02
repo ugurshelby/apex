@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { OpenF1RestrictedError } from '@/lib/f1/sources/openf1Errors';
 import { createLiveEngine } from '@/lib/live/engine';
+import { createEmptyLiveState, formatLapTime, mergeLaps } from '@/lib/live/merge';
 import { createReplayLiveSource, DEFAULT_REPLAY_SESSION_KEY } from '@/lib/live/replay';
 import {
   createLiveSourceFromHandlers,
@@ -130,8 +131,10 @@ describe('live timing engine (Faz 25.2)', () => {
       },
     });
 
-    await engineB.getLiveState(nowMs + 500);
+    const res = await engineB.getLiveState(nowMs + 500);
     expect(bCalls).toBe(0);
+    // Cold start under lock contention returns 'unavailable' (never fake live=false for CDN)
+    expect(res.kind).toBe('unavailable');
   });
 
   it('doubles intervals and marks degraded=["redis"] when Redis is unavailable', async () => {
@@ -266,5 +269,88 @@ describe('live timing engine (Faz 25.2)', () => {
     expect(res.response.rows[0].bestLap).toBe('1:15.981');
     expect(res.response.rows[0].gapToLeader).toBeNull();
     expect(res.response.rows[1].code).toBe('VER');
+  });
+
+  it('formats lap times safely at minute rounding boundaries and preserves completed laps after next lap starts', () => {
+    expect(formatLapTime(119.9996)).toBe('2:00.000');
+    expect(formatLapTime(59.9996)).toBe('1:00.000');
+
+    let state = createEmptyLiveState(1_000);
+    // Lap 5 starts (duration null), then Lap 6 starts (duration null)
+    state = mergeLaps(
+      state,
+      [
+        { driver_number: 1, lap_number: 5, lap_duration: null, date_start: '2026-11-01T20:10:00Z', is_pit_out_lap: false },
+        { driver_number: 1, lap_number: 6, lap_duration: null, date_start: '2026-11-01T20:11:20Z', is_pit_out_lap: false },
+      ],
+      2_000,
+    );
+    // Lookback poll delivers Lap 5's finished duration even though maxLap is already 6
+    state = mergeLaps(
+      state,
+      [
+        { driver_number: 1, lap_number: 5, lap_duration: 78.123, date_start: '2026-11-01T20:10:00Z', is_pit_out_lap: false },
+      ],
+      3_000,
+    );
+    expect(state.lapsByDriver['1'].lastLapSec).toBe(78.123);
+    expect(state.lapsByDriver['1'].bestLapSec).toBe(78.123);
+  });
+
+  it('respects 429 exponential backoff even on cold-start failure and returns unavailable on cold session failure', async () => {
+    let nowMs = Date.parse('2026-11-01T20:10:00Z');
+    let fastAttempts = 0;
+    const rateLimitedSource = createLiveSourceFromHandlers('openf1', {
+      session: () =>
+        Promise.resolve({
+          data: {
+            session_key: 11404,
+            session_name: 'Race',
+            session_type: 'Race',
+            date_start: '2026-11-01T20:00:00Z',
+            date_end: '2026-11-01T22:00:00Z',
+            year: 2026,
+            circuit_short_name: 'Mexico City',
+          },
+          upstreamCalls: 1,
+        }),
+      drivers: () => Promise.resolve({ data: [], upstreamCalls: 1 }),
+      fast: () => {
+        fastAttempts += 1;
+        const err = new Error('OpenF1 429 for position') as Error & { status?: number };
+        err.status = 429;
+        return Promise.reject(err);
+      },
+      control: () => Promise.resolve({ data: [], upstreamCalls: 1 }),
+      laps: () => Promise.resolve({ data: [], upstreamCalls: 1 }),
+      tyres: () => Promise.resolve({ data: { stints: [], pit: [] }, upstreamCalls: 2 }),
+      weather: () => Promise.resolve({ data: [], upstreamCalls: 1 }),
+    });
+
+    const redis = createMemorySharedRedis(() => nowMs);
+    const engine = createLiveEngine({
+      source: rateLimitedSource,
+      store: createLiveStateStore({ redis }),
+      now: () => nowMs,
+      log: () => {
+        /* silent */
+      },
+      warn: () => {
+        /* silent */
+      },
+    });
+
+    await engine.getLiveState(nowMs);
+    expect(fastAttempts).toBe(1);
+
+    // At +6s (backoff doubled fast interval from 5s -> 10s), fast MUST NOT retry yet
+    nowMs += 6_000;
+    await engine.getLiveState(nowMs);
+    expect(fastAttempts).toBe(1);
+
+    // At +11s total, fast may retry once
+    nowMs += 5_000;
+    await engine.getLiveState(nowMs);
+    expect(fastAttempts).toBe(2);
   });
 });

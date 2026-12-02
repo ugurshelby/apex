@@ -3,6 +3,15 @@
  *
  * Delegates flag/neutralisation recognition to the shared classifier in
  * `lib/pulse/raceControl.ts` so Faz 21 and Faz 25 never diverge.
+ *
+ * Critical FIA message semantics:
+ * - Timestamps are ordered by epoch ms (`Date.parse`), never `localeCompare`
+ *   (OpenF1 mixes fractional `.408000+00:00` and whole-second `+00:00` formats).
+ * - `red` (session suspended) exits ONLY on an explicit `restart` signal
+ *   (`STANDING START`, `ROLLING START`, `SESSION STARTED`) — never on sector
+ *   `CLEAR` or `TRACK CLEAR` while cars sit in the pit lane.
+ * - Sector-scoped `CLEAR`/`GREEN` messages clear `yellow` only, never `sc`,
+ *   `vsc`, or `red`.
  */
 
 import { classifyRaceControlSignal } from '@/lib/pulse/raceControl';
@@ -16,6 +25,11 @@ export interface DerivedTrackStatus {
 }
 
 const MAX_PUBLIC_MESSAGES = 6;
+
+function epochMs(iso: string): number {
+  const ms = Date.parse(iso);
+  return Number.isFinite(ms) ? ms : 0;
+}
 
 export function classifyMessageKind(msg: RawLiveRaceControl): LiveMessageKind {
   const upperText = msg.message.toUpperCase();
@@ -37,7 +51,7 @@ export function deriveTrackStatus(
   messages: readonly RawLiveRaceControl[],
   fallbackSinceIso: string,
 ): DerivedTrackStatus {
-  const sorted = [...messages].sort((a, b) => a.date.localeCompare(b.date));
+  const sorted = [...messages].sort((a, b) => epochMs(a.date) - epochMs(b.date));
   let status: TrackStatusCode = 'green';
   let since = fallbackSinceIso;
   let sinceLap: number | undefined;
@@ -52,6 +66,7 @@ export function deriveTrackStatus(
     });
 
     const lap = m.lap_number !== null && m.lap_number > 0 ? m.lap_number : undefined;
+    const isSectorScope = m.scope?.toLowerCase() === 'sector';
 
     switch (signal) {
       case 'chequered':
@@ -109,7 +124,13 @@ export function deriveTrackStatus(
         }
         break;
       case 'green':
-        if (status === 'yellow' || status === 'sc' || status === 'vsc' || status === 'red') {
+        // Red flags end ONLY on an explicit restart (standing/rolling/session start).
+        // Sector-level CLEAR/GREEN messages never cancel track-wide SC/VSC.
+        if (status === 'yellow') {
+          status = 'green';
+          since = m.date;
+          sinceLap = lap;
+        } else if (!isSectorScope && (status === 'sc' || status === 'vsc')) {
           status = 'green';
           since = m.date;
           sinceLap = lap;
@@ -130,7 +151,7 @@ export function deriveTrackStatus(
 export function selectRecentControlMessages(
   messages: readonly RawLiveRaceControl[],
 ): LiveControlMessage[] {
-  const sorted = [...messages].sort((a, b) => b.date.localeCompare(a.date));
+  const sorted = [...messages].sort((a, b) => epochMs(b.date) - epochMs(a.date));
   return sorted.slice(0, MAX_PUBLIC_MESSAGES).map((m) => {
     const out: LiveControlMessage = {
       at: m.date,

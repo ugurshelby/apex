@@ -25,8 +25,29 @@ describe('live track status derivation (Faz 25.2)', () => {
     expect(atRed.status).toBe('red');
     expect(atRed.sinceLap).toBe(45);
 
+    // Real timestamp slices during Mexico 2026's 39-minute Red Flag: same-second
+    // sector CLEAR and mid-red-flag TRACK CLEAR must NEVER clear status='red'.
+    for (const redSliceIso of [
+      '2026-11-01T21:06:10.000Z',
+      '2026-11-01T21:15:00.000Z',
+      '2026-11-01T21:35:00.000Z',
+    ]) {
+      const cutoff = Date.parse(redSliceIso);
+      const slice = messages.filter((m) => Date.parse(m.date) <= cutoff);
+      expect(deriveTrackStatus(slice, fixture.session.date_start).status).toBe('red');
+    }
+
     const afterRestart = deriveTrackStatus(messages, fixture.session.date_start);
     expect(afterRestart.status).toBe('green');
+  });
+
+  it('orders mixed whole-second and fractional ISO timestamps chronologically', () => {
+    const seq: RawLiveRaceControl[] = [
+      { date: '2026-11-01T20:05:00.100000+00:00', lap_number: 5, category: 'Flag', flag: 'CLEAR', message: 'CLEAR IN TRACK SECTOR 2', scope: 'Sector' },
+      { date: '2026-11-01T20:05:00+00:00', lap_number: 5, category: 'Flag', flag: 'YELLOW', message: 'YELLOW IN TRACK SECTOR 2', scope: 'Sector' },
+    ];
+    // 20:05:00.100 is AFTER 20:05:00, so CLEAR wins over YELLOW
+    expect(deriveTrackStatus(seq, '2026-11-01T20:00:00Z').status).toBe('green');
   });
 
   it('handles VSC, yellow, clear, and chequered flag transitions', () => {

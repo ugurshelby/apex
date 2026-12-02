@@ -132,8 +132,8 @@ export interface LiveSource {
 export interface OpenF1LiveTransport {
   fetchLatestSession: () => Promise<RawLiveSession | null>;
   fetchDrivers: (sessionKey: number) => Promise<RawLiveDriver[]>;
-  fetchPositions: (sessionKey: number) => Promise<RawLivePosition[]>;
-  fetchIntervals: (sessionKey: number) => Promise<RawLiveInterval[]>;
+  fetchPositions: (sessionKey: number, since?: string) => Promise<RawLivePosition[]>;
+  fetchIntervals: (sessionKey: number, since?: string) => Promise<RawLiveInterval[]>;
   fetchRaceControl: (sessionKey: number, since?: string) => Promise<RawLiveRaceControl[]>;
   fetchLaps: (sessionKey: number, since?: string) => Promise<RawLiveLap[]>;
   fetchStints: (sessionKey: number) => Promise<RawLiveStint[]>;
@@ -196,12 +196,12 @@ export function createOpenF1LiveSource(transport: OpenF1LiveTransport): LiveSour
         return { data: { position: [], intervals: [] }, upstreamCalls: 0 };
       }
       if (opts.includeIntervals === false) {
-        const position = await transport.fetchPositions(opts.sessionKey);
+        const position = await transport.fetchPositions(opts.sessionKey, opts.since);
         return { data: { position, intervals: [] }, upstreamCalls: 1 };
       }
       const [position, intervals] = await Promise.all([
-        transport.fetchPositions(opts.sessionKey),
-        transport.fetchIntervals(opts.sessionKey),
+        transport.fetchPositions(opts.sessionKey, opts.since),
+        transport.fetchIntervals(opts.sessionKey, opts.since),
       ]);
       return { data: { position, intervals }, upstreamCalls: 2 };
     },

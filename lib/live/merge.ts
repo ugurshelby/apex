@@ -20,8 +20,9 @@ import type {
   RawLiveWeather,
 } from './source';
 import {
-  effectiveIntervalMs,
+  baseCadenceFor,
   POST_SESSION_GRACE_MS,
+  REDIS_FALLBACK_MULTIPLIER,
   STALE_MULTIPLIER,
   type GroupBackoffState,
 } from './cadence';
@@ -37,6 +38,15 @@ import type {
   TyreCompound,
 } from './types';
 
+export interface DriverLapAccumulator {
+  lastLapSec: number | null;
+  lastCompletedLapNum: number;
+  bestLapSec: number | null;
+  bestLapNum: number | null;
+  maxLap: number;
+  lastDateStart: string | null;
+}
+
 export interface LiveInternalState {
   v: 2;
   sessionKey: number | null;
@@ -44,9 +54,10 @@ export interface LiveInternalState {
   drivers: Record<string, RawLiveDriver>;
   positions: Record<string, RawLivePosition>;
   intervals: Record<string, RawLiveInterval>;
+  lastFastDate: string | null;
   raceControl: RawLiveRaceControl[];
   lastControlDate: string | null;
-  lapsByDriver: Record<string, { lastLapSec: number | null; bestLapSec: number | null; bestLapNum: number | null; maxLap: number; lastDateStart: string | null }>;
+  lapsByDriver: Record<string, DriverLapAccumulator>;
   lastLapDateStart: string | null;
   stintsByDriver: Record<string, RawLiveStint[]>;
   pitCountByDriver: Record<string, number>;
@@ -54,12 +65,36 @@ export interface LiveInternalState {
   weather: RawLiveWeather | null;
   /** Timestamp (ms) of the last successful fetch per group. */
   fetchedAt: Partial<Record<LiveGroup, number>>;
+  /** Timestamp (ms) of the last non-429 upstream error per group (for short cooldown). */
+  lastErrorAt: Partial<Record<LiveGroup, number>>;
+  /** Timestamp (ms) when this session started being tracked. */
+  startedTrackingAtMs: number;
   /** Timestamp (ms) of the last successful fast-group update. */
   updatedAtMs: number;
   /** Rolling 60s upstream call timestamps across instances (stored in Redis). */
   callTimestamps: number[];
   /** Per-group 429 exponential backoff state. */
   backoff: Partial<Record<LiveGroup, GroupBackoffState>>;
+}
+
+function epochMs(iso: string | null | undefined): number {
+  if (!iso) return Number.NEGATIVE_INFINITY;
+  const ms = Date.parse(iso);
+  return Number.isFinite(ms) ? ms : Number.NEGATIVE_INFINITY;
+}
+
+/**
+ * Compute an ISO lookback cursor (`baseIso - lookbackMs`) so incremental OpenF1
+ * queries re-read recently started laps or recent fast rows without dropping
+ * in-flight updates.
+ */
+export function computeLookbackIso(
+  baseIso: string | null | undefined,
+  lookbackMs: number,
+): string | undefined {
+  const ms = epochMs(baseIso);
+  if (!Number.isFinite(ms)) return undefined;
+  return new Date(ms - lookbackMs).toISOString();
 }
 
 export function createEmptyLiveState(nowMs: number): LiveInternalState {
@@ -70,6 +105,7 @@ export function createEmptyLiveState(nowMs: number): LiveInternalState {
     drivers: {},
     positions: {},
     intervals: {},
+    lastFastDate: null,
     raceControl: [],
     lastControlDate: null,
     lapsByDriver: {},
@@ -79,6 +115,8 @@ export function createEmptyLiveState(nowMs: number): LiveInternalState {
     lastPitDateByDriver: {},
     weather: null,
     fetchedAt: {},
+    lastErrorAt: {},
+    startedTrackingAtMs: nowMs,
     updatedAtMs: nowMs,
     callTimestamps: [],
     backoff: {},
@@ -110,13 +148,19 @@ export function isSessionInLiveWindow(session: RawLiveSession | null, nowMs: num
   return nowMs >= startMs && (!Number.isFinite(endMs) || nowMs <= endMs + POST_SESSION_GRACE_MS);
 }
 
+/**
+ * Format lap duration in seconds as `M:SS.mmm` (or `SS.mmm` under 1 minute).
+ * Rounds to integer milliseconds first so boundary values like `119.9996`
+ * become `"2:00.000"`, never `"1:60.000"`.
+ */
 export function formatLapTime(seconds: number | null | undefined): string | undefined {
   if (seconds === null || seconds === undefined || !Number.isFinite(seconds) || seconds <= 0) {
     return undefined;
   }
-  const mins = Math.floor(seconds / 60);
-  const rem = seconds - mins * 60;
-  const secStr = rem.toFixed(3).padStart(6, '0');
+  const totalMs = Math.round(seconds * 1_000);
+  const mins = Math.floor(totalMs / 60_000);
+  const remMs = totalMs % 60_000;
+  const secStr = (remMs / 1_000).toFixed(3).padStart(6, '0');
   return mins > 0 ? `${String(mins)}:${secStr}` : secStr;
 }
 
@@ -160,6 +204,7 @@ function normalizeCompound(raw: string | null | undefined): TyreCompound | null 
 function lookupCircuitTotalLaps(circuitShortName: string | null): number | undefined {
   if (!circuitShortName) return undefined;
   const needle = circuitShortName.toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (!needle) return undefined;
   for (const [id, fact] of Object.entries(CIRCUIT_FACTS)) {
     const keyNorm = id.toLowerCase().replace(/[^a-z0-9]/g, '');
     if (keyNorm.includes(needle) || needle.includes(keyNorm)) {
@@ -222,21 +267,34 @@ export function mergeFast(
   payload: { position: readonly RawLivePosition[]; intervals: readonly RawLiveInterval[] },
   nowMs: number,
 ): LiveInternalState {
+  let latestFastDate = state.lastFastDate;
+  let latestFastMs = epochMs(latestFastDate);
+
   const posMap = new Map<string, RawLivePosition>(Object.entries(state.positions));
   for (const p of payload.position) {
     const key = String(p.driver_number);
+    const pMs = epochMs(p.date);
     const existing = posMap.get(key);
-    if (!existing || p.date >= existing.date) {
+    if (!existing || pMs >= epochMs(existing.date)) {
       posMap.set(key, p);
+    }
+    if (pMs > latestFastMs) {
+      latestFastMs = pMs;
+      latestFastDate = p.date;
     }
   }
 
   const intMap = new Map<string, RawLiveInterval>(Object.entries(state.intervals));
   for (const i of payload.intervals) {
     const key = String(i.driver_number);
+    const iMs = epochMs(i.date);
     const existing = intMap.get(key);
-    if (!existing || i.date >= existing.date) {
+    if (!existing || iMs >= epochMs(existing.date)) {
       intMap.set(key, i);
+    }
+    if (iMs > latestFastMs) {
+      latestFastMs = iMs;
+      latestFastDate = i.date;
     }
   }
 
@@ -244,6 +302,7 @@ export function mergeFast(
     ...state,
     positions: Object.fromEntries(posMap),
     intervals: Object.fromEntries(intMap),
+    lastFastDate: latestFastDate,
     updatedAtMs: nowMs,
     fetchedAt: { ...state.fetchedAt, fast: nowMs },
   };
@@ -257,6 +316,7 @@ export function mergeRaceControl(
   const seen = new Set(state.raceControl.map((m) => `${m.date}|${m.message}`));
   const merged = [...state.raceControl];
   let lastDate = state.lastControlDate;
+  let lastDateMs = epochMs(lastDate);
 
   for (const m of messages) {
     const sig = `${m.date}|${m.message}`;
@@ -264,12 +324,14 @@ export function mergeRaceControl(
       seen.add(sig);
       merged.push(m);
     }
-    if (!lastDate || m.date > lastDate) {
+    const mMs = epochMs(m.date);
+    if (mMs > lastDateMs) {
+      lastDateMs = mMs;
       lastDate = m.date;
     }
   }
 
-  merged.sort((a, b) => a.date.localeCompare(b.date));
+  merged.sort((a, b) => epochMs(a.date) - epochMs(b.date));
   // Bound stored race control log to most recent 250 entries to keep Redis JSON small.
   const trimmed = merged.length > 250 ? merged.slice(merged.length - 250) : merged;
 
@@ -288,11 +350,14 @@ export function mergeLaps(
 ): LiveInternalState {
   const map = new Map(Object.entries(state.lapsByDriver));
   let lastDateStart = state.lastLapDateStart;
+  let lastDateStartMs = epochMs(lastDateStart);
 
   for (const l of laps) {
     const key = String(l.driver_number);
-    const cur = map.get(key) ?? {
+    const existing = map.get(key);
+    const cur: DriverLapAccumulator = existing ?? {
       lastLapSec: null,
+      lastCompletedLapNum: 0,
       bestLapSec: null,
       bestLapNum: null,
       maxLap: 0,
@@ -301,8 +366,14 @@ export function mergeLaps(
 
     const nextMaxLap = Math.max(cur.maxLap, l.lap_number);
     let nextLastLapSec = cur.lastLapSec;
-    if (l.lap_number >= cur.maxLap && l.lap_duration !== null && l.lap_duration > 0) {
+    let nextLastCompletedLapNum = cur.lastCompletedLapNum;
+    if (
+      l.lap_duration !== null &&
+      l.lap_duration > 0 &&
+      l.lap_number >= nextLastCompletedLapNum
+    ) {
       nextLastLapSec = l.lap_duration;
+      nextLastCompletedLapNum = l.lap_number;
     }
 
     let nextBestLapSec = cur.bestLapSec;
@@ -316,17 +387,20 @@ export function mergeLaps(
       nextBestLapNum = l.lap_number;
     }
 
+    const lStartMs = epochMs(l.date_start);
     const nextDriverDate =
-      l.date_start && (!cur.lastDateStart || l.date_start > cur.lastDateStart)
+      l.date_start && lStartMs > epochMs(cur.lastDateStart)
         ? l.date_start
         : cur.lastDateStart;
 
-    if (l.date_start && (!lastDateStart || l.date_start > lastDateStart)) {
+    if (l.date_start && lStartMs > lastDateStartMs) {
+      lastDateStartMs = lStartMs;
       lastDateStart = l.date_start;
     }
 
     map.set(key, {
       lastLapSec: nextLastLapSec,
+      lastCompletedLapNum: nextLastCompletedLapNum,
       bestLapSec: nextBestLapSec,
       bestLapNum: nextBestLapNum,
       maxLap: nextMaxLap,
@@ -364,7 +438,7 @@ export function mergeTyres(
     const key = String(p.driver_number);
     pitCountMap.set(key, (pitCountMap.get(key) ?? 0) + 1);
     const prev = lastPitMap.get(key);
-    if (!prev || p.date > prev) {
+    if (!prev || epochMs(p.date) > epochMs(prev)) {
       lastPitMap.set(key, p.date);
     }
   }
@@ -386,7 +460,7 @@ export function mergeWeather(
 ): LiveInternalState {
   let latest = state.weather;
   for (const w of weatherRows) {
-    if (!latest || w.date >= latest.date) {
+    if (!latest || epochMs(w.date) >= epochMs(latest.date)) {
       latest = w;
     }
   }
@@ -413,6 +487,26 @@ export function getFetchedAt(state: LiveInternalState, group: LiveGroup): number
       return state.fetchedAt.tyres;
     case 'weather':
       return state.fetchedAt.weather;
+  }
+}
+
+export function getLastErrorAt(state: LiveInternalState, group: LiveGroup): number | undefined {
+  const map = state.lastErrorAt;
+  switch (group) {
+    case 'session':
+      return map.session;
+    case 'drivers':
+      return map.drivers;
+    case 'fast':
+      return map.fast;
+    case 'control':
+      return map.control;
+    case 'laps':
+      return map.laps;
+    case 'tyres':
+      return map.tyres;
+    case 'weather':
+      return map.weather;
   }
 }
 
@@ -446,11 +540,17 @@ function computeDegradedGroups(
   budgetExhausted: boolean,
 ): DegradedGroup[] {
   const out: DegradedGroup[] = [];
+  const mult = redisDegraded ? REDIS_FALLBACK_MULTIPLIER : 1;
+
+  // Measure staleness against the normal (non-backed-off) cadence so 429-throttled
+  // or permanently failing groups surface in `degraded` promptly.
   const checkStale = (group: LiveGroup): boolean => {
+    const threshold = baseCadenceFor(group) * mult * STALE_MULTIPLIER;
     const ts = getFetchedAt(state, group);
-    if (ts === undefined) return false;
-    const interval = effectiveIntervalMs(group, redisDegraded, getBackoff(state, group), nowMs);
-    return nowMs - ts > interval * STALE_MULTIPLIER;
+    if (ts === undefined) {
+      return state.session !== null && nowMs - state.startedTrackingAtMs > threshold;
+    }
+    return nowMs - ts > threshold;
   };
 
   if (checkStale('fast')) {
@@ -491,6 +591,12 @@ export function projectLiveResponse(
   const stintsMap = new Map(Object.entries(state.stintsByDriver));
   const pitCountMap = new Map(Object.entries(state.pitCountByDriver));
   const lastPitMap = new Map(Object.entries(state.lastPitDateByDriver));
+
+  // Reference telemetry clock for `inPit` (works identically in live and wall-clock replay)
+  let latestDataMs = epochMs(state.lastFastDate);
+  if (!Number.isFinite(latestDataMs)) {
+    latestDataMs = state.updatedAtMs;
+  }
 
   // Highest observed lap across drivers
   let leaderLap = 0;
@@ -544,9 +650,10 @@ export function projectLiveResponse(
     }
 
     const lastPitIso = lastPitMap.get(numStr);
+    const pitMs = epochMs(lastPitIso);
+    const pitDeltaMs = latestDataMs - pitMs;
     const inPit =
-      lastPitIso !== undefined &&
-      Math.abs(state.updatedAtMs - Date.parse(lastPitIso)) <= 35_000;
+      Number.isFinite(pitMs) && pitDeltaMs >= 0 && pitDeltaMs <= 35_000;
 
     const row: LiveTimingDriverRowV2 = {
       position: pos?.position ?? 99,

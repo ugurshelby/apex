@@ -18,10 +18,12 @@ function emptyToUndefined(value: unknown): unknown {
 }
 
 const CONTROL_OR_SPACE = /[\s\u0000-\u001f\u007f]/;
+const CONTROL_CHAR = /[\u0000-\u001f\u007f]/;
 
 const nonBlankString = z
   .string()
   .min(1)
+  .refine((v) => !CONTROL_CHAR.test(v), { error: 'Must not contain control characters' })
   .refine((v) => v.trim().length > 0, { error: 'Must not be whitespace-only' });
 
 const optionalString = z.preprocess(emptyToUndefined, nonBlankString.optional());
@@ -172,14 +174,14 @@ export const ServerEnvSchema = PublicEnvSchema.extend({
     });
   }
 
-  if (env.NEXT_PUBLIC_SITE_URL?.startsWith('http://')) {
+  if (env.NEXT_PUBLIC_SITE_URL && new URL(env.NEXT_PUBLIC_SITE_URL).protocol !== 'https:') {
     ctx.addIssue({
       code: 'custom',
       path: ['NEXT_PUBLIC_SITE_URL'],
       message: 'Production NEXT_PUBLIC_SITE_URL must use https://',
     });
   }
-  if (env.SITE_URL?.startsWith('http://')) {
+  if (env.SITE_URL && new URL(env.SITE_URL).protocol !== 'https:') {
     ctx.addIssue({
       code: 'custom',
       path: ['SITE_URL'],

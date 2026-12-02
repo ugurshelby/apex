@@ -82,9 +82,16 @@ describe('lib/env validation (Faz 24.3)', () => {
         VERCEL_ENV: 'production',
         SUPABASE_SERVICE_ROLE_KEY: 'service-role-secret',
         CRON_SECRET: 'cron-secret',
-        NEXT_PUBLIC_SITE_URL: 'http://localhost:3000',
+        NEXT_PUBLIC_SITE_URL: 'HTTP://localhost:3000',
       }),
     ).toThrow(/NEXT_PUBLIC_SITE_URL/);
+
+    expect(() =>
+      parseServerEnv({
+        ...BASE_PUBLIC,
+        VERCEL_URL: 'evil.invalid\r\nX-Inject: 1',
+      }),
+    ).toThrow(/VERCEL_URL/);
   });
 
   it('rejects whitespace-only secrets while preserving leading/trailing spaces in real secrets', () => {

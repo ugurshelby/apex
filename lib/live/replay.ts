@@ -113,7 +113,8 @@ function filterByTime<T>(
   maxMs: number,
   sinceIso?: string,
 ): T[] {
-  const sinceMs = sinceIso ? Date.parse(sinceIso) : Number.NEGATIVE_INFINITY;
+  const parsedSince = sinceIso ? Date.parse(sinceIso) : Number.NEGATIVE_INFINITY;
+  const sinceMs = Number.isFinite(parsedSince) ? parsedSince : Number.NEGATIVE_INFINITY;
   const out: T[] = [];
   for (const row of rows) {
     const iso = getIso(row);
@@ -160,11 +161,11 @@ export function createReplayLiveSource(options: ReplaySourceOptions = {}): Repla
     },
     fast(opts) {
       const simNowMs = resolveNow(opts);
-      const position = filterByTime(fixture.position, (r) => r.date, simNowMs);
+      const position = filterByTime(fixture.position, (r) => r.date, simNowMs, opts.since);
       if (opts.includeIntervals === false) {
         return Promise.resolve({ data: { position, intervals: [] }, upstreamCalls: 1 });
       }
-      const intervals = filterByTime(fixture.intervals, (r) => r.date, simNowMs);
+      const intervals = filterByTime(fixture.intervals, (r) => r.date, simNowMs, opts.since);
       return Promise.resolve({ data: { position, intervals }, upstreamCalls: 2 });
     },
     control(opts) {

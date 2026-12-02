@@ -31,9 +31,11 @@ const TOKEN_EXPIRY_MARGIN_MS = 5 * 60 * 1000;
 // Floor: one request per 350 ms ≈ 2.86 req/s — comfortably under the cap.
 const INTER_REQUEST_FLOOR_MS = 350;
 const REQUEST_TIMEOUT_MS = 10_000;
+const LIVE_REQUEST_TIMEOUT_MS = 4_000;
 const TOKEN_TIMEOUT_MS = 4_000;
 const MAX_TOKEN_LIFETIME_S = 86_400;
 const MAX_RETRIES = 4;
+const TOKEN_INVALID_CHARS = /[\s\u0000-\u001f\u007f]/;
 
 let _nextSlotAt = 0;
 
@@ -51,12 +53,23 @@ let _tokenInflight: Promise<string | null> | null = null;
 /**
  * Bearer token for OpenF1, or null when no credentials are configured or the
  * token endpoint fails (callers then fall back to unauthenticated requests).
+ * Passing `forceOrFailedToken` as the rejected token string avoids redundant
+ * refreshes when a concurrent request already obtained a newer token.
  * Never logs the credentials or the token.
  */
-export async function getOpenF1Token(forceRefresh = false): Promise<string | null> {
+export async function getOpenF1Token(
+  forceOrFailedToken: boolean | string = false,
+): Promise<string | null> {
   const creds = openf1Credentials();
   if (!creds) return null;
-  if (!forceRefresh && _token && Date.now() < _token.expiresAt) return _token.value;
+  const now = Date.now();
+  if (typeof forceOrFailedToken === 'string') {
+    if (_token && _token.value !== forceOrFailedToken && now < _token.expiresAt) {
+      return _token.value;
+    }
+  } else if (!forceOrFailedToken && _token && now < _token.expiresAt) {
+    return _token.value;
+  }
   if (_tokenInflight) return _tokenInflight;
 
   _tokenInflight = (async () => {
@@ -80,7 +93,11 @@ export async function getOpenF1Token(forceRefresh = false): Promise<string | nul
         return null;
       }
       const json = (await res.json()) as { access_token?: unknown; expires_in?: string | number };
-      if (typeof json.access_token !== 'string' || json.access_token.length === 0 || /[\r\n]/.test(json.access_token)) {
+      if (
+        typeof json.access_token !== 'string' ||
+        json.access_token.length === 0 ||
+        TOKEN_INVALID_CHARS.test(json.access_token)
+      ) {
         _token = null;
         return null;
       }
@@ -104,7 +121,7 @@ async function openf1Fetch<T>(
   path: string,
   params?: Record<string, string | number>,
   comparisons?: ReadonlyArray<{ field: 'date' | 'date_start'; op: '>' | '>=' | '<='; value: string }>,
-  options?: { maxRetries?: number },
+  options?: { maxRetries?: number; timeoutMs?: number },
 ): Promise<T[]> {
   const cleanPath = path.replace(/^\//, '');
   const parts: string[] = [];
@@ -124,6 +141,7 @@ async function openf1Fetch<T>(
   let refreshedAfter401 = false;
   let lastStatus = 0;
   const maxRetries = options?.maxRetries ?? MAX_RETRIES;
+  const timeoutMs = options?.timeoutMs ?? REQUEST_TIMEOUT_MS;
 
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     // Synchronously reserve the next rate-limit slot before awaiting so concurrent calls serialize cleanly.
@@ -135,7 +153,7 @@ async function openf1Fetch<T>(
     const ctrl = new AbortController();
     const timer = setTimeout(() => {
       ctrl.abort();
-    }, REQUEST_TIMEOUT_MS);
+    }, timeoutMs);
 
     try {
       const res = await fetch(urlString, {
@@ -157,16 +175,19 @@ async function openf1Fetch<T>(
 
       if (res.status === 401) {
         void res.body?.cancel();
-        // A stale token gets one refresh; otherwise clear it and surface OpenF1's live-session lock.
+        // A stale token gets one refresh; otherwise clear only if unchanged and surface OpenF1's lock.
         if (token && !refreshedAfter401) {
           refreshedAfter401 = true;
-          token = await getOpenF1Token(true);
-          if (token) {
+          const nextToken = await getOpenF1Token(token);
+          if (nextToken) {
+            token = nextToken;
             attempt = Math.max(-1, attempt - 1);
             continue;
           }
         }
-        _token = null;
+        if (token && _token?.value === token) {
+          _token = null;
+        }
         throw new OpenF1RestrictedError(path);
       }
 
@@ -185,14 +206,21 @@ async function openf1Fetch<T>(
 
       if (!res.ok) {
         void res.body?.cancel();
-        throw new Error(`OpenF1 ${String(res.status)} for ${path}`);
+        const err = new Error(`OpenF1 ${String(res.status)} for ${path}`) as Error & {
+          status?: number;
+          nonRetryable?: boolean;
+        };
+        err.status = res.status;
+        err.nonRetryable = res.status >= 400 && res.status < 500;
+        throw err;
       }
 
       const body: unknown = await res.json();
       return Array.isArray(body) ? (body as T[]) : [];
     } catch (err) {
       if (err instanceof OpenF1RestrictedError) throw err;
-      if ((err as { status?: number }).status === 429) throw err;
+      const typedErr = err as { status?: number; nonRetryable?: boolean };
+      if (typedErr.status === 429 || typedErr.nonRetryable) throw err;
       if (attempt === maxRetries) {
         if (err instanceof Error && err.message.startsWith('OpenF1 ')) throw err;
         throw new Error(`OpenF1 network error ${path}: ${String(err)}`);
@@ -300,25 +328,58 @@ export interface OpenF1Interval {
   session_key: number;
 }
 
+const LIVE_FETCH_OPTS = { maxRetries: 0, timeoutMs: LIVE_REQUEST_TIMEOUT_MS } as const;
+
 /** The most recently started session (may already be finished). */
-export async function fetchLatestSession(): Promise<OpenF1Session | null> {
-  const results = await openf1Fetch<OpenF1Session>('sessions', { session_key: 'latest' });
+export async function fetchLatestSession(liveNoRetry = false): Promise<OpenF1Session | null> {
+  const results = await openf1Fetch<OpenF1Session>(
+    'sessions',
+    { session_key: 'latest' },
+    undefined,
+    liveNoRetry ? LIVE_FETCH_OPTS : undefined,
+  );
   return results[results.length - 1] ?? null;
 }
 
-/** Full position time-series for a session; callers keep only the last row per driver. */
-export async function fetchLivePositions(sessionKey: number | 'latest' = 'latest'): Promise<OpenF1Position[]> {
-  return openf1Fetch<OpenF1Position>('position', { session_key: sessionKey });
+/** Position time-series for a session (incremental `date>` when `sinceIso` is provided). */
+export async function fetchLivePositions(
+  sessionKey: number | 'latest' = 'latest',
+  sinceIso?: string,
+  liveNoRetry = false,
+): Promise<OpenF1Position[]> {
+  return openf1Fetch<OpenF1Position>(
+    'position',
+    { session_key: sessionKey },
+    sinceIso ? [{ field: 'date', op: '>', value: sinceIso }] : undefined,
+    liveNoRetry ? LIVE_FETCH_OPTS : undefined,
+  );
 }
 
-/** Full interval/gap time-series for a session; callers keep only the last row per driver. */
-export async function fetchLiveIntervals(sessionKey: number | 'latest' = 'latest'): Promise<OpenF1Interval[]> {
-  return openf1Fetch<OpenF1Interval>('intervals', { session_key: sessionKey });
+/** Interval/gap time-series for a session (incremental `date>` when `sinceIso` is provided). */
+export async function fetchLiveIntervals(
+  sessionKey: number | 'latest' = 'latest',
+  sinceIso?: string,
+  liveNoRetry = false,
+): Promise<OpenF1Interval[]> {
+  return openf1Fetch<OpenF1Interval>(
+    'intervals',
+    { session_key: sessionKey },
+    sinceIso ? [{ field: 'date', op: '>', value: sinceIso }] : undefined,
+    liveNoRetry ? LIVE_FETCH_OPTS : undefined,
+  );
 }
 
 /** Driver roster for a session (name/team/color lookup). */
-export async function fetchLiveDrivers(sessionKey: number | 'latest' = 'latest'): Promise<OpenF1Driver[]> {
-  return openf1Fetch<OpenF1Driver>('drivers', { session_key: sessionKey });
+export async function fetchLiveDrivers(
+  sessionKey: number | 'latest' = 'latest',
+  liveNoRetry = false,
+): Promise<OpenF1Driver[]> {
+  return openf1Fetch<OpenF1Driver>(
+    'drivers',
+    { session_key: sessionKey },
+    undefined,
+    liveNoRetry ? LIVE_FETCH_OPTS : undefined,
+  );
 }
 
 // ── Post-session results & championship (free tier, after the session ends) ──
@@ -446,7 +507,7 @@ export async function fetchRaceControl(
     'race_control',
     { session_key: sessionKey },
     sinceIso ? [{ field: 'date', op: '>', value: sinceIso }] : undefined,
-    liveNoRetry ? { maxRetries: 0 } : undefined,
+    liveNoRetry ? LIVE_FETCH_OPTS : undefined,
   );
 }
 
@@ -460,21 +521,21 @@ export async function fetchLaps(
     'laps',
     { session_key: sessionKey },
     sinceDateStartIso ? [{ field: 'date_start', op: '>', value: sinceDateStartIso }] : undefined,
-    liveNoRetry ? { maxRetries: 0 } : undefined,
+    liveNoRetry ? LIVE_FETCH_OPTS : undefined,
   );
 }
 
 /** Tyre stints for a session. */
 export async function fetchLiveStints(sessionKey: number): Promise<OpenF1Stint[]> {
-  return openf1Fetch<OpenF1Stint>('stints', { session_key: sessionKey }, undefined, { maxRetries: 0 });
+  return openf1Fetch<OpenF1Stint>('stints', { session_key: sessionKey }, undefined, LIVE_FETCH_OPTS);
 }
 
 /** Pit stop events for a session. */
 export async function fetchLivePit(sessionKey: number): Promise<OpenF1Pit[]> {
-  return openf1Fetch<OpenF1Pit>('pit', { session_key: sessionKey }, undefined, { maxRetries: 0 });
+  return openf1Fetch<OpenF1Pit>('pit', { session_key: sessionKey }, undefined, LIVE_FETCH_OPTS);
 }
 
 /** Track weather readings for a session. */
 export async function fetchLiveWeather(sessionKey: number): Promise<OpenF1Weather[]> {
-  return openf1Fetch<OpenF1Weather>('weather', { session_key: sessionKey }, undefined, { maxRetries: 0 });
+  return openf1Fetch<OpenF1Weather>('weather', { session_key: sessionKey }, undefined, LIVE_FETCH_OPTS);
 }

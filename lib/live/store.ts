@@ -41,18 +41,31 @@ export interface LiveStateStore {
 
 const WARN_COOLDOWN_MS = 60_000;
 
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
 function isValidStoredLiveState(value: unknown): value is LiveInternalState {
-  if (!value || typeof value !== 'object') return false;
+  if (!isPlainRecord(value)) return false;
   const candidate = value as Partial<LiveInternalState>;
   return (
     candidate.v === 2 &&
     typeof candidate.updatedAtMs === 'number' &&
+    Number.isFinite(candidate.updatedAtMs) &&
     Array.isArray(candidate.raceControl) &&
     Array.isArray(candidate.callTimestamps) &&
-    typeof candidate.drivers === 'object' &&
-    typeof candidate.positions === 'object' &&
-    typeof candidate.intervals === 'object' &&
-    typeof candidate.fetchedAt === 'object'
+    isPlainRecord(candidate.drivers) &&
+    isPlainRecord(candidate.positions) &&
+    isPlainRecord(candidate.intervals) &&
+    isPlainRecord(candidate.lapsByDriver) &&
+    isPlainRecord(candidate.stintsByDriver) &&
+    isPlainRecord(candidate.pitCountByDriver) &&
+    isPlainRecord(candidate.lastPitDateByDriver) &&
+    isPlainRecord(candidate.fetchedAt) &&
+    isPlainRecord(candidate.lastErrorAt) &&
+    typeof candidate.startedTrackingAtMs === 'number' &&
+    Number.isFinite(candidate.startedTrackingAtMs) &&
+    isPlainRecord(candidate.backoff)
   );
 }
 
@@ -61,11 +74,22 @@ export function createUpstashLiveRedis(
   token?: string,
 ): LiveRedisClient | null {
   if (!url || !token) return null;
-  const redis = new Redis({
-    url,
-    token,
-    retry: { retries: 1, backoff: () => 150 },
-  });
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'https:') return null;
+  } catch {
+    return null;
+  }
+  let redis: Redis;
+  try {
+    redis = new Redis({
+      url,
+      token,
+      retry: { retries: 1, backoff: () => 150 },
+    });
+  } catch {
+    return null;
+  }
   return {
     get<T>(key: string) {
       return redis.get<T>(key);
