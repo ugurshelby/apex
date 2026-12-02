@@ -75,7 +75,7 @@ export function StoryImageNotice() {
         {t.rich('imageNotice', {
           dmca: (chunks) => (
             <Link
-              href="/dmca"
+              href="/about#contact"
               className="underline underline-offset-2 transition-colors hover:text-text-mid focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               {chunks}

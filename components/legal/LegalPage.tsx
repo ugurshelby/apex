@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 
 type LegalSection = {
+  id?: string;
   title: string;
   body: ReactNode;
 };
@@ -30,7 +31,7 @@ export function LegalPage({ eyebrow, title, intro, updated, updatedLabel = 'Last
 
         <div className="mt-10 space-y-10 md:mt-14 md:space-y-14">
           {sections.map((section) => (
-            <section key={section.title} className="max-w-3xl">
+            <section key={section.title} id={section.id} className="max-w-3xl scroll-mt-24">
               <h2 className="headline-md text-text-hi">{section.title}</h2>
               <div className="body-md mt-4 space-y-4 text-text-mid">{section.body}</div>
             </section>

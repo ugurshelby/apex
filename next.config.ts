@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs/config";
 import createNextIntlPlugin from 'next-intl/plugin';
 import { validatePublicEnv } from "./lib/env";
+import { LEGAL_REDIRECTS } from "./lib/legal/redirects";
 import { CSP } from "./lib/security/csp";
 
 const validatedPublicEnv = validatePublicEnv();
@@ -49,7 +50,10 @@ const nextConfig: NextConfig = {
   // Don't advertise the framework — small reverse-engineering surface reduction.
   poweredByHeader: false,
   async redirects() {
-    return [{ source: '/radio', destination: '/anthology', permanent: true }];
+    return [
+      { source: '/radio', destination: '/anthology', permanent: true },
+      ...LEGAL_REDIRECTS,
+    ];
   },
   async headers() {
     return [

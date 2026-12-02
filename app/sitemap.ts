@@ -48,10 +48,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     withI18n({ url: `${base}/machinery`, lastModified: now, changeFrequency: 'monthly', priority: 0.6 }, '/machinery'),
     withI18n({ url: `${base}/anthology`, lastModified: now, changeFrequency: 'weekly', priority: 0.8 }, '/anthology'),
     withI18n({ url: `${base}/tech-glossary`, lastModified: now, changeFrequency: 'monthly', priority: 0.5 }, '/tech-glossary'),
-    withI18n({ url: `${base}/disclaimer`, lastModified: now, changeFrequency: 'yearly', priority: 0.2 }, '/disclaimer'),
-    withI18n({ url: `${base}/privacy`, lastModified: now, changeFrequency: 'yearly', priority: 0.2 }, '/privacy'),
-    withI18n({ url: `${base}/terms`, lastModified: now, changeFrequency: 'yearly', priority: 0.2 }, '/terms'),
-    withI18n({ url: `${base}/dmca`, lastModified: now, changeFrequency: 'yearly', priority: 0.2 }, '/dmca'),
+    withI18n({ url: `${base}/about`, lastModified: now, changeFrequency: 'yearly', priority: 0.3 }, '/about'),
+    withI18n({ url: `${base}/media-sources`, lastModified: now, changeFrequency: 'monthly', priority: 0.3 }, '/media-sources'),
   ];
 
   const [stories, circuitIds, drivers, teams, races, news] = await Promise.all([

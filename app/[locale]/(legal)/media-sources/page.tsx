@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { LegalPage } from '@/components/legal/LegalPage';
-import { mailTag } from '@/lib/legal-mail';
+import { CONTACT_EMAIL, mailTag } from '@/lib/legal-mail';
 import { localizedAlternates } from '@/lib/seo';
 import { Link } from '@/i18n/routing';
 import { getPublishedStories } from '@/lib/data/stories';
@@ -114,7 +114,7 @@ export default async function MediaSourcesPage({ params }: { params: Promise<{ l
         },
         {
           title: t('s4Title'),
-          body: <p>{t.rich('s4p1', { mail: mailTag })}</p>,
+          body: <p>{t.rich('s4p1', { email: CONTACT_EMAIL, mail: mailTag })}</p>,
         },
       ]}
     />
