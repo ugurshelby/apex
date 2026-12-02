@@ -7,27 +7,7 @@
       "count": 1
     }
   },
-  "app/[locale]/(legal)/disclaimer/page.tsx": {
-    "@typescript-eslint/no-deprecated": {
-      "count": 1
-    }
-  },
-  "app/[locale]/(legal)/dmca/page.tsx": {
-    "@typescript-eslint/no-deprecated": {
-      "count": 1
-    }
-  },
   "app/[locale]/(legal)/media-sources/page.tsx": {
-    "@typescript-eslint/no-deprecated": {
-      "count": 1
-    }
-  },
-  "app/[locale]/(legal)/privacy/page.tsx": {
-    "@typescript-eslint/no-deprecated": {
-      "count": 1
-    }
-  },
-  "app/[locale]/(legal)/terms/page.tsx": {
     "@typescript-eslint/no-deprecated": {
       "count": 1
     }
