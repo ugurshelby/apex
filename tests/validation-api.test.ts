@@ -1,62 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { isErgastSlug } from '@/lib/api/validation';
 import { parseKeyList } from '@/lib/media/keys';
 import {
-  circuitIdParam,
   f1SeasonQuery,
   hasUnknownKeys,
-  MAX_PREFERENCE_KEYS,
   mediaQuery,
-  pushRegisterBody,
   searchParamsToObject,
 } from '@/lib/validation/api';
-
-const VALID_TOKEN = 'ExponentPushToken[abc123]';
-
-describe('pushRegisterBody', () => {
-  it('accepts an Expo token with boolean preferences', () => {
-    const parsed = pushRegisterBody.safeParse({ token: VALID_TOKEN, preferences: { raceStart: true, news: false } });
-    expect(parsed.success && parsed.data).toEqual({ token: VALID_TOKEN, preferences: { raceStart: true, news: false } });
-  });
-
-  it.each([
-    ['missing token', {}],
-    ['empty token', { token: '' }],
-    ['non-string token', { token: 42 }],
-    ['non-Expo token', { token: 'not-a-token' }],
-    ['null body', null],
-    ['array body', []],
-    ['string body', 'ExponentPushToken[abc123]'],
-  ])('rejects %s', (_label, body) => {
-    expect(pushRegisterBody.safeParse(body).success).toBe(false);
-  });
-
-  it.each([
-    ['missing', undefined],
-    ['null', null],
-    ['array', [true, false]],
-    ['string', 'raceStart'],
-  ])('turns %s preferences into {} without failing', (_label, preferences) => {
-    const parsed = pushRegisterBody.safeParse({ token: VALID_TOKEN, preferences });
-    expect(parsed.success && parsed.data.preferences).toEqual({});
-  });
-
-  it('drops non-boolean values', () => {
-    const parsed = pushRegisterBody.safeParse({
-      token: VALID_TOKEN,
-      preferences: { good: true, str: 'yes', num: 1, obj: {}, nil: null },
-    });
-    expect(parsed.success && parsed.data.preferences).toEqual({ good: true });
-  });
-
-  it(`keeps only the first ${MAX_PREFERENCE_KEYS} boolean keys`, () => {
-    const preferences = Object.fromEntries(Array.from({ length: 30 }, (_, i) => [`k${i}`, true]));
-    const parsed = pushRegisterBody.safeParse({ token: VALID_TOKEN, preferences });
-    expect(parsed.success && Object.keys(parsed.data.preferences)).toEqual(
-      Array.from({ length: MAX_PREFERENCE_KEYS }, (_, i) => `k${i}`),
-    );
-  });
-});
 
 describe('f1SeasonQuery', () => {
   const parse = (qs: string) => f1SeasonQuery.safeParse(searchParamsToObject(new URLSearchParams(qs)));
@@ -145,25 +94,5 @@ describe('mediaQuery', () => {
   ])('matches parseKeyList for keys=%j', (keys) => {
     const parsed = mediaQuery.safeParse({ type: 'car', keys });
     expect(parsed.success ? parsed.data.keys : null).toEqual(parseKeyList(keys));
-  });
-});
-
-describe('circuitIdParam', () => {
-  it.each([
-    'monza',
-    'red_bull_ring',
-    'marina-bay',
-    'a',
-    'a'.repeat(64),
-    'a'.repeat(65),
-    '',
-    'Monza',
-    '-monza',
-    '_monza',
-    'mon za',
-    'monza/../x',
-    'monaco%00',
-  ])('matches isErgastSlug for %j', (id) => {
-    expect(circuitIdParam.safeParse(id).success).toBe(isErgastSlug(id));
   });
 });

@@ -1,6 +1,4 @@
-import { Expo } from 'expo-server-sdk';
 import { z } from 'zod';
-import { ERGAST_SLUG_MAX_LEN, ERGAST_SLUG_PATTERN } from '@/lib/api/validation';
 import { isMediaEntityType, MEDIA_KEY_PATTERN, MEDIA_MAX_KEYS_PER_REQUEST } from '@/lib/media/keys';
 import type { MediaEntityType } from '@/lib/media/types';
 
@@ -9,34 +7,6 @@ import type { MediaEntityType } from '@/lib/media/types';
  * route enforced by hand before (same allowed values, patterns and lengths), so
  * a route answers the same status and body for the same input.
  */
-
-// ── POST /api/push/register ─────────────────────────────────────────────────
-
-export const MAX_PREFERENCE_KEYS = 20;
-
-/**
- * Lenient on purpose: a non-object becomes `{}`, non-boolean values are
- * dropped and only the first MAX_PREFERENCE_KEYS keys are kept. Preferences
- * never fail the request; only the token does.
- */
-const preferences = z
-  .record(z.string(), z.unknown())
-  .catch({})
-  .transform((prefs) =>
-    Object.fromEntries(
-      Object.entries(prefs)
-        .filter((entry): entry is [string, boolean] => typeof entry[1] === 'boolean')
-        .slice(0, MAX_PREFERENCE_KEYS),
-    ),
-  );
-
-export const pushRegisterBody: z.ZodType<{ token: string; preferences: Record<string, boolean> }> =
-  z.object({
-    token: z.string().min(1).refine((token) => Expo.isExpoPushToken(token)),
-    preferences,
-  });
-
-export type PushRegisterBody = z.infer<typeof pushRegisterBody>;
 
 // ── GET /api/f1-season ──────────────────────────────────────────────────────
 
@@ -108,16 +78,6 @@ export const mediaQuery = z.object({
 });
 
 export type MediaQuery = z.infer<typeof mediaQuery>;
-
-// ── GET /api/circuits/[id] ──────────────────────────────────────────────────
-
-export const circuitIdParam = z
-  .string()
-  .min(1)
-  .max(ERGAST_SLUG_MAX_LEN)
-  .regex(ERGAST_SLUG_PATTERN);
-
-export type CircuitIdParam = z.infer<typeof circuitIdParam>;
 
 // ── GET /api/live-timing?pack=...&t=... / &chunk=... ────────────────────────
 

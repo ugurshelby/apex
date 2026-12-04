@@ -74,8 +74,6 @@ import {
 } from '@/lib/f1/provisionalSync';
 import { syncRaceEventsFromOpenF1 } from '@/lib/f1/raceEventsSync';
 import { buildRaceStory, storyNeedsBuild } from '@/lib/pulse/buildStory';
-import { sendExpoPushNotifications } from '@/lib/push/sendExpoPush';
-import type { ExpoPushMessage } from 'expo-server-sdk';
 import type { Json, SnapshotType } from '@/types/database';
 
 export const runtime = 'nodejs';
@@ -89,100 +87,6 @@ const STORY_RETRY_WINDOW_MS = 3 * 24 * 60 * 60 * 1000;
 
 function authError(): NextResponse {
   return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-}
-
-interface DriverStandingRow {
-  Driver?: { driverId?: string; familyName?: string };
-}
-interface ConstructorStandingRow {
-  Constructor?: { constructorId?: string; name?: string };
-}
-
-function extractDriverLeaderId(data: unknown): string | null {
-  const list = (data as {
-    MRData?: { StandingsTable?: { StandingsLists?: Array<{ DriverStandings?: DriverStandingRow[] }> } };
-  })?.MRData?.StandingsTable?.StandingsLists?.[0]?.DriverStandings;
-  return list?.[0]?.Driver?.driverId ?? null;
-}
-
-function extractConstructorLeaderId(data: unknown): string | null {
-  const list = (data as {
-    MRData?: { StandingsTable?: { StandingsLists?: Array<{ ConstructorStandings?: ConstructorStandingRow[] }> } };
-  })?.MRData?.StandingsTable?.StandingsLists?.[0]?.ConstructorStandings;
-  return list?.[0]?.Constructor?.constructorId ?? null;
-}
-
-/**
- * Build push notification messages for a leader change and append them to
- * `out`. Subscribers are NOT fetched here — the caller fetches them once and
- * passes them in, so multiple championship changes never hit the DB twice.
- */
-function buildLeaderChangeMessages(
-  kind: 'driver' | 'constructor',
-  data: unknown,
-  subscribers: { token: string; preferences: Record<string, boolean> }[],
-  out: ExpoPushMessage[],
-): void {
-  const leaderName =
-    kind === 'driver'
-      ? (data as { MRData?: { StandingsTable?: { StandingsLists?: Array<{ DriverStandings?: DriverStandingRow[] }> } } })
-          ?.MRData?.StandingsTable?.StandingsLists?.[0]?.DriverStandings?.[0]?.Driver?.familyName
-      : (data as { MRData?: { StandingsTable?: { StandingsLists?: Array<{ ConstructorStandings?: ConstructorStandingRow[] }> } } })
-          ?.MRData?.StandingsTable?.StandingsLists?.[0]?.ConstructorStandings?.[0]?.Constructor?.name;
-
-  const targets = subscribers.filter((s) => s.preferences?.standings === true);
-  if (targets.length === 0) return;
-
-  for (const s of targets) {
-    out.push({
-      to: s.token,
-      sound: 'default',
-      title: kind === 'driver' ? 'New championship leader' : "New constructors' leader",
-      body: leaderName
-        ? `${leaderName} now leads the ${kind === 'driver' ? "drivers'" : "constructors'"} championship.`
-        : 'The championship lead has changed.',
-      data: { kind },
-    });
-  }
-}
-
-/**
- * Push a "new championship leader" message when the leader differs between
- * the previous and the new standings (drivers and/or constructors). Shared by
- * the Jolpica standings step and the OpenF1 provisional step, so whichever
- * source lands first notifies once and the other sees no change.
- */
-async function notifyLeaderChanges(
-  db: ReturnType<typeof getSupabaseAdmin>,
-  prev: { drivers: unknown; constructors: unknown },
-  next: { drivers: unknown; constructors: unknown },
-): Promise<void> {
-  const prevDriverLeaderId = extractDriverLeaderId(prev.drivers);
-  const prevConstrLeaderId = extractConstructorLeaderId(prev.constructors);
-  const newDriverLeaderId = extractDriverLeaderId(next.drivers);
-  const newConstrLeaderId = extractConstructorLeaderId(next.constructors);
-  const driverChanged = Boolean(prevDriverLeaderId && newDriverLeaderId && prevDriverLeaderId !== newDriverLeaderId);
-  const constrChanged = Boolean(prevConstrLeaderId && newConstrLeaderId && prevConstrLeaderId !== newConstrLeaderId);
-  if (!driverChanged && !constrChanged) return;
-
-  const { data: subs } = await db.from('push_subscriptions')
-    .select('token, preferences')
-    .not('token', 'is', null);
-  // `preferences` is jsonb: keep only boolean flags (anything else = no preference).
-  const subscribers: { token: string; preferences: Record<string, boolean> }[] = (subs ?? []).map((s) => ({
-    token: s.token,
-    preferences:
-      s.preferences && typeof s.preferences === 'object' && !Array.isArray(s.preferences)
-        ? Object.fromEntries(
-            Object.entries(s.preferences).filter((e): e is [string, boolean] => typeof e[1] === 'boolean'),
-          )
-        : {},
-  }));
-
-  const pendingMessages: ExpoPushMessage[] = [];
-  if (driverChanged) buildLeaderChangeMessages('driver', next.drivers, subscribers, pendingMessages);
-  if (constrChanged) buildLeaderChangeMessages('constructor', next.constructors, subscribers, pendingMessages);
-  if (pendingMessages.length > 0) await sendExpoPushNotifications(pendingMessages);
 }
 
 const MIN_TRIGGER_INTERVAL_MS = 60_000;
@@ -245,19 +149,12 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       const db = getSupabaseAdmin();
 
       // ── Read previous standings before overwriting ────────────────────────
-      // upsertF1Snapshot updates rows in-place — no history after the write.
-      const [prevDriverRow, prevConstrRow, jolpicaResults] = await Promise.all([
+      const [prevDriverRow, jolpicaResults] = await Promise.all([
         db.from('f1_snapshots')
           .select('data, source')
           .eq('season', CURRENT_SEASON)
           .is('round', null)
           .eq('type', 'standings_drivers')
-          .maybeSingle(),
-        db.from('f1_snapshots')
-          .select('data, source')
-          .eq('season', CURRENT_SEASON)
-          .is('round', null)
-          .eq('type', 'standings_constructors')
           .maybeSingle(),
         db.from('f1_snapshots')
           .select('round')
@@ -281,12 +178,6 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
         if (hasConstructorStandings(constrSt)) {
           await ingestSeasonSnapshot(CURRENT_SEASON, 'standings_constructors', constrSt as unknown as Json, 'jolpica', stats);
         }
-
-        await notifyLeaderChanges(
-          db,
-          { drivers: prevDriverRow.data?.data ?? null, constructors: prevConstrRow.data?.data ?? null },
-          { drivers: driverSt, constructors: constrSt },
-        );
       }
     }
 
@@ -478,7 +369,6 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       races,
       now,
       stats,
-      onStandings: (prev, next) => notifyLeaderChanges(getSupabaseAdmin(), prev, next),
     });
 
     // 7) OpenF1 provisional Qualifying and Sprint classifications. Sequential:

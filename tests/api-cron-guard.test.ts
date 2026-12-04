@@ -39,16 +39,6 @@ vi.mock('@/lib/f1/sources/jolpica', () => ({
   hasSprintResults: () => false,
 }));
 
-// sync-radio hits OpenF1 the same way.
-vi.mock('@/lib/f1/sources/openf1', () => ({
-  fetchRaceSessions: async () => {
-    throw new Error('stubbed: no upstream in tests');
-  },
-  fetchTeamRadio: async () => [],
-  fetchSessionDrivers: async () => [],
-  fetchMeeting: async () => null,
-}));
-
 // sync-news hits RSS feeds the same way.
 vi.mock('@/lib/news/aggregate', () => ({
   aggregate: async () => {
@@ -65,7 +55,7 @@ function request(authorization?: string): NextRequest {
 const ROUTES = [
   ['sync-f1', '@/app/api/cron/sync-f1/route'],
   ['sync-news', '@/app/api/cron/sync-news/route'],
-  ['sync-radio', '@/app/api/cron/sync-radio/route'],
+  ['notify-sessions', '@/app/api/cron/notify-sessions/route'],
 ] as const;
 
 /** Cached handlers — sync-f1 cold import is heavy; auth tests reuse the same module. */

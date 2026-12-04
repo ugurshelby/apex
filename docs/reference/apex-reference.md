@@ -127,8 +127,8 @@ Paths below were confirmed by file search or `Test-Path` on 2026-10-06.
 
 | Path | Role |
 |---|---|
-| `app/[locale]/` | Pages: home, season, season year, round, drivers, teams, grid, circuits, news, news id, anthology, glossary, disclaimer, privacy, terms, dmca |
-| `app/api/` | 14 route handlers: five crons (`sync-news`, `sync-f1`, `sync-radio`, `notify-sessions`, `sync-media`), `f1-season`, `live-timing`, `media`, `push/register`, season, season last-result, circuit, driver career, team career. `/api/news` (live RSS scrape) was removed on 2026-10-28; news is read only from `news_stories` → `news_cache` → `public/news-fallback.json` |
+| `app/[locale]/` | Pages: home, live, live/[year]/[round], season, season year, round, drivers, teams, grid, circuits, machinery, news, news id, anthology, glossary, about, media-sources |
+| `app/api/` | 7 active route handlers (cleaned 2026-12-04): four crons (`sync-news`, `sync-f1`, `sync-media`, `notify-sessions` watchdog), `f1-season`, `live-timing` (live v2 + replay v3 frames/motion), and `media`. Unused mobile/radio routes (`sync-radio`, `push/register`, `circuits/[id]`, `drivers/*/career`, `teams/*/career`, `season/*`) and `expo-server-sdk` were removed on 2026-12-04; `/api/news` was removed on 2026-10-28 |
 | `app/sitemap.ts`, `app/robots.ts` | Crawl surface |
 | `components/` | UI. 89 modules: layout, home, season, news, profile, anthology, glossary, legal, media |
 | `lib/` | `data/`, `f1/`, `news/`, `api/`, `security/csp.ts`, `seo.ts`, `cronAuth.ts`, `rateLimit.ts`, `supabase.ts`, `f1Calendar.ts`, `f1Ingest.ts` |
@@ -201,7 +201,8 @@ Whether the remote migration history matches these eight files one-for-one was n
 |---|---|
 | `/api/cron/sync-news` | `0 6 * * *` |
 | `/api/cron/sync-f1?scope=season` | `0 7 * * *` |
-| `/api/cron/sync-radio` | `0 8 * * *` |
+
+*(Removed 2026-12-04: `/api/cron/sync-radio` and Expo push notifications `push/register` + `expo-server-sdk`.)*
 
 `notify-sessions` is not in `vercel.json`.
 

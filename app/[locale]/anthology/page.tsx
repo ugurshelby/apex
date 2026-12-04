@@ -1,11 +1,9 @@
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { getPublishedRadioMoments } from '@/lib/data/radio';
 import { getPublishedStories } from '@/lib/data/stories';
 import { localizedAlternates } from '@/lib/seo';
 import { PageShell, BentoGrid } from '@/components/layout/BentoGrid';
 import { StoryCard } from '@/components/anthology/StoryCard';
-import { RadioMomentCard } from '@/components/anthology/RadioMomentCard';
 
 export const revalidate = 900;
 
@@ -43,10 +41,7 @@ export default async function AnthologyPage({ params }: PageProps) {
   const { locale } = await params;
   setRequestLocale(locale);
 
-  const [stories, moments] = await Promise.all([
-    getPublishedStories(),
-    getPublishedRadioMoments(40),
-  ]);
+  const stories = await getPublishedStories();
 
   const [lead, ...rest] = stories;
   const t = await getTranslations({ locale, namespace: 'anthology' });
@@ -86,19 +81,9 @@ export default async function AnthologyPage({ params }: PageProps) {
                 <StoryCard story={s} />
               </div>
             ))}
-            {moments.slice(0, 4).map((m) => (
-              <div key={m.id} className="col-span-2 md:col-span-4 lg:col-span-3">
-                <RadioMomentCard moment={m} />
-              </div>
-            ))}
             {rest.slice(3).map((s) => (
               <div key={s.slug} className="col-span-4 md:col-span-4 lg:col-span-4">
                 <StoryCard story={s} />
-              </div>
-            ))}
-            {moments.slice(4).map((m) => (
-              <div key={m.id} className="col-span-2 md:col-span-4 lg:col-span-3">
-                <RadioMomentCard moment={m} />
               </div>
             ))}
           </>

@@ -38,11 +38,10 @@ export const QSTASH_SCHEDULES: readonly QStashSchedule[] = [
   {
     id: 'apex-notify-sessions',
     path: '/api/cron/notify-sessions',
-    // The route notifies 25-35 minutes before a session; two ticks per window (dedupes via notified_sessions).
     cron: '*/5 * * * *',
     retries: 0,
     timeout: '30s',
-    purpose: 'Push notification ~30 min before qualifying / sprint / race',
+    purpose: 'Post-race watchdog (missing race stories / replay pack checks)',
   },
   {
     id: 'apex-sync-f1',

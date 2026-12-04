@@ -236,14 +236,6 @@ async function openf1Fetch<T>(
 
 // ── Public types ──────────────────────────────────────────────────────────────
 
-export interface OpenF1TeamRadio {
-  session_key: number;
-  meeting_key: number;
-  driver_number: number;
-  date: string; // ISO
-  recording_url: string;
-}
-
 export interface OpenF1Session {
   session_key: number;
   meeting_key: number;
@@ -289,11 +281,6 @@ export interface OpenF1Driver {
 /** All race sessions for a year. */
 export async function fetchRaceSessions(year: number): Promise<OpenF1Session[]> {
   return openf1Fetch<OpenF1Session>('sessions', { year, session_type: 'Race' });
-}
-
-/** Team radio for a specific session. */
-export async function fetchTeamRadio(sessionKey: number): Promise<OpenF1TeamRadio[]> {
-  return openf1Fetch<OpenF1TeamRadio>('team_radio', { session_key: sessionKey });
 }
 
 /** Driver roster for a session (for name/team lookup). */

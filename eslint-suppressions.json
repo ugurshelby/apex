@@ -160,20 +160,11 @@
   "app/api/cron/notify-sessions/route.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
-    },
-    "@typescript-eslint/restrict-template-expressions": {
-      "count": 3
-    },
-    "security/detect-object-injection": {
-      "count": 1
     }
   },
   "app/api/cron/sync-f1/route.ts": {
-    "@typescript-eslint/no-unnecessary-boolean-literal-compare": {
-      "count": 1
-    },
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 7
+      "count": 2
     },
     "@typescript-eslint/restrict-template-expressions": {
       "count": 4
@@ -193,20 +184,6 @@
     },
     "@typescript-eslint/restrict-template-expressions": {
       "count": 10
-    }
-  },
-  "app/api/cron/sync-radio/route.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 2
-    },
-    "@typescript-eslint/no-unnecessary-template-expression": {
-      "count": 1
-    },
-    "@typescript-eslint/restrict-template-expressions": {
-      "count": 3
-    },
-    "security/detect-object-injection": {
-      "count": 1
     }
   },
   "app/api/f1-season/route.ts": {
@@ -846,17 +823,6 @@
       "count": 1
     },
     "security/detect-object-injection": {
-      "count": 1
-    }
-  },
-  "lib/data/radio.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/restrict-template-expressions": {
       "count": 1
     }
   },
@@ -1576,18 +1542,7 @@
   },
   "tests/api-cron-guard.test.ts": {
     "@typescript-eslint/require-await": {
-      "count": 11
-    }
-  },
-  "tests/api-entity-validation.test.ts": {
-    "@typescript-eslint/no-unsafe-assignment": {
-      "count": 3
-    },
-    "@typescript-eslint/no-unsafe-member-access": {
-      "count": 3
-    },
-    "@typescript-eslint/require-await": {
-      "count": 3
+      "count": 7
     }
   },
   "tests/api-f1-season.test.ts": {
@@ -1612,17 +1567,6 @@
       "count": 3
     },
     "@typescript-eslint/no-unsafe-return": {
-      "count": 1
-    },
-    "@typescript-eslint/require-await": {
-      "count": 1
-    },
-    "@typescript-eslint/restrict-template-expressions": {
-      "count": 1
-    }
-  },
-  "tests/api-push-register.test.ts": {
-    "@typescript-eslint/no-unsafe-assignment": {
       "count": 1
     },
     "@typescript-eslint/require-await": {
@@ -1932,17 +1876,8 @@
     }
   },
   "tests/notify-sessions-route.test.ts": {
-    "@typescript-eslint/no-unsafe-assignment": {
-      "count": 2
-    },
-    "@typescript-eslint/no-unsafe-member-access": {
-      "count": 2
-    },
     "@typescript-eslint/no-unsafe-return": {
-      "count": 5
-    },
-    "@typescript-eslint/require-await": {
-      "count": 1
+      "count": 3
     }
   },
   "tests/on-this-day-image.test.ts": {
@@ -2064,20 +1999,6 @@
       "count": 2
     }
   },
-  "tests/sync-radio-route.test.ts": {
-    "@typescript-eslint/no-unsafe-assignment": {
-      "count": 2
-    },
-    "@typescript-eslint/no-unsafe-member-access": {
-      "count": 3
-    },
-    "@typescript-eslint/no-unsafe-return": {
-      "count": 4
-    },
-    "@typescript-eslint/require-await": {
-      "count": 2
-    }
-  },
   "tests/telemetry-derive.test.ts": {
     "@typescript-eslint/require-await": {
       "count": 3
@@ -2088,7 +2009,7 @@
   },
   "tests/validation-api.test.ts": {
     "@typescript-eslint/restrict-template-expressions": {
-      "count": 5
+      "count": 2
     }
   }
 }

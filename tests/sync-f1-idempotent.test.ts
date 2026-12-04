@@ -133,7 +133,6 @@ vi.mock('@/lib/data/circuits', () => ({
   fetchTimeZoneForCoords: async () => null,
 }));
 vi.mock('@/data/circuits/facts', () => ({ getCircuitFacts: () => undefined }));
-vi.mock('@/lib/push/sendExpoPush', () => ({ sendExpoPushNotifications: async () => {} }));
 // The OpenF1 provisional step has its own test (tests/provisional-sync.test.ts); keep this suite offline.
 vi.mock('@/lib/f1/provisionalSync', () => ({
   keepProvisionalStandings: () => false,
