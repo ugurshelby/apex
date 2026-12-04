@@ -42,7 +42,7 @@
     "source": "Source"
   },
   "anthology": {
-    "title": "Stories & Radio",
+    "title": "F1 Stories",
     "kicker": "The Anthology",
     "categories": {
       "legend": "Legend",
@@ -64,8 +64,8 @@
     "imageNotice": "Photographs in this story are used for non-commercial, editorial purposes. All rights remain with their owners, and the source is named wherever it is known. Rights holders can ask for an image to be removed through our <dmca>takedown process</dmca>.",
     "imageSourceAria": "Original source of this image: {source} (opens in a new tab)",
     "metaTitle": "Anthology",
-    "metaOgTitle": "Anthology — F1 Stories & Radio",
-    "metaDescription": "An anthology of Formula 1 stories and iconic team radio moments — legends, rivalries, tragedies and miracles."
+    "metaOgTitle": "Anthology — F1 Stories",
+    "metaDescription": "An anthology of Formula 1 stories — legends, rivalries, tragedies, and miracles."
   },
   "glossary": {
     "title": "Tech Glossary",

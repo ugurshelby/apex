@@ -8,7 +8,7 @@ import { getSiteUrl } from '@/lib/data/siteUrl';
 
 export const SITE_NAME = 'Apex';
 export const SITE_TAGLINE =
-  'Apex — F1 archive: data, news, circuits, season standings, and team radio.';
+  'Apex — F1 archive: telemetry, race replays, news, circuits, and season standings.';
 
 /** Absolute site origin (prod fallback baked into getSiteUrl). */
 export function siteUrl(): string {

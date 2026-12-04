@@ -74,7 +74,7 @@ export async function generateMetadata({
   const isTr = locale === 'tr';
   const title = isTr ? `${SITE_NAME} — F1 Arşivi` : `${SITE_NAME} — F1 Archive`;
   const description = isTr
-    ? 'Apex — F1 arşivi: veriler, haberler, pistler, sezon sıralamaları ve takım telsizleri.'
+    ? 'Apex — F1 arşivi: telemetri, yarış tekrarları, haberler, pistler ve sezon sıralamaları.'
     : SITE_TAGLINE;
   const urlPath = isTr ? '/tr' : '/';
 

@@ -42,7 +42,7 @@
     "source": "Kaynak"
   },
   "anthology": {
-    "title": "Hikâyeler ve Telsiz",
+    "title": "F1 Hikâyeleri",
     "kicker": "Antoloji",
     "categories": {
       "legend": "Efsane",
@@ -64,8 +64,8 @@
     "imageNotice": "Bu hikâyedeki fotoğraflar ticari olmayan, editoryal amaçla kullanılır. Tüm hakları sahiplerine aittir; kaynağı bilinen görselde kaynak belirtilir. Hak sahipleri <dmca>kaldırma süreci</dmca> üzerinden bir görselin kaldırılmasını isteyebilir.",
     "imageSourceAria": "Bu görselin özgün kaynağı: {source} (yeni sekmede açılır)",
     "metaTitle": "Antoloji",
-    "metaOgTitle": "Antoloji — F1 Hikâyeleri & Telsiz",
-    "metaDescription": "Formula 1 tarihinden efsaneler, rekabetler, trajediler, mucizeler ve ikonik takım telsizleri antolojisi."
+    "metaOgTitle": "Antoloji — F1 Hikâyeleri",
+    "metaDescription": "Formula 1 tarihinden efsaneler, rekabetler, trajediler ve mucizeler antolojisi."
   },
   "glossary": {
     "title": "Teknik Sözlük",
