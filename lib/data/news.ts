@@ -7,6 +7,7 @@
  * state (no hand-authored fallback file: stale headlines read as current).
  */
 
+import { expirePageSoon } from '@/lib/cache/pageCache';
 import { getSupabaseClient } from '@/lib/supabase';
 import type { NewsCacheRow, NewsStoryRow } from '@/types/database';
 import { logFallback, logSupabaseCall, timed } from '@/lib/data/logger';
@@ -129,6 +130,7 @@ export async function getNewsById(id: string): Promise<NewsItem | null> {
     if (!result.error && result.data) return (await withFallbackMedia([newsFromStory(result.data)]))[0];
   } catch (err) {
     logFallback('supabase news_stories (by id)', 'latest-news chain', (err as Error).message);
+    await expirePageSoon();
   }
   const items = await getLatestNews(100);
   return items.find((item) => item.id === id) ?? null;
@@ -223,8 +225,10 @@ export async function getLatestNews(
       const items = opts.includeImageless ? all : all.filter(hasRealImage);
       if (items.length > 0) return withFallbackMedia(items.slice(0, limit));
     }
+    if (result.error) await expirePageSoon();
   } catch (err) {
     logFallback('supabase news_stories', 'news_cache', (err as Error).message);
+    await expirePageSoon();
   }
 
   // 1) DB (legacy raw table)
@@ -246,11 +250,13 @@ export async function getLatestNews(
     }
     if (result.error) {
       logFallback('supabase news_cache', 'empty list', result.error.message);
+      await expirePageSoon();
     } else {
       logFallback('supabase news_cache (empty)', 'empty list');
     }
   } catch (err) {
     logFallback('supabase news_cache', 'empty list', (err as Error).message);
+    await expirePageSoon();
   }
 
   return [];

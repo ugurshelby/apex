@@ -63,7 +63,7 @@ function request() {
 beforeEach(() => {
   mockFetchCalendar.mockResolvedValue(sampleCalendar());
   mockSnapshotRead.mockResolvedValue({ data: null, error: null });
-  mockWatchStories.mockResolvedValue({ checked: 1, built: 0, alerts: 0 });
+  mockWatchStories.mockResolvedValue({ checked: 1, retried: [], missing: [] });
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 

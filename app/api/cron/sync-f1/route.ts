@@ -25,7 +25,8 @@
  */
 
 import { after, NextRequest, NextResponse } from 'next/server';
-import { revalidateSitePages } from '@/lib/cache/revalidate';
+import { CACHE_TAGS } from '@/lib/cache/pageCache';
+import { revalidatePages } from '@/lib/cache/revalidate';
 import { isCronAuthorized, isCronTriggerAllowed } from '@/lib/cronAuth';
 import { CURRENT_SEASON, isRaceWeekend, getLiveOrNextRace, raceStartMs, type CalendarRace } from '@/lib/f1Calendar';
 import { getCircuitFacts } from '@/data/circuits/facts';
@@ -406,6 +407,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
           for (const round of jobs) {
             const status = await buildRaceStory({ season: CURRENT_SEASON, round, session: 'race' });
             console.log(`[sync-f1] race story R${String(round)}: ${status}`);
+            if (status === 'written' || status === 'final-marked') revalidatePages('sync-f1', [CACHE_TAGS.currentSeason]);
           }
         });
       } catch (err) {
@@ -414,11 +416,12 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       }
     }
 
-    // A new provisional classification shows on its next request instead of after the revalidate window.
-    // Not on `stats.upserted`: every run rewrites the calendar and standings rows whether or not they
-    // changed (QStash every 30 min), and Jolpica rows reach the pages within their 5–10 min windows.
+    // Current-season pages are dropped only when stored content changed, never on `stats.upserted`: every run
+    // rewrites the calendar row whether or not it changed. The daily `scope=season` run drops them once
+    // regardless, which also brings in new media, replay packs and related news.
     const wrote = provisional.status === 'written' || qualifying.status === 'written' || sprint.status === 'written';
-    const revalidated = wrote ? revalidateSitePages('sync-f1') : false;
+    const changed = wrote || (stats.changed ?? 0) > 0 || forcedScope === 'season';
+    const revalidated = changed ? revalidatePages('sync-f1', [CACHE_TAGS.currentSeason]) : false;
 
     return NextResponse.json({
       source: 'jolpica',
@@ -435,6 +438,8 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       durationMs: Date.now() - startedAt,
     });
   } catch (err) {
+    // Rows written before the failure will look unchanged on the next run, so their pages are dropped now.
+    if ((stats.changed ?? 0) > 0) revalidatePages('sync-f1', [CACHE_TAGS.currentSeason]);
     // Generic client-facing message; full detail goes to logs/Sentry (B-7).
     console.error('[cron sync-f1] failed:', err);
     return NextResponse.json(

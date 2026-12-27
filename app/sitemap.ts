@@ -4,11 +4,11 @@ import { getStorySitemapEntries } from '@/lib/data/stories';
 import { getCurrentDrivers, getCurrentTeams } from '@/lib/data/entities';
 import { getCurrentSeasonRaces } from '@/lib/data/circuits';
 import { getLatestNews } from '@/lib/data/news';
-import { allConstructorIds, allDriverIds, resolveDriverId } from '@/lib/history/store';
-import { resolveConstructorId } from '@/lib/history/ids';
 import { CURRENT_SEASON, F1_SEASON_MIN } from '@/lib/f1Calendar';
 import { getReplayIndex } from '@/lib/replay/index';
 import { siteUrl } from '@/lib/seo';
+
+export const revalidate = 86400;
 
 const NEWS_WINDOW_MS = 14 * 24 * 60 * 60 * 1000;
 const NEWS_SITEMAP_LIMIT = 200;
@@ -166,27 +166,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       ),
     );
 
-  // All-time archive pages from the F1DB index; ids already covered by the current
-  // standings rows (Jolpica ids that resolve to the same record) are not repeated.
-  const currentDriverKeys = new Set(drivers.rows.map((d) => resolveDriverId(d.driverId) ?? d.driverId));
-  const currentTeamKeys = new Set(teams.rows.map((t) => resolveConstructorId(t.constructorId) ?? t.constructorId));
-  const archiveDriverRoutes = allDriverIds()
-    .filter((id) => !currentDriverKeys.has(id))
-    .map((id) =>
-      withI18n(
-        { url: `${base}/drivers/${id}`, lastModified: now, changeFrequency: 'yearly' as const, priority: 0.4 },
-        `/drivers/${id}`,
-      ),
-    );
-  const archiveTeamRoutes = allConstructorIds()
-    .filter((id) => !currentTeamKeys.has(id))
-    .map((id) =>
-      withI18n(
-        { url: `${base}/teams/${id}`, lastModified: now, changeFrequency: 'yearly' as const, priority: 0.4 },
-        `/teams/${id}`,
-      ),
-    );
-
+  // The ~1,000 all-time driver and team pages are left out on purpose: they stay linked from season pages, but
+  // listing them made every crawl render the whole archive.
   return [
     ...staticRoutes,
     ...replayRoutes,
@@ -197,7 +178,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...raceRoutes,
     ...seasonRoutes,
     ...newsRoutes,
-    ...archiveDriverRoutes,
-    ...archiveTeamRoutes,
   ];
 }

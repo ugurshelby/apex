@@ -14,9 +14,10 @@ import { SeasonRail } from '@/components/history/SeasonRail';
 import { seasonRailYears } from '@/lib/history/seasons';
 import { enginesFor } from '@/lib/history/enrich';
 import { getMediaBatch } from '@/lib/media/read';
+import { cacheSeasonPage } from '@/lib/cache/pageCache';
 
 /** Cached per URL, rebuilt at most every 10 minutes. */
-export const revalidate = 600;
+export const revalidate = 2592000;
 
 export async function generateMetadata({
   params,
@@ -45,6 +46,7 @@ export default async function GridPage({ params }: { params: Promise<{ locale: s
   setRequestLocale(locale);
   const raw = Number(year);
   const requested = Number.isInteger(raw) && raw >= F1_SEASON_MIN && raw <= CURRENT_SEASON ? raw : CURRENT_SEASON;
+  await cacheSeasonPage(requested);
   const [{ season, groups, flat }, { rows: teamRows }, headToHead, teamPoints] = await Promise.all([
     getDriversByTeam(requested),
     getCurrentTeams(requested),

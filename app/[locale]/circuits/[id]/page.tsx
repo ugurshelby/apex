@@ -23,6 +23,7 @@ import { hasElevationProfile } from '@/data/circuits/topography';
 import { hasCircuitLore } from '@/data/circuits/lore';
 import { circuitIconSrc } from '@/lib/assets/f1-icons';
 import { getMedia } from '@/lib/media/read';
+import { cacheSeasonPage } from '@/lib/cache/pageCache';
 import { getCircuitTelemetry } from '@/lib/data/circuitTelemetry';
 import { TelemetryTrace } from '@/components/circuit/TelemetryTrace';
 import { SpeedProfile } from '@/components/circuit/SpeedProfile';
@@ -44,7 +45,7 @@ interface PageProps {
 }
 
 /** Cached per URL, rebuilt at most every hour. */
-export const revalidate = 3600;
+export const revalidate = 86400;
 
 /** No build-time prerender: each URL is rendered on its first request, then served from the cache. */
 export function generateStaticParams() {
@@ -80,6 +81,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function CircuitDetailPage({ params }: PageProps) {
   const { id, locale } = await params;
   setRequestLocale(locale);
+  await cacheSeasonPage(CURRENT_SEASON);
   const t = await getTranslations({ locale, namespace: 'ui.circuit' });
   const [circuit, results, weather, circuitMedia, telemetry, replayEntry] = await Promise.all([
     getCircuitDetail(id),

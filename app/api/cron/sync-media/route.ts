@@ -5,7 +5,7 @@
  * stores it (WebP variants in the `media` bucket, metadata in `media_assets`).
  * Incremental: discovers new seasons/entities from Jolpica, then processes only
  * the rows that are DUE, inside a time budget. With nothing due it is one cheap
- * query, so it is scheduled hourly until the initial backlog is done.
+ * query, so a run costs little; it is scheduled every six hours.
  *
  * - Auth: Authorization: Bearer ${CRON_SECRET} (legacy CRON_SECRET_KEY also accepted)
  * - Optional `?only=driver:norris,team:ferrari` re-runs specific entities that are due.
@@ -18,6 +18,8 @@ import { isCronAuthorized, isCronTriggerAllowed } from '@/lib/cronAuth';
 import { isMissingMediaTables } from '@/lib/media/errors';
 import { isMediaEntityType, isValidMediaKey } from '@/lib/media/keys';
 import { runMediaSync } from '@/lib/media/sync';
+import { CACHE_TAGS } from '@/lib/cache/pageCache';
+import { revalidatePages } from '@/lib/cache/revalidate';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -57,6 +59,8 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     console.log(
       `[sync-media] resolved=${report.resolved} unchanged=${report.unchanged} missing=${report.missing} errors=${report.errors} due=${report.due} stopped=${report.stopReason ?? 'no'} in ${report.durationMs}ms`,
     );
+    // New images show on current-season and machinery pages now; archive pages pick them up when they expire.
+    if (report.resolved > 0) revalidatePages('sync-media', [CACHE_TAGS.currentSeason, CACHE_TAGS.media]);
     return NextResponse.json(report);
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);

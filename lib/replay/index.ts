@@ -1,3 +1,4 @@
+import { expirePageSoon } from '@/lib/cache/pageCache';
 import { getBuiltinMexicoIndexEntry } from './builtinFixture';
 import { ReplayIndexSchema, type ReplayIndex, type ReplayIndexEntry } from './pack';
 
@@ -12,6 +13,7 @@ import { ReplayIndexSchema, type ReplayIndex, type ReplayIndexEntry } from './pa
 
 export const REPLAY_BUCKET = 'replay';
 const INDEX_FETCH_TIMEOUT_MS = 3_500;
+const INDEX_MAX_AGE_S = 86_400;
 
 function replayPublicOrigin(): string | null {
   const raw = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
@@ -57,7 +59,11 @@ export function replayObjectPublicUrl(objectPath: string): string | null {
   }
 }
 
-export async function getReplayIndex(season: number): Promise<ReplayIndex> {
+/**
+ * Published packs of a season. `maxAge` (seconds) also caps the lifetime of the page that calls this, so only
+ * the live surface asks for a short one.
+ */
+export async function getReplayIndex(season: number, maxAge: number = INDEX_MAX_AGE_S): Promise<ReplayIndex> {
   const fallbackPacks: ReplayIndexEntry[] = [];
   const builtin = getBuiltinMexicoIndexEntry();
   if (season === 2026) {
@@ -77,10 +83,12 @@ export async function getReplayIndex(season: number): Promise<ReplayIndex> {
   try {
     const res = await fetch(indexUrl, {
       signal: ctrl.signal,
-      next: { revalidate: 60 },
+      next: { revalidate: maxAge },
       redirect: 'error',
     });
     if (!res.ok) {
+      // 4xx means no index has been published, which is a normal state.
+      if (res.status >= 500) await expirePageSoon();
       return { v: 1, season, packs: fallbackPacks };
     }
     const raw: unknown = await res.json();
@@ -101,6 +109,7 @@ export async function getReplayIndex(season: number): Promise<ReplayIndex> {
     return { v: 1, season, packs: merged };
   } catch {
     // Fail soft on Storage/network outage: callers render fallback or built-in pack cleanly.
+    await expirePageSoon();
     return { v: 1, season, packs: fallbackPacks };
   } finally {
     clearTimeout(timer);

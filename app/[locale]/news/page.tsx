@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { getLatestNews } from '@/lib/data/news';
+import { CACHE_TAGS, setPageCache } from '@/lib/cache/pageCache';
 import { PageShell } from '@/components/layout/BentoGrid';
 import { Link } from '@/i18n/routing';
 import { hasRealImage, sortWireByTime } from '@/lib/news/categories';
@@ -35,11 +36,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 // DB-backed (news_stories, filled by the sync-news cron) — no live RSS on the request path. Cached, rebuilt at
 // most every 5 minutes and right after each sync-news run.
-export const revalidate = 300;
+export const revalidate = 21600;
 
 export default async function NewsPage({ params }: PageProps) {
   const { locale } = await params;
   setRequestLocale(locale);
+  await setPageCache({ tags: [CACHE_TAGS.news], maxAge: revalidate });
   const t = await getTranslations({ locale, namespace: 'ui.news.page' });
   const news = await getLatestNews(80, { includeImageless: true });
 

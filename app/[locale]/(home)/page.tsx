@@ -60,10 +60,11 @@ import { BentoCard } from '@/components/bento/BentoCard';
 
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { formatDate, raceName, circuitName } from '@/lib/i18n/format';
+import { CACHE_TAGS, secondsToNextPhase, setPageCache } from '@/lib/cache/pageCache';
 import { localizedAlternates } from '@/lib/seo';
 
-/** Cached per URL, rebuilt at most every minute. */
-export const revalidate = 60;
+/** Upper bound; data changes and the next session boundary rebuild it earlier (lib/cache/pageCache.ts). */
+export const revalidate = 7200;
 
 export async function generateMetadata({
   params,
@@ -101,6 +102,11 @@ async function HomeHeroBlock({ locale }: { locale: string }) {
   const renderNowMs = nowMs();
   const now = new Date(renderNowMs);
   const races = getRacesFromCalendar(calendarData);
+
+  await setPageCache({
+    tags: [CACHE_TAGS.currentSeason, CACHE_TAGS.news],
+    maxAge: secondsToNextPhase(races, renderNowMs, revalidate),
+  });
 
   // Check if a currently-live round already has a published classification so
   // hero, ticker, and winner card agree on race completion.

@@ -11,10 +11,11 @@ import { GlossaryExplorer } from '@/components/glossary/GlossaryExplorer';
 import { PointsSystemPanel } from '@/components/glossary/PointsSystemPanel';
 import { RegulationErasPanel } from '@/components/glossary/RegulationErasPanel';
 import { TyreThermalWindows } from '@/components/glossary/TyreThermalWindows';
+import { cacheSeasonPage } from '@/lib/cache/pageCache';
 import { localizedAlternates } from '@/lib/seo';
 
-/** Cached per URL, rebuilt at most once an hour so the Points ceiling follows the live calendar. */
-export const revalidate = 3600;
+/** Upper bound; the Points ceiling follows the live calendar through the current-season tag. */
+export const revalidate = 2592000;
 
 export async function generateMetadata({
   params,
@@ -44,6 +45,7 @@ export async function generateMetadata({
 export default async function TechGlossaryPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
+  await cacheSeasonPage(CURRENT_SEASON);
   const t = await getTranslations({ locale, namespace: 'ui.glossary' });
   const glossaryTerms = getGlossaryTerms(locale);
   const TYRE_COMPOUNDS = getTyreCompounds(locale);

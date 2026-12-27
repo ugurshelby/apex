@@ -10,10 +10,12 @@ import { PageShell } from '@/components/layout/BentoGrid';
 import { NextCircuitHero } from '@/components/circuit/NextCircuitHero';
 import { CircuitsDirectory } from '@/components/circuit/CircuitsDirectory';
 import { getMediaBatch } from '@/lib/media/read';
+import { CURRENT_SEASON } from '@/lib/f1Calendar';
+import { cacheSeasonPage } from '@/lib/cache/pageCache';
 import { getCircuitFacts } from '@/data/circuits/facts';
 import { localizedAlternates } from '@/lib/seo';
 
-export const revalidate = 900;
+export const revalidate = 86400;
 
 export async function generateMetadata({
   params,
@@ -41,6 +43,7 @@ export async function generateMetadata({
 export default async function CircuitsPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
+  await cacheSeasonPage(CURRENT_SEASON);
   const t = await getTranslations({ locale, namespace: 'ui.circuit' });
   const [races, cards] = await Promise.all([getCurrentSeasonRaces(), getCurrentSeasonCircuitCards()]);
 

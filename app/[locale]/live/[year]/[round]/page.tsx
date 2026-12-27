@@ -7,6 +7,7 @@ import { RaceCentre } from '@/components/race/RaceCentre';
 import { SeasonStrip } from '@/components/race/SeasonStrip';
 import { fetchSeasonSnapshotTyped } from '@/lib/data/f1';
 import { isLiveReplayDisabled } from '@/lib/env';
+import { cacheSeasonPage } from '@/lib/cache/pageCache';
 import { CURRENT_SEASON, F1_SEASON_MIN } from '@/lib/f1Calendar';
 import { getRacesFromCalendar } from '@/lib/f1/mrdata';
 import { raceName as localRaceName } from '@/lib/i18n/format';
@@ -14,8 +15,8 @@ import { getReplayIndex } from '@/lib/replay/index';
 import { getCachedReplayFrame, loadReplayPack } from '@/lib/replay/store';
 import { localizedAlternates } from '@/lib/seo';
 
-/** Cached per URL, rebuilt at most every 5 minutes (Faz 32 / §8.1). */
-export const revalidate = 300;
+/** Upper bound for finished seasons; current-season pages are tagged below. */
+export const revalidate = 2592000;
 export const dynamicParams = true;
 
 export function generateStaticParams() {
@@ -65,6 +66,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function LiveRoundReplayPage({ params }: PageProps) {
   const resolved = await params;
   const { locale } = resolved;
+  // Before notFound(): next year's 404 must not outlive New Year.
+  await cacheSeasonPage(Number(resolved.year));
   const parsed = parseParams(resolved);
   if (!parsed) notFound();
 

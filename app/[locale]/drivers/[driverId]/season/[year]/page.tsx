@@ -5,7 +5,7 @@
  */
 export { default, generateMetadata } from '../../page';
 
-export const revalidate = 600;
+export const revalidate = 2592000;
 
 export function generateStaticParams() {
   return [];

@@ -18,12 +18,13 @@ import { getRacesFromCalendar, nowMs } from '@/lib/f1/mrdata';
 import { raceName as localRaceName } from '@/lib/i18n/format';
 import { isLiveReplayDisabled, parseOpenF1Credentials } from '@/lib/env';
 import { getReplayIndex } from '@/lib/replay/index';
+import { CACHE_TAGS, secondsToNextPhase, setPageCache } from '@/lib/cache/pageCache';
 import { resolveMode } from '@/lib/replay/mode';
 import { getCachedReplayFrame, loadReplayPack } from '@/lib/replay/store';
 import { localizedAlternates } from '@/lib/seo';
 
-/** Cached per URL, rebuilt at most every 60 seconds (Faz 32 / §8.1). */
-export const revalidate = 60;
+/** Upper bound; data changes and the next session boundary rebuild it earlier (lib/cache/pageCache.ts). */
+export const revalidate = 3600;
 
 interface PageProps {
   params: Promise<{ locale: string }>;
@@ -59,9 +60,10 @@ export default async function LivePage({ params }: PageProps) {
   const renderNowMs = nowMs();
   const [calendarData, index] = await Promise.all([
     fetchSeasonSnapshotTyped(CURRENT_SEASON, 'calendar'),
-    getReplayIndex(CURRENT_SEASON),
+    getReplayIndex(CURRENT_SEASON, revalidate),
   ]);
   const races = getRacesFromCalendar(calendarData);
+  await setPageCache({ tags: [CACHE_TAGS.currentSeason], maxAge: secondsToNextPhase(races, renderNowMs, revalidate) });
   const currentRace = getLiveOrNextRace(races, new Date(renderNowMs));
   const sessionChips = weekendSessionChips(currentRace, locale);
   const activeSession = getActiveWeekendSession(sessionChips, renderNowMs, { isHistorical: false });

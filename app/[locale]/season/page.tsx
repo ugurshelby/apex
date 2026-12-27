@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { getSeasonData } from '@/lib/data/f1';
 import { getMediaBatch } from '@/lib/media/read';
+import { cacheSeasonPage } from '@/lib/cache/pageCache';
 import { CURRENT_SEASON, F1_SEASON_MIN, getNextRace } from '@/lib/f1Calendar';
 import { PageShell, BentoGrid } from '@/components/layout/BentoGrid';
 import { SeasonTitleFightHero } from '@/components/season/SeasonTitleFightHero';
@@ -16,8 +17,8 @@ import { LatestRaceCard } from '@/components/home/LatestRaceCard';
 import { localizedAlternates } from '@/lib/seo';
 import { FilmGrain } from '@/components/layout/FilmGrain';
 
-/** Cached per URL, rebuilt at most every 5 minutes. */
-export const revalidate = 300;
+/** Upper bound; rebuilt earlier when the season data changes. */
+export const revalidate = 86400;
 
 export async function generateMetadata({
   params,
@@ -45,6 +46,7 @@ export async function generateMetadata({
 export default async function SeasonPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
+  await cacheSeasonPage(CURRENT_SEASON);
   const t = await getTranslations({ locale, namespace: 'ui.pages.season' });
   const seasonData = await getSeasonData(CURRENT_SEASON);
   const { standings, constructors, races, raceSummaries, highlights, recap, evolutionSeries, driverStats, constructorStats } = seasonData;

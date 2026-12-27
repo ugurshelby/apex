@@ -131,7 +131,7 @@ Gerçek veride yakalanan tuzaklar (testlerle sabitlendi): Ferrari logosu aramas�
 
 ## 5. Senkronizasyon (cron)
 
-Route: `app/api/cron/sync-media` · Zamanlama: saatlik, **QStash** (`apex-sync-media`, `41 * * * *`; kurulum `npm run qstash:sync`, bkz. `apex-reference.md` "Zamanlayıcı"); yedek olarak GitHub Actions (`.github/workflows/sync-media.yml`, `17 * * * *`, GitHub bunu ~5 kez/gün çalıştırır). `vercel.json`'da değil çünkü Vercel Hobby cron'ları günde bir kez çalışır ve saatlik ifade deploy'u reddeder · `maxDuration=300`, iş bütçesi 240 sn. Migration uygulanana kadar route `200 {skipped:true}` döner (workflow kırmızı olmaz).
+Route: `app/api/cron/sync-media` · Zamanlama: 6 saatte bir, **QStash** (`apex-sync-media`, `41 */6 * * *`; kurulum `npm run qstash:sync`, bkz. `apex-reference.md` "Zamanlayıcı"); yedek olarak GitHub Actions (`.github/workflows/sync-media.yml`, `17 * * * *`, GitHub bunu ~5 kez/gün çalıştırır). `vercel.json`'da değil çünkü Vercel Hobby cron'ları günde bir kez çalışır ve saatlik ifade deploy'u reddeder · `maxDuration=300`, iş bütçesi 240 sn. Migration uygulanana kadar route `200 {skipped:true}` döner (workflow kırmızı olmaz).
 
 - **Auth:** `Authorization: Bearer <CRON_SECRET>` (`isCronAuthorized`, fail-closed) + `isCronTriggerAllowed` (60 sn alt sınır).
 - **Keşif:** Jolpica'dan sezon başına pilot/takım/pist listesi. En yeni sezon her çalışmada, eski sezonlar çalışma başına en fazla 2 tane geriye doğru (2018'e kadar). Ek olarak ikonik araçlar ve tarihî pistler (`data/media/curated.ts`). **Yeni sezon (2027, 2028…) için kod değişikliği gerekmez.**

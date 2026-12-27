@@ -7,6 +7,8 @@ import { SITE_NAME, siteUrl, localizedAlternates } from '@/lib/seo';
 import { teamThemeVars } from '@/lib/theme';
 import { getNewsForEntity } from '@/lib/data/news';
 import { getMedia, getMediaBatch } from '@/lib/media/read';
+import { cacheSeasonPage } from '@/lib/cache/pageCache';
+import { CURRENT_SEASON } from '@/lib/f1Calendar';
 import { carKey } from '@/lib/media/keys';
 import { countryName, formatNumber } from '@/lib/i18n/format';
 import { BentoGrid } from '@/components/layout/BentoGrid';
@@ -30,7 +32,7 @@ import { MachineryCrossLink } from '@/components/machinery/MachineryCrossLink';
  * Cached per URL, rebuilt at most every 10 minutes. `?season=` reaches this
  * page as the `year` param of the `season/[year]` variant route (proxy rewrite), never as searchParams.
  */
-export const revalidate = 600;
+export const revalidate = 2592000;
 
 export function generateStaticParams() {
   return [];
@@ -74,6 +76,8 @@ export default async function TeamProfilePage({ params }: PageProps) {
   const { constructorId, locale, year } = await params;
   setRequestLocale(locale);
   const view = await getTeamView(constructorId, parseSeason(year));
+  // An unknown id can be a mid-season debut, so its 404 follows the current season.
+  await cacheSeasonPage(view?.year ?? CURRENT_SEASON);
   if (!view) notFound();
 
   const t = await getTranslations({ locale, namespace: 'history' });

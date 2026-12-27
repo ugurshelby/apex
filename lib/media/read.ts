@@ -2,6 +2,7 @@ import { cache } from 'react';
 import { isValidMediaKey } from '@/lib/media/keys';
 import { MEDIA_BUCKET } from '@/lib/media/repo';
 import { TEAM_LOGOS_ENABLED, type MediaEntityType } from '@/lib/media/types';
+import { expirePageSoon } from '@/lib/cache/pageCache';
 import { getSupabaseClient } from '@/lib/supabase';
 
 /**
@@ -164,6 +165,7 @@ export async function getMediaBatch(type: MediaEntityType, keys: string[]): Prom
     }
   } catch (err) {
     console.warn(`[media] read failed for ${type} (${keys.length} keys), serving placeholders: ${String(err)}`);
+    await expirePageSoon();
   }
   return out;
 }

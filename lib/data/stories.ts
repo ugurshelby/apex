@@ -7,6 +7,7 @@
  * pages don't touch the jsonb shape directly.
  */
 
+import { expirePageSoon } from '@/lib/cache/pageCache';
 import { getSupabaseClient } from '@/lib/supabase';
 import type { StoryRow } from '@/types/database';
 import type { StoryBlock, StoryContentJson } from '@/data/stories/types';
@@ -89,8 +90,10 @@ export async function getPublishedStories(): Promise<Story[]> {
     if (!result.error && result.data && result.data.length > 0) {
       return (result.data as StoryRow[]).map(parseContent);
     }
+    if (result.error) await expirePageSoon();
   } catch {
     // Supabase unavailable; fall through to static content
+    await expirePageSoon();
   }
 
   // Fallback to static tracked story records
@@ -116,6 +119,8 @@ export async function getStoryBySlug(slug: string): Promise<Story | null> {
   } catch {
     // Supabase unavailable; fall through to static record
   }
+  // Not in the database or not readable: a story published later must not stay a 404.
+  await expirePageSoon();
 
   const idx = storyContent.findIndex((s) => s.slug === slug);
   return idx >= 0 ? staticStoryToStory(slug, idx) : null;
@@ -133,12 +138,14 @@ export async function getStorySitemapEntries(): Promise<StorySitemapEntry[]> {
     const { result } = await timed(async () =>
       supabase.from('stories').select('slug, updated_at').eq('published', true),
     );
+    if (result.error) await expirePageSoon();
     if (result.error || !result.data?.length) return [];
     return (result.data as Array<{ slug: string; updated_at: string }>).map((r) => ({
       slug: r.slug,
       updatedAt: r.updated_at,
     }));
   } catch {
+    await expirePageSoon();
     return [];
   }
 }

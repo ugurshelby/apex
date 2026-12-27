@@ -7,7 +7,7 @@
 import { getPublishedStories } from '@/lib/data/stories';
 import { absoluteUrl, SITE_NAME, SITE_TAGLINE } from '@/lib/seo';
 
-export const revalidate = 900;
+export const revalidate = 21600;
 
 function escapeXml(value: string): string {
   return value
@@ -60,7 +60,7 @@ ${items}
   return new Response(xml, {
     headers: {
       'Content-Type': 'application/rss+xml; charset=utf-8',
-      'Cache-Control': 's-maxage=900, stale-while-revalidate=3600',
+      'Cache-Control': 's-maxage=21600, stale-while-revalidate=86400',
     },
   });
 }

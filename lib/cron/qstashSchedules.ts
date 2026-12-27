@@ -11,8 +11,8 @@
  * fails when the worst case exceeds 60% of the free daily quota, so adding a schedule cannot silently push the
  * project over the limit.
  *
- * Live state (2026-11-05): the live schedules carry the `apex-*` ids, use GET, and have the same cron and retries as
- * the list below (checked against the QStash console).
+ * Frequencies were cut on 2026-12-27 after the Vercel Hobby CPU limit was exceeded. The live schedules follow this
+ * list only after `npm run qstash:sync` has been run.
  */
 
 export const QSTASH_FREE_LIMITS = { messagesPerDay: 1000, activeSchedules: 10 } as const;
@@ -38,7 +38,7 @@ export const QSTASH_SCHEDULES: readonly QStashSchedule[] = [
   {
     id: 'apex-notify-sessions',
     path: '/api/cron/notify-sessions',
-    cron: '*/5 * * * *',
+    cron: '*/30 * * * *',
     retries: 0,
     timeout: '30s',
     purpose: 'Post-race watchdog (missing race stories / replay pack checks)',
@@ -55,7 +55,7 @@ export const QSTASH_SCHEDULES: readonly QStashSchedule[] = [
   {
     id: 'apex-sync-news',
     path: '/api/cron/sync-news',
-    cron: '11 * * * *',
+    cron: '11 */3 * * *',
     retries: 1,
     timeout: '5m',
     purpose: 'RSS -> clustered stories -> EN/TR brief',
@@ -63,7 +63,7 @@ export const QSTASH_SCHEDULES: readonly QStashSchedule[] = [
   {
     id: 'apex-sync-media',
     path: '/api/cron/sync-media',
-    cron: '41 * * * *',
+    cron: '41 */6 * * *',
     retries: 1,
     timeout: '5m',
     purpose: 'Wikimedia -> license-checked images -> Supabase Storage (incremental, 215 s budget)',

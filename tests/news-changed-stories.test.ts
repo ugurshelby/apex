@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countChangedStories } from '@/lib/news/stories';
+import { changedStories } from '@/lib/news/stories';
 import type { NewsStoryRow } from '@/types/database';
 
 const base: NewsStoryRow = {
@@ -16,7 +16,9 @@ const base: NewsStoryRow = {
   cached_at: '2026-10-29T01:00:00.000Z',
 } as NewsStoryRow;
 
-describe('countChangedStories (cache revalidation after sync-news)', () => {
+const countChangedStories = (rows: NewsStoryRow[], existing: NewsStoryRow[]) => changedStories(rows, existing).length;
+
+describe('changedStories (cache revalidation after sync-news)', () => {
   it('ignores rows that only differ in storage form (jsonb key order, timestamp format, cached_at)', () => {
     const stored = {
       ...base,

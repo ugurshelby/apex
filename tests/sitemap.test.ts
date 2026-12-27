@@ -44,9 +44,9 @@ describe('sitemap', () => {
     expect(urls.some((u) => u.endsWith('/news/stale'))).toBe(false);
   });
 
-  it('adds archive driver and team pages once, without repeating current-standings ids', async () => {
+  it('lists current drivers and teams but not the all-time archive (crawl cost)', async () => {
     const urls = (await sitemap()).map((e) => e.url);
-    expect(urls.filter((u) => /\/drivers\/[^/]+$/.test(u)).length).toBeGreaterThan(800);
+    expect(urls.filter((u) => /\/drivers\/[^/]+$/.test(u))).toHaveLength(1);
     expect(urls.some((u) => u.endsWith('/drivers/max-verstappen'))).toBe(false);
     expect(urls.some((u) => u.endsWith('/drivers/max_verstappen'))).toBe(true);
     expect(urls.some((u) => u.endsWith('/teams/red-bull'))).toBe(false);

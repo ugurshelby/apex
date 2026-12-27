@@ -31,7 +31,7 @@ import {
   hasSprintResults,
   type MRData,
 } from '@/lib/f1/sources/jolpica';
-import { upsertF1Snapshot } from '@/lib/f1Ingest';
+import { PAGE_REFRESH_KEY, storedDataDiffers, upsertF1Snapshot } from '@/lib/f1Ingest';
 import type { Json, SnapshotType } from '@/types/database';
 
 export type RefreshableSnapshotType = Extract<
@@ -89,7 +89,12 @@ export async function refreshSnapshot(target: RefreshTarget): Promise<boolean> {
   try {
     const data = await fetchFresh(target);
     if (!data) return false;
-    await upsertF1Snapshot(target.season, target.round, target.type, data as unknown as Json, 'jolpica');
+    const { season, round, type } = target;
+    const fresh = data as unknown as Record<string, Json>;
+    // Cache tags cannot be dropped from a page render. New content is marked instead, so the next sync-f1 run
+    // sees a difference, stores the clean row and drops the pages that still show the old one.
+    const changed = await storedDataDiffers(season, round, type, fresh);
+    await upsertF1Snapshot(season, round, type, changed ? { ...fresh, [PAGE_REFRESH_KEY]: true } : fresh, 'jolpica');
     return true;
   } catch (err) {
     console.warn(

@@ -7,6 +7,7 @@ import { SITE_NAME, siteUrl, localizedAlternates } from '@/lib/seo';
 import { teamThemeVars } from '@/lib/theme';
 import { getNewsForEntity } from '@/lib/data/news';
 import { getMedia } from '@/lib/media/read';
+import { cacheSeasonPage } from '@/lib/cache/pageCache';
 import nextDynamic from 'next/dynamic';
 import { BentoGrid } from '@/components/layout/BentoGrid';
 import { BentoCard } from '@/components/bento/BentoCard';
@@ -45,10 +46,10 @@ const RelatedNewsList = nextDynamic(
 );
 
 /**
- * Cached per URL, rebuilt at most every 10 minutes. `?season=` reaches this
+ * Cached per URL; current-season views are tagged and rebuilt when the data changes, archive views last a month. `?season=` reaches this
  * page as the `year` param of the `season/[year]` variant route (proxy rewrite), never as searchParams.
  */
-export const revalidate = 600;
+export const revalidate = 2592000;
 
 export function generateStaticParams() {
   return [];
@@ -155,6 +156,8 @@ export default async function DriverProfilePage({ params }: PageProps) {
   const { driverId, locale, year } = await params;
   setRequestLocale(locale);
   const view = await getDriverView(driverId, parseSeason(year), locale);
+  // An unknown id can be a mid-season debut, so its 404 follows the current season.
+  await cacheSeasonPage(view?.year ?? CURRENT_SEASON);
   if (!view) notFound();
 
   const t = await getTranslations({ locale, namespace: 'history' });

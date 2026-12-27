@@ -4,6 +4,7 @@ import { PageShell } from '@/components/layout/BentoGrid';
 import { getAllMachineryCars } from '@/data/machinery/cars';
 import { MachineryCard } from '@/components/machinery/MachineryCard';
 import { getMediaBatch } from '@/lib/media/read';
+import { CACHE_TAGS, setPageCache } from '@/lib/cache/pageCache';
 import { localizedAlternates } from '@/lib/seo';
 
 interface PageProps {
@@ -39,11 +40,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 /** Car photos come from the media table: cached, rebuilt at most every hour. */
-export const revalidate = 3600;
+export const revalidate = 2592000;
 
 export default async function MachineryPage({ params }: PageProps) {
   const { locale } = await params;
   setRequestLocale(locale);
+  await setPageCache({ tags: [CACHE_TAGS.media], maxAge: revalidate });
   const isTr = locale === 'tr';
   const tI = await getTranslations({ locale, namespace: 'ui.machinery.index' });
   const cars = getAllMachineryCars();

@@ -3,6 +3,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { getSeasonData } from '@/lib/data/f1';
 import { getMediaBatch } from '@/lib/media/read';
+import { cacheSeasonPage } from '@/lib/cache/pageCache';
 import { CURRENT_SEASON, F1_SEASON_MIN, getNextRace } from '@/lib/f1Calendar';
 import { PageShell, BentoGrid } from '@/components/layout/BentoGrid';
 import { SeasonTitleFightHero } from '@/components/season/SeasonTitleFightHero';
@@ -33,7 +34,7 @@ import { getTitleDecision } from '@/lib/data/pulse';
 import { resolveTeamUiColor } from '@/config/team-colors';
 
 /** Cached per URL, rebuilt at most every 5 minutes. */
-export const revalidate = 300;
+export const revalidate = 2592000;
 
 /** No build-time prerender: each URL is rendered on its first request, then served from the cache. */
 export function generateStaticParams() {
@@ -75,6 +76,8 @@ export default async function HistoricalSeasonPage({ params }: PageProps) {
   const t = await getTranslations({ locale, namespace: 'ui.pages' });
   const year = Number(yearStr);
 
+  // Before notFound(): next year's 404 must not outlive New Year.
+  await cacheSeasonPage(year);
   if (!Number.isInteger(year) || year < F1_SEASON_MIN || year > CURRENT_SEASON) {
     notFound();
   }

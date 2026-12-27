@@ -62,6 +62,7 @@ import {
 import { buildSeasonHeadToHead, type TeamHeadToHead } from '@/lib/f1/headToHead';
 import { readPublicJson } from '@/lib/data/fs';
 import { isRefreshable, scheduleSnapshotRefresh } from '@/lib/data/snapshotRefresh';
+import { expirePageSoon } from '@/lib/cache/pageCache';
 
 /** Ergast/Jolpica envelope — kept as opaque Json; UI consumes the shape directly. */
 export type MrData = { MRData?: Record<string, unknown> } & Record<string, unknown>;
@@ -135,8 +136,10 @@ async function fetchDbSnapshotRow(
     if (!result.error && result.data?.data && hasMrData(result.data.data)) {
       return result.data;
     }
+    if (result.error) await expirePageSoon();
   } catch (err) {
     logFallback('supabase f1_snapshots', 'static', (err as Error).message);
+    await expirePageSoon();
   }
   return null;
 }
@@ -277,7 +280,10 @@ export const fetchSeasonSnapshotTyped = cache(async function fetchSeasonSnapshot
         if (canServeStale(row.fetched_at)) {
           // Stale-while-revalidate: serve now, refresh after the response.
           // Standings are not refreshable here (the cron owns leader-change pushes).
-          if (isRefreshable(type)) scheduleSnapshotRefresh({ season, type, round: null });
+          if (isRefreshable(type)) {
+            scheduleSnapshotRefresh({ season, type, round: null });
+            await expirePageSoon();
+          }
           return row.data as MrData;
         }
         const live = await fetchLiveSeasonSnapshot(season, type, `${type} stale`);
@@ -318,6 +324,7 @@ export async function fetchRoundSnapshot(
       if (isRoundSnapshotStale(type, round, row.fetched_at, races)) {
         if (canServeStale(row.fetched_at)) {
           scheduleSnapshotRefresh({ season, type, round });
+          await expirePageSoon();
           return row.data as MrData;
         }
         const live = await fetchLiveRoundSnapshot(season, round, type, `${type} r${round} stale`);
@@ -530,9 +537,11 @@ async function fetchFinishedRoundSnapshots(
       }
     } else if (error) {
       logFallback('f1_snapshots batch', 'per-round fallback', error.message);
+      await expirePageSoon();
     }
   } catch (err) {
     logFallback('f1_snapshots batch', 'per-round fallback', (err as Error).message);
+    await expirePageSoon();
     // batchMap stays empty → every round falls through to the per-round path below
   }
 

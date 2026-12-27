@@ -11,7 +11,8 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: '*',
       allow: ['/', '/about', '/media-sources'],
-      disallow: ['/api/cron/', '/api/'],
+      // `?season=` views are variants of a canonical page: thousands of URLs, each a separate render.
+      disallow: ['/api/cron/', '/api/', '/*?season=', '/*&season='],
     },
     sitemap: `${base}/sitemap.xml`,
     host: base,

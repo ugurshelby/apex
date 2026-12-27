@@ -5,7 +5,7 @@ import { localizedAlternates } from '@/lib/seo';
 import { PageShell, BentoGrid } from '@/components/layout/BentoGrid';
 import { StoryCard } from '@/components/anthology/StoryCard';
 
-export const revalidate = 900;
+export const revalidate = 86400;
 
 interface PageProps {
   params: Promise<{ locale: string }>;

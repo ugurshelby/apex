@@ -5,6 +5,7 @@
  * a throw, so a page without a story simply draws no story section.
  */
 
+import { expirePageSoon } from '@/lib/cache/pageCache';
 import { getSupabaseClient } from '@/lib/supabase';
 import type { LapPositionsSnapshot } from '@/lib/f1/raceEvents';
 import type { RaceStoryRow, RaceStorySession } from '@/types/database';
@@ -25,11 +26,13 @@ export async function getRaceStory(
       .maybeSingle();
     if (error) {
       console.warn(`[race_stories] read failed (${tag}): ${error.message}`);
+      await expirePageSoon();
       return null;
     }
     return data;
   } catch (err) {
     console.warn(`[race_stories] read failed (${tag}):`, err instanceof Error ? err.message : err);
+    await expirePageSoon();
     return null;
   }
 }
@@ -49,7 +52,10 @@ export async function getRoundLapPositions(
       .eq('type', 'lap_positions')
       .maybeSingle();
     if (error || !data) {
-      if (error) console.warn(`[lap_positions] read failed (${tag}): ${error.message}`);
+      if (error) {
+        console.warn(`[lap_positions] read failed (${tag}): ${error.message}`);
+        await expirePageSoon();
+      }
       return null;
     }
     const raw = data.data as { drivers?: unknown; laps?: unknown } | null;
@@ -57,6 +63,7 @@ export async function getRoundLapPositions(
     return raw as unknown as LapPositionsSnapshot;
   } catch (err) {
     console.warn(`[lap_positions] read failed (${tag}):`, err instanceof Error ? err.message : err);
+    await expirePageSoon();
     return null;
   }
 }

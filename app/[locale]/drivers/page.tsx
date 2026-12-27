@@ -4,7 +4,7 @@ import GridPage from '@/app/[locale]/grid/page';
 import { localizedAlternates } from '@/lib/seo';
 
 /** Cached per URL, rebuilt at most every 10 minutes. */
-export const revalidate = 600;
+export const revalidate = 2592000;
 
 export async function generateMetadata({
   params,

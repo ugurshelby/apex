@@ -8,6 +8,7 @@ import { TechnicalDossier } from '@/components/profile/TechnicalDossier';
 import { getMachineryCar } from '@/data/machinery/cars';
 import { MachineryVisual } from '@/components/machinery/MachineryVisual';
 import { getMedia } from '@/lib/media/read';
+import { CACHE_TAGS, setPageCache } from '@/lib/cache/pageCache';
 import { localizedAlternates, vehicleJsonLd } from '@/lib/seo';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { formatPercent } from '@/lib/i18n/format';
@@ -17,7 +18,7 @@ interface PageProps {
 }
 
 /** Cached per URL, rebuilt at most every hour. */
-export const revalidate = 3600;
+export const revalidate = 2592000;
 
 /** No build-time prerender: each URL is rendered on its first request, then served from the cache. */
 export function generateStaticParams() {
@@ -57,6 +58,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function MachineryDetailPage({ params }: PageProps) {
   const { id, locale } = await params;
   setRequestLocale(locale);
+  await setPageCache({ tags: [CACHE_TAGS.media], maxAge: revalidate });
   const car = getMachineryCar(id);
   if (!car) notFound();
 

@@ -154,11 +154,13 @@ export async function loadSnapshotFetchTimes(season: number): Promise<SnapshotFe
   try {
     const db = getSupabaseAdmin();
     const { data, error } = await db.from('f1_snapshots')
-      .select('round, type, fetched_at')
+      .select('round, type, fetched_at, refreshed:data->pageRefreshed')
       .eq('season', season)
       .eq('source', 'jolpica');
     if (error || !Array.isArray(data)) return times;
-    for (const row of data as Array<{ round: number | null; type: SnapshotType; fetched_at: string }>) {
+    for (const row of data as Array<{ round: number | null; type: SnapshotType; fetched_at: string; refreshed?: Json }>) {
+      // Not settled until sync-f1 has stored it itself and dropped the pages (PAGE_REFRESH_KEY).
+      if (row.refreshed === true) continue;
       const ms = Date.parse(row.fetched_at);
       if (Number.isFinite(ms)) times.set(snapshotKey(row.round, row.type), ms);
     }
@@ -202,8 +204,34 @@ export async function runBounded<T>(
 
 export interface IngestStats {
   upserted: number;
+  /** Rows whose stored content was replaced by different content (a re-fetch of the same data does not count). */
+  changed?: number;
   skipped: number;
   errors: string[];
+}
+
+/** Top-level key on a row written by a page refresh; sync-f1 has not dropped the cached pages for it yet. */
+export const PAGE_REFRESH_KEY = 'pageRefreshed';
+
+/** JSON text with sorted object keys: Postgres `jsonb` does not keep the key order it was given. */
+export function canonicalJson(value: unknown): string {
+  return JSON.stringify(value, (_key, v: unknown) =>
+    v !== null && typeof v === 'object' && !Array.isArray(v)
+      ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+      : v,
+  );
+}
+
+/** Does the stored row differ from `data`? An unreadable row counts as different, so pages are never left stale. */
+export async function storedDataDiffers(season: number, round: number | null, type: SnapshotType, data: Json): Promise<boolean> {
+  try {
+    const query = getSupabaseAdmin().from('f1_snapshots').select('data').eq('season', season).eq('type', type);
+    const { data: row, error } = await (round === null ? query.is('round', null) : query.eq('round', round)).maybeSingle();
+    if (error || !row) return true;
+    return canonicalJson(row.data) !== canonicalJson(data);
+  } catch {
+    return true;
+  }
 }
 
 /** Ingest a season-level snapshot (round=null). Returns stats delta. */
@@ -215,8 +243,10 @@ export async function ingestSeasonSnapshot(
   stats: IngestStats,
 ): Promise<void> {
   try {
+    const changed = await storedDataDiffers(season, null, type, data);
     await upsertF1Snapshot(season, null, type, data, source);
     stats.upserted++;
+    if (changed) stats.changed = (stats.changed ?? 0) + 1;
   } catch (err) {
     stats.errors.push(`${type} ${season}: ${err instanceof Error ? err.message : String(err)}`);
   }
@@ -232,8 +262,10 @@ export async function ingestRoundSnapshot(
   stats: IngestStats,
 ): Promise<void> {
   try {
+    const changed = await storedDataDiffers(season, round, type, data);
     await upsertF1Snapshot(season, round, type, data, source);
     stats.upserted++;
+    if (changed) stats.changed = (stats.changed ?? 0) + 1;
   } catch (err) {
     stats.errors.push(
       `${type} ${season}/${round}: ${err instanceof Error ? err.message : String(err)}`,

@@ -269,7 +269,7 @@ export async function buildStoryRows(
 const sourceUrls = (r: NewsStoryRow) => (r.sources ?? []).map((x) => x.url).join('|');
 
 /** Built rows that are new or differ from the stored row in anything a page shows (cache revalidation). */
-export function countChangedStories(rows: NewsStoryRow[], existing: NewsStoryRow[]): number {
+export function changedStories(rows: NewsStoryRow[], existing: NewsStoryRow[]): NewsStoryRow[] {
   const byId = new Map(existing.map((r) => [r.id, r]));
   return rows.filter((r) => {
     const e = byId.get(r.id);
@@ -284,5 +284,5 @@ export function countChangedStories(rows: NewsStoryRow[], existing: NewsStoryRow
       // jsonb reorders object keys, so compare the outlets by URL, not the serialized objects.
       sourceUrls(e) !== sourceUrls(r)
     );
-  }).length;
+  });
 }

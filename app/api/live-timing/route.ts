@@ -56,6 +56,9 @@ const RATE_LIMIT_MAX_REQUESTS = 30;
 export const REPLAY_RATE_LIMIT_MAX_REQUESTS = 240;
 const REPLAY_IMMUTABLE_CACHE_CONTROL = 'public, s-maxage=31536000, immutable';
 
+/** Same limit as the /live page, so a newly published pack is playable as soon as it is listed. */
+const PACK_INDEX_MAX_AGE_S = 3600;
+
 const LIVE_CACHE_CONTROL = 'public, s-maxage=4, stale-while-revalidate=10';
 const RESTRICTED_TTL_MS = 60_000;
 const RESTRICTED_CACHE_CONTROL = `public, s-maxage=${String(RESTRICTED_TTL_MS / 1000)}, stale-while-revalidate=${String(RESTRICTED_TTL_MS / 1000)}`;
@@ -229,7 +232,7 @@ async function handleReplayRequest(req: NextRequest): Promise<NextResponse> {
         return replayError('Invalid motion chunk parameters', 400);
       }
       const { pack: packId, chunk } = parsedChunk.data;
-      const index = await getReplayIndex(seasonFromPackId(packId));
+      const index = await getReplayIndex(seasonFromPackId(packId), PACK_INDEX_MAX_AGE_S);
       if (!index.packs.some((p) => p.packId === packId)) {
         return replayError('Replay pack not found', 404);
       }
@@ -252,7 +255,7 @@ async function handleReplayRequest(req: NextRequest): Promise<NextResponse> {
       return replayError('Invalid replay parameters', 400);
     }
     const { pack: packId, t } = parsed.data;
-    const index = await getReplayIndex(seasonFromPackId(packId));
+    const index = await getReplayIndex(seasonFromPackId(packId), PACK_INDEX_MAX_AGE_S);
     if (!index.packs.some((p) => p.packId === packId)) {
       return replayError('Replay pack not found', 404);
     }

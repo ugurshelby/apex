@@ -1,3 +1,4 @@
+import { expirePageSoon, setPageCache } from '@/lib/cache/pageCache';
 import { circuitIconSrc } from '@/lib/assets/f1-icons';
 import { fetchAllRoundResults, fetchRoundSnapshot, fetchSeasonSnapshotTyped } from '@/lib/data/f1';
 import { logSupabaseCall, timed } from '@/lib/data/logger';
@@ -151,6 +152,9 @@ export async function fetchLiveCircuitWeather(
   }
 }
 
+/** "Current" weather on a page is at most this old. */
+const WEATHER_MAX_AGE_S = 3600;
+
 /**
  * DB-backed weather read for a circuit — pages read from here, never from
  * Open-Meteo directly (avoids every visitor triggering an outbound fetch).
@@ -171,9 +175,12 @@ export async function getCircuitWeather(circuitId: string): Promise<CircuitWeath
         .maybeSingle<{ data: Json }>(),
     );
     logSupabaseCall('circuit_weather', `circuit_id=${circuitId}`, durationMs);
+    if (result.error) await expirePageSoon();
     if (result.error || !result.data?.data) return null;
+    await setPageCache({ maxAge: WEATHER_MAX_AGE_S });
     return result.data.data as unknown as CircuitWeather;
   } catch {
+    await expirePageSoon();
     return null;
   }
 }
@@ -236,6 +243,7 @@ export async function getCircuitEditorial(circuitId: string): Promise<CircuitEdi
         .maybeSingle<{ data: Json }>(),
     );
     logSupabaseCall('circuits', `id=${circuitId}`, durationMs);
+    if (result.error) await expirePageSoon();
     if (result.error || !result.data?.data || typeof result.data.data !== 'object') {
       return empty;
     }
@@ -247,6 +255,7 @@ export async function getCircuitEditorial(circuitId: string): Promise<CircuitEdi
       drsZones: drs != null ? String(drs) : null,
     };
   } catch {
+    await expirePageSoon();
     return empty;
   }
 }
@@ -408,12 +417,14 @@ export async function getCircuitLocation(
     );
     logSupabaseCall('circuits', `location id=${circuitId}`, durationMs);
     const data = result.data?.data;
+    if (result.error) await expirePageSoon();
     if (result.error || !data || typeof data !== 'object' || Array.isArray(data)) return null;
     const loc = (data as Record<string, unknown>).location as
       | (CircuitLocation & { timeZone?: string })
       | undefined;
     return loc && Number.isFinite(loc.lat) && Number.isFinite(loc.lon) ? loc : null;
   } catch {
+    await expirePageSoon();
     return null;
   }
 }

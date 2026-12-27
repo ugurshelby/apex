@@ -23,6 +23,7 @@ import {
 import { getCircuitWeather } from '@/lib/data/circuits';
 import { getCircuitFacts } from '@/data/circuits/facts';
 import { getMedia } from '@/lib/media/read';
+import { cacheSeasonPage, secondsToNextPhase, CURRENT_SEASON_MAX_AGE_S } from '@/lib/cache/pageCache';
 import { getRaceStory, getRoundLapPositions } from '@/lib/data/raceStories';
 import { getLatestNews } from '@/lib/data/news';
 import { selectPaddockReaction } from '@/lib/pulse/view';
@@ -47,7 +48,7 @@ import { getCachedReplayFrame, loadReplayPack } from '@/lib/replay/store';
 // Same dynamic posture as /season: current-season rounds must pass the
 // staleness→live read path on every request; historical rounds are DB-stable.
 /** Cached per URL, rebuilt at most every 5 minutes. */
-export const revalidate = 300;
+export const revalidate = 2592000;
 
 /** No build-time prerender: each URL is rendered on its first request, then served from the cache. */
 export function generateStaticParams() {
@@ -114,6 +115,8 @@ export default async function RoundPage({ params }: PageProps) {
   const t = await getTranslations({ locale, namespace: 'ui.pages.round' });
   const tHub = await getTranslations({ locale, namespace: 'ui.pages.round.hub' });
   const tc = await getTranslations({ locale, namespace: 'ui.circuit' });
+  // Before notFound(): a round or season added later must not stay a 404.
+  await cacheSeasonPage(Number(resolved.year));
   const parsed = parseParams(resolved);
   if (!parsed) notFound();
   const { year, round } = parsed;
@@ -123,6 +126,9 @@ export default async function RoundPage({ params }: PageProps) {
   const race = calendarRaces.find((r) => Number(r.round) === round);
   // An empty calendar means the snapshot is missing, not that the round does not exist.
   if (calendarRaces.length > 0 && !race) notFound();
+
+  // The session hub switches to live at a session start, so the page expires at that moment.
+  await cacheSeasonPage(year, secondsToNextPhase(race ? [race] : [], nowMs(), CURRENT_SEASON_MAX_AGE_S));
 
   const circuitId = race?.Circuit?.circuitId;
 

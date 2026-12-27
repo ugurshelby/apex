@@ -50,9 +50,9 @@ describe('QStash free-plan budget', () => {
     expect(QSTASH_SCHEDULES.length).toBeLessThanOrEqual(QSTASH_FREE_LIMITS.activeSchedules - 4);
   });
 
-  it('the shipped plan: 384 messages on a normal day, 480 worst case', () => {
-    expect(totalNormalMessagesPerDay()).toBe(384);
-    expect(totalWorstCaseMessagesPerDay()).toBe(480);
+  it('the shipped plan: 108 messages on a normal day, 168 worst case', () => {
+    expect(totalNormalMessagesPerDay()).toBe(108);
+    expect(totalWorstCaseMessagesPerDay()).toBe(168);
   });
 });
 

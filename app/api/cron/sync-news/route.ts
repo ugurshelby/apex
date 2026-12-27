@@ -14,9 +14,10 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { revalidateSitePages } from '@/lib/cache/revalidate';
+import { CACHE_TAGS } from '@/lib/cache/pageCache';
+import { revalidatePages } from '@/lib/cache/revalidate';
 import { fetchRawNews } from '@/lib/news/aggregate';
-import { buildStoryRows, countChangedStories, NEWS_RETENTION_MS } from '@/lib/news/stories';
+import { buildStoryRows, changedStories, NEWS_RETENTION_MS } from '@/lib/news/stories';
 import { isCronAuthorized, isCronTriggerAllowed } from '@/lib/cronAuth';
 import { getSupabaseAdmin } from '@/lib/supabase';
 import type { NewsStoryRow } from '@/types/database';
@@ -83,10 +84,18 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     if (c.error) errors.push(`news_cache retention: ${c.error.message}`);
     else deleted += c.count ?? 0;
 
-    // The news pages and the home wire are cached; show new or changed stories on their next request.
-    // Every run upserts the whole 7-day window (hourly), so only a real difference counts.
-    const changed = countChangedStories(built.rows, (existingRows ?? []) as NewsStoryRow[]);
-    const revalidated = changed > 0 || deleted > 0 ? revalidateSitePages('sync-news') : false;
+    // Show new or changed stories on the news list, the home wire and their own pages; nothing else is dropped.
+    // Every run upserts the whole 7-day window, so only a real difference counts. Expired rows leave the list
+    // with the next change or its time limit.
+    const changedRows = changedStories(built.rows, (existingRows ?? []) as NewsStoryRow[]);
+    const changed = changedRows.length;
+    const revalidated =
+      changed > 0
+        ? revalidatePages('sync-news', [
+            CACHE_TAGS.news,
+            ...changedRows.map((r) => CACHE_TAGS.story(r.id)),
+          ])
+        : false;
 
     return NextResponse.json({
       stories,

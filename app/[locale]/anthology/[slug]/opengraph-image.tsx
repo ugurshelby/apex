@@ -15,6 +15,9 @@ export const alt = `${SITE_NAME} — F1 story`;
 /** Vercel @vercel/next + Next 16 segment SSG packaging bug — force server render. */
 export const dynamic = 'force-dynamic';
 
+/** Rendering the PNG is CPU-heavy; the CDN keeps it for a week. */
+const CACHE_CONTROL = 'public, max-age=86400, s-maxage=604800, stale-while-revalidate=2592000';
+
 export default async function StoryOgImage({
   params,
 }: {
@@ -88,6 +91,6 @@ export default async function StoryOgImage({
         </div>
       </div>
     ),
-    { ...size },
+    { ...size, headers: { 'Cache-Control': CACHE_CONTROL } },
   );
 }

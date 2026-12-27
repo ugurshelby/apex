@@ -5,6 +5,7 @@ import { Link } from '@/i18n/routing';
 import { NewsCover } from '@/components/news/NewsCover';
 import { hasNewsCover } from '@/lib/news/categories';
 import { getNewsById } from '@/lib/data/news';
+import { CACHE_TAGS, setPageCache, STALE_DATA_MAX_AGE_S } from '@/lib/cache/pageCache';
 import { localizedNewsTitle, localizedNewsSummary, newsDateLabel } from '@/lib/news/i18n';
 import { estimateReadMinutes } from '@/lib/news/categories';
 import { PageShell } from '@/components/layout/BentoGrid';
@@ -15,7 +16,7 @@ interface PageProps {
 }
 
 /** Cached per URL, rebuilt at most every hour. */
-export const revalidate = 3600;
+export const revalidate = 604800;
 
 /** No build-time prerender: each URL is rendered on its first request, then served from the cache. */
 export function generateStaticParams() {
@@ -47,6 +48,8 @@ export default async function NewsDetailPage({ params }: PageProps) {
   const { id, locale } = await params;
   setRequestLocale(locale);
   const item = await getNewsById(id);
+  // A miss can be a story not ingested yet or a failed read, so it is not kept for long.
+  await setPageCache({ tags: [CACHE_TAGS.story(id)], maxAge: item ? revalidate : STALE_DATA_MAX_AGE_S });
   if (!item) notFound();
 
   const title = localizedNewsTitle(item, locale);

@@ -76,7 +76,7 @@ Jolpica · F1DB · OpenF1 · RSS · Open-Meteo · Groq/Gemini · MyMemory
 
 | Rota | Amaç |
 |---|---|
-| `/api/cron/sync-news` | RSS → kümeleme → `news_stories` (+ `news_cache`). Vercel günlük 06:00 UTC + QStash saatlik (EU, :11; yedek: GitHub `sync-news.yml`) |
+| `/api/cron/sync-news` | RSS → kümeleme → `news_stories` (+ `news_cache`). Vercel günlük 06:00 UTC + QStash 3 saatte bir (EU, :11; yedek: GitHub `sync-news.yml`) |
 | `/api/cron/sync-f1?scope=season` | Jolpica → f1_snapshots (Vercel 07:00 UTC); QStash her 30 dk (EU), kapsam otomatik (yarış hafta sonunda `live`); yedek: GitHub `sync-f1-race-aware.yml` due-check (12 sa geriye bakar). İdempotent: due penceresinden ≥ 24 sa sonra çekilmiş Jolpica satırı final sayılır, tekrar çekilmez; `?force=1` zorlar. Okuma yolu stale-while-revalidate: bayat (≤ 3 gün) satır anında sunulur, `after()` ile arkada yenilenir (puan durumu hariç, onu cron yeniler). **Yarış sonrası (2026-10-11):** Jolpica sonucu yayımlamadan önce OpenF1 ücretsiz katmanından sonuç + puan durumu `source='openf1'` olarak yazılır (`lib/f1/provisionalSync.ts`), Jolpica gelince yerini alır; Jolpica'nın yarışı içermeyen puan durumu bu sırada OpenF1 tablosunu ezmez |
 | `/api/cron/sync-radio` | OpenF1 → radio_moments (08:00 UTC) |
 | `/api/cron/notify-sessions` | Seans başlangıcından ~30dk önce push (QStash'te kurulu değil, mobil uygulama rafta; yedek: GitHub `notify-sessions.yml`) |
@@ -88,7 +88,7 @@ Jolpica · F1DB · OpenF1 · RSS · Open-Meteo · Groq/Gemini · MyMemory
 
 Cron auth: `Authorization: Bearer <secret>`; `lib/cronAuth.ts` `isCronAuthorized` hem `CRON_SECRET` (Vercel enjekte eder) hem `CRON_SECRET_KEY` (eski ad) kabul eder, timing-safe, ikisi de yoksa reddeder. Dört cron route'unun hepsi çağırır.
 
-**Zamanlayıcı (Vercel Hobby günde-1-cron sınırını aşan işler): Upstash QStash.** `lib/cron/qstashSchedules.ts` zamanlamaları tanımlar (`notify-sessions` */5, `sync-f1` */30, `sync-news` ve `sync-media` saatlik), `npm run qstash:sync` bunları senkronize eder. Rotalar QStash imzasını doğrular, zamanlamalar gizli değer taşımaz (`lib/cronAuth.ts`). GitHub Actions `schedule` tetikleri yedek amaçlıdır; aynı repo secret/var'ı kullanır (`CRON_SECRET_KEY`, `SITE_URL`).
+**Zamanlayıcı (Vercel Hobby günde-1-cron sınırını aşan işler): Upstash QStash.** `lib/cron/qstashSchedules.ts` zamanlamaları tanımlar (`notify-sessions` ve `sync-f1` */30, `sync-news` 3 saatte bir, `sync-media` 6 saatte bir), `npm run qstash:sync` bunları senkronize eder. Rotalar QStash imzasını doğrular, zamanlamalar gizli değer taşımaz (`lib/cronAuth.ts`). GitHub Actions `schedule` tetikleri yedek amaçlıdır; aynı repo secret/var'ı kullanır (`CRON_SECRET_KEY`, `SITE_URL`).
 
 ---
 
