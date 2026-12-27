@@ -10,9 +10,10 @@
  *  - Canonical URL deduplication (strips UTM / hash).
  *  - Jaccard title-similarity clustering (threshold 0.65).
  *  - Sorted newest-first.
- *  - JSDOM DOMParser polyfill for Node.js.
+ *  - Small XML/HTML parser (htmlparser2), no browser DOM.
  */
 
+import { DomUtils, parseDocument } from 'htmlparser2';
 import { mediaUserAgent } from '@/lib/media/http';
 
 // ── Types ──────────────────────────────────────────────────────────────────
@@ -106,43 +107,27 @@ const NON_F1_KEYWORDS = [
   'btcc', 'british touring car', 'wtcr',
 ];
 
-// ── DOMParser for XML (RSS) and HTML (image extraction) ──────────────────
+// ── XML (RSS) and HTML (image extraction) lookups ─────────────────────────
 //
-// Node.js 18+ does NOT ship a native DOMParser. We use JSDOM as the parser
-// but instantiate it as a SINGLETON per warm serverless container so that
-// the expensive JSDOM bootstrap (CSS engine, scripting env) runs exactly once.
-//
-// For RSS XML parsing we pass `contentType: 'text/xml'` which skips most of
-// the HTML-specific DOM machinery, keeping memory usage well below the
-// equivalent of creating a new JSDOM instance per feed item.
-//
-// HTML parsing (extractImageFromHtml) also reuses the same singleton parser
-// — no additional JSDOM instances are ever created during a request.
+// htmlparser2 instead of jsdom: jsdom 27 loads ES modules with require(), which
+// Vercel's functions refuse, so every sync-news run failed there.
 
-type DOMParserLike = { parseFromString(s: string, t: string): Document };
+type ParentNode = ReturnType<typeof parseDocument>;
+type Element = NonNullable<ReturnType<typeof DomUtils.findOne>>;
 
-let _xmlParser: DOMParserLike | null = null;
+const localName = (el: Element): string => el.name.slice(el.name.indexOf(':') + 1);
 
-/** Initialise the shared JSDOM-backed parser once per warm instance. */
-async function ensureXMLParser(): Promise<void> {
-  if (_xmlParser) return;
-  const { JSDOM } = await import('jsdom');
-  // Minimal window — no resources, no scripting, no pretend-CSS.
-  _xmlParser = {
-    parseFromString(str: string, type: string): Document {
-      const contentType =
-        type === 'text/xml' || type === 'application/xml' ? 'text/xml' : 'text/html';
-      return new JSDOM(str, { contentType }).window.document as unknown as Document;
-    },
-  };
+/** First descendant with this local name, whatever its prefix (`date` finds `dc:date`). */
+function first(parent: ParentNode | Element, name: string): Element | null {
+  return DomUtils.findOne((el) => localName(el) === name, parent.children, true);
 }
 
-/** Parse an HTML string for image extraction (reuses the singleton parser). */
-async function parseHTML(html: string): Promise<Document> {
-  await ensureXMLParser();
-  return _xmlParser!.parseFromString(html, 'text/html');
+/** First descendant with this exact prefixed name, such as `media:content`. */
+function firstPrefixed(parent: Element, name: string): Element | null {
+  return DomUtils.findOne((el) => el.name === name, parent.children, true);
 }
 
+const textOf = (el: Element | null): string => (el ? DomUtils.textContent(el) : '');
 
 // ── Text utilities ────────────────────────────────────────────────────────
 
@@ -221,17 +206,15 @@ function absoluteUrl(src: string, baseUrl: string): string {
   }
 }
 
-async function extractImageFromHtml(html: string, baseUrl: string): Promise<string> {
+function extractImageFromHtml(html: string, baseUrl: string): string {
   if (!html) return '';
   try {
-    // parseHTML uses JSDOM only for HTML img extraction — not for RSS XML.
-    const doc = await parseHTML(html);
-    const candidates = Array.from(doc.querySelectorAll('img'));
+    const candidates = DomUtils.getElementsByTagName('img', parseDocument(html), true);
     for (const img of candidates) {
       const raw =
-        img.getAttribute('src') ||
-        img.getAttribute('data-src') ||
-        img.getAttribute('data-lazy-src');
+        img.attribs.src ||
+        img.attribs['data-src'] ||
+        img.attribs['data-lazy-src'];
       if (raw) {
         const abs = absoluteUrl(raw.split('?')[0], baseUrl);
         if (abs && /\.(jpg|jpeg|png|gif|webp|avif)$/i.test(abs)) return abs;
@@ -396,43 +379,40 @@ async function fetchRSSFeed(
     const xml = await response.text();
     if (xml.trim().startsWith('<!DOCTYPE') || xml.trim().toLowerCase().startsWith('<html')) return fail('html', response.status);
 
-    // Use the lightweight XML parser (xmldom or JSDOM fallback), not globalThis.DOMParser.
-    const doc = _xmlParser!.parseFromString(xml, 'text/xml');
-    if (doc.querySelector('parsererror')) return fail('parse', response.status);
+    // The parser accepts broken XML, so a feed that was cut off is refused here.
+    if (!/<\/(?:rss|rdf:RDF)\s*>/i.test(xml)) return fail('parse', response.status);
 
-    const items = Array.from(doc.querySelectorAll('item'));
+    const doc = parseDocument(xml, { xmlMode: true });
+    const items = DomUtils.findAll((el) => localName(el) === 'item', doc.children);
     const out: RawNewsItem[] = [];
 
     for (const it of items) {
-      const title = sanitizeText(it.querySelector('title')?.textContent || '', 300);
-      let link = (it.querySelector('link')?.textContent || '').trim().replace(/<!\[CDATA\[|\]\]>/g, '').trim();
-      const description = it.querySelector('description')?.textContent || '';
-      const contentEncoded = it.getElementsByTagName('content:encoded')[0]?.textContent || '';
-      const pubDate =
-        it.querySelector('pubDate')?.textContent ||
-        it.querySelector('date')?.textContent ||
-        '';
-      const guid = (it.querySelector('guid')?.textContent || '').trim().replace(/<!\[CDATA\[|\]\]>/g, '').trim();
+      const title = sanitizeText(textOf(first(it, 'title')), 300);
+      let link = textOf(first(it, 'link')).trim().replace(/<!\[CDATA\[|\]\]>/g, '').trim();
+      const description = textOf(first(it, 'description'));
+      const contentEncoded = textOf(firstPrefixed(it, 'content:encoded'));
+      const pubDate = textOf(first(it, 'pubDate')) || textOf(first(it, 'date'));
+      const guid = textOf(first(it, 'guid')).trim().replace(/<!\[CDATA\[|\]\]>/g, '').trim();
 
       if (!link && guid.startsWith('http')) link = guid;
       if (!link || !link.startsWith('http')) continue;
       if (!title) continue;
 
       let image = '';
-      const enclosure = it.querySelector('enclosure');
-      const enclosureType = enclosure?.getAttribute('type') || '';
+      const enclosure = first(it, 'enclosure');
+      const enclosureType = enclosure?.attribs.type || '';
       if (enclosure && (!enclosureType || enclosureType.startsWith('image'))) {
-        image = absoluteUrl(enclosure.getAttribute('url') || '', source.baseUrl);
+        image = absoluteUrl(enclosure.attribs.url || '', source.baseUrl);
       }
       if (!image) {
-        const mediaContent = it.getElementsByTagName('media:content')[0];
-        if (mediaContent) image = absoluteUrl(mediaContent.getAttribute('url') || '', source.baseUrl);
+        const mediaContent = firstPrefixed(it, 'media:content');
+        if (mediaContent) image = absoluteUrl(mediaContent.attribs.url || '', source.baseUrl);
       }
       if (!image) {
-        const mediaThumb = it.getElementsByTagName('media:thumbnail')[0];
-        if (mediaThumb) image = absoluteUrl(mediaThumb.getAttribute('url') || '', source.baseUrl);
+        const mediaThumb = firstPrefixed(it, 'media:thumbnail');
+        if (mediaThumb) image = absoluteUrl(mediaThumb.attribs.url || '', source.baseUrl);
       }
-      if (!image) image = await extractImageFromHtml(contentEncoded || description, source.baseUrl);
+      if (!image) image = extractImageFromHtml(contentEncoded || description, source.baseUrl);
 
       const ts = parseDateToTs(pubDate);
 
@@ -484,7 +464,6 @@ const TOTAL_TIMEOUT_MS = 12_000;
  * story (lib/news/stories.ts).
  */
 export async function fetchRawNews(): Promise<RawNewsItem[]> {
-  await ensureXMLParser();
   const totalDeadline = Date.now() + TOTAL_TIMEOUT_MS;
   const settled = await Promise.allSettled(
     NEWS_SOURCES.map((source) => {

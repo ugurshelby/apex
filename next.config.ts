@@ -73,15 +73,10 @@ const nextConfig: NextConfig = {
     // remote source is the media bucket (see mediaRemotePatterns above).
     remotePatterns: mediaRemotePatterns(),
   },
-  // Keep heavy/unnecessary files out of serverless function bundles. NOTE:
-  // jsdom must NOT be excluded — the news aggregator (lib/news/aggregate.ts)
-  // loads it via dynamic import at runtime in the sync-news cron, so excluding
-  // it crashes that function ("Cannot find module 'jsdom-…'"). canvas is jsdom's
-  // optional peer (not used here) and stays excluded to keep the bundle small.
+  // Keep heavy/unnecessary files out of serverless function bundles.
   outputFileTracingExcludes: {
     '*': [
       './public/**/*',
-      './node_modules/canvas/**/*',
       './.next/cache/**/*',
     ],
   },

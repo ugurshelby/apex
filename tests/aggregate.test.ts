@@ -114,3 +114,52 @@ describe('fetchRawNews feed logging', () => {
     expect(Object.values(line?.[1] as Record<string, number>).every((n) => n === 1)).toBe(true);
   });
 });
+
+describe('fetchRawNews feed parsing', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const ITEM_HEAD = '<title>Formula 1: Norris &amp; Piastri <![CDATA[<b>fight</b>]]></title><link>https://example.com/f1/a?utm_source=rss</link>';
+
+  async function parse(body: string) {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(body, { status: 200 }))));
+    vi.spyOn(console, 'info').mockImplementation(() => undefined);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    return { items: await fetchRawNews(), warn };
+  }
+
+  const feed = (item: string) =>
+    `<?xml version="1.0"?><rss xmlns:media="m" xmlns:dc="d" xmlns:content="c"><channel><title>Channel</title><item>${item}</item></channel></rss>`;
+
+  it('reads CDATA, entities and the dc:date fallback', async () => {
+    const { items } = await parse(feed(`${ITEM_HEAD}<description><![CDATA[<p>Race &amp; report</p>]]></description><dc:date>2026-11-07T12:00:00Z</dc:date>`));
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({
+      title: 'Formula 1: Norris & Piastri fight',
+      summary: 'Race & report',
+      canonicalUrl: 'https://example.com/f1/a',
+      publishedISO: '2026-11-07T12:00:00.000Z',
+    });
+  });
+
+  it('uses the guid when the item has no link', async () => {
+    const { items } = await parse(feed('<title>Formula 1 news</title><guid>https://example.com/f1/guid</guid>'));
+    expect(items[0].url).toBe('https://example.com/f1/guid');
+  });
+
+  it.each([
+    ['media:content inside a group', '<media:group><media:content url="https://img.example/c.jpg"/></media:group>', 'https://img.example/c.jpg'],
+    ['media:thumbnail', '<media:thumbnail url="//img.example/t.jpg"/>', 'https://img.example/t.jpg'],
+    ['the first image in content:encoded', '<content:encoded><![CDATA[<p>x</p><IMG data-src="https://img.example/h.jpg?w=1&amp;h=2"><img src="https://img.example/2.jpg">]]></content:encoded>', 'https://img.example/h.jpg'],
+    ['an escaped description', '<description>&lt;img src="https://img.example/d.jpg"&gt; text</description>', 'https://img.example/d.jpg'],
+    ['no image for an audio enclosure', '<enclosure url="https://img.example/a.mp3" type="audio/mpeg"/>', ''],
+  ])('takes %s', async (_name, xml, image) => {
+    const { items } = await parse(feed(ITEM_HEAD + xml));
+    expect(items[0].image).toBe(image);
+  });
+
+  it('rejects a feed that was cut off', async () => {
+    const { items, warn } = await parse(feed(ITEM_HEAD).replace('</channel></rss>', ''));
+    expect(items).toEqual([]);
+    expect(warn).toHaveBeenCalledWith('[news] feed failed', expect.objectContaining({ reason: 'parse', status: 200 }));
+  });
+});

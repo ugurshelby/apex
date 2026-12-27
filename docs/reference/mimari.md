@@ -126,7 +126,7 @@ source ∈ { f1db, jolpica, openf1 }                -- provenance CHECK
 [`lib/news/aggregate.ts`](../../lib/news/aggregate.ts)
 - Kaynaklar: The Race, Autosport, Motorsport.com (+diğerleri). Per-source AbortController timeout.
 - F1 keyword filtresi + non-F1 exclusion, canonical-URL dedup (UTM/hash strip), Jaccard başlık-benzerliği clustering (eşik 0.65), newest-first sıralama.
-- Node.js'te JSDOM `DOMParser` polyfill kullanır → **bu yüzden `jsdom` `next.config` `outputFileTracingExcludes`'tan DIŞLANMAZ** (yoksa sync-news 500 verir).
+- RSS ve HTML `htmlparser2` ile okunur; `jsdom` yalnız testlerde kullanılır (27. sürüm Vercel'de yüklenemiyor, `tests/server-externals.test.ts` bunu denetler).
 
 ---
 
@@ -198,7 +198,7 @@ App Router (`app/**/page.tsx`, RSC — veri server-side okunur):
 - **SSRF koruması:** `/api/f1-season` proxy'sinde host hardcode + path whitelist regex.
 - **Rate-limit:** [`lib/rateLimit.ts`](../../lib/rateLimit.ts) — Upstash sliding-window (UPSTASH_* env varsa, instance'lar arası tutarlı), yoksa in-memory fallback.
 - **Sentry:** kritik fonksiyonlar sarılı; client upload `tunnelRoute = '/monitoring'` üzerinden.
-- **Bundle:** `outputFileTracingexcludes` ile `public/**`, `node_modules/canvas/**` hariç tutulur; **`jsdom` hariç tutulmaz** (sync-news runtime'da kullanır).
+- **Bundle:** `outputFileTracingexcludes` ile `public/**` ve `.next/cache/**` hariç tutulur.
 
 ### Gerekli env değişkenleri
 | Değişken | Kullanım |
