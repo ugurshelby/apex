@@ -217,12 +217,12 @@ describe('lib/env validation (Faz 24.3)', () => {
   it('validates and caches publicEnv via validatePublicEnv()', () => {
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://proj.supabase.co');
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'anon-key-123');
-    vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://apex-seven-vert.vercel.app');
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://apex-blond-alpha.vercel.app');
 
     const validated = validatePublicEnv();
     expect(validated.NEXT_PUBLIC_SUPABASE_URL).toBe('https://proj.supabase.co');
     expect(publicEnv.NEXT_PUBLIC_SUPABASE_ANON_KEY).toBe('anon-key-123');
-    expect(publicEnv.NEXT_PUBLIC_SITE_URL).toBe('https://apex-seven-vert.vercel.app');
+    expect(publicEnv.NEXT_PUBLIC_SITE_URL).toBe('https://apex-blond-alpha.vercel.app');
     expect(Object.isFrozen(publicEnv)).toBe(true);
   });
 });

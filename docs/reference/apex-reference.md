@@ -19,7 +19,7 @@ Apex is an unofficial Formula 1 archive and live-data site. The README states th
 
 An earlier root roadmap (retired 2026-10-06) stated a further goal: move the product from a portfolio demo to something thousands of users can rely on, with traceable licenses, measurable SEO, and predictable performance. The current launch target is the 2027 season.
 
-The live URL named in the README is `https://apex-seven-vert.vercel.app` [VERIFIED: `README.md`]. On 2026-10-01 that URL returned HTTP 200, title `Apex - F1 Archive`, canonical `https://apex-seven-vert.vercel.app` [VERIFIED: `Invoke-WebRequest` to `/`].
+The live URL named in the README is `https://apex-blond-alpha.vercel.app` (since 2026-12-27; the project moved from another Vercel account, where it was `https://apex-seven-vert.vercel.app`) [VERIFIED: `README.md`]. On 2026-10-01 the old URL returned HTTP 200, title `Apex - F1 Archive`, canonical `https://apex-seven-vert.vercel.app` [VERIFIED: `Invoke-WebRequest` to `/`].
 
 No file in the repo states a business owner, a company, or a revenue model. Those are not inferred here.
 
