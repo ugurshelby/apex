@@ -13,7 +13,7 @@
  *  - Small XML/HTML parser (htmlparser2), no browser DOM.
  */
 
-import { DomUtils, parseDocument } from 'htmlparser2';
+import { DomUtils, Parser, parseDocument } from 'htmlparser2';
 import { mediaUserAgent } from '@/lib/media/http';
 
 // ── Types ──────────────────────────────────────────────────────────────────
@@ -125,6 +125,29 @@ function first(parent: ParentNode | Element, name: string): Element | null {
 /** First descendant with this exact prefixed name, such as `media:content`. */
 function firstPrefixed(parent: Element, name: string): Element | null {
   return DomUtils.findOne((el) => el.name === name, parent.children, true);
+}
+
+/**
+ * True when every tag in the XML is closed. parseDocument repairs broken XML
+ * without a word, which would turn half a feed into wrong stories.
+ */
+function isCompleteXml(xml: string): boolean {
+  let tags = 0;
+  let complete = xml.trimEnd().endsWith('>');
+  const parser = new Parser(
+    {
+      onopentagname() {
+        tags += 1;
+      },
+      onclosetag(_name, implied) {
+        // Self-closing tags are reported as implied too; those end in "/>".
+        if (implied && xml.charAt(parser.endIndex - 1) !== '/') complete = false;
+      },
+    },
+    { xmlMode: true },
+  );
+  parser.end(xml);
+  return complete && tags > 0;
 }
 
 const textOf = (el: Element | null): string => (el ? DomUtils.textContent(el) : '');
@@ -379,8 +402,7 @@ async function fetchRSSFeed(
     const xml = await response.text();
     if (xml.trim().startsWith('<!DOCTYPE') || xml.trim().toLowerCase().startsWith('<html')) return fail('html', response.status);
 
-    // The parser accepts broken XML, so a feed that was cut off is refused here.
-    if (!/<\/(?:rss|rdf:RDF)\s*>/i.test(xml)) return fail('parse', response.status);
+    if (!isCompleteXml(xml)) return fail('parse', response.status);
 
     const doc = parseDocument(xml, { xmlMode: true });
     const items = DomUtils.findAll((el) => localName(el) === 'item', doc.children);

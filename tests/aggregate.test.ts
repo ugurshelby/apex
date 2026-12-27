@@ -157,9 +157,23 @@ describe('fetchRawNews feed parsing', () => {
     expect(items[0].image).toBe(image);
   });
 
-  it('rejects a feed that was cut off', async () => {
-    const { items, warn } = await parse(feed(ITEM_HEAD).replace('</channel></rss>', ''));
+  const SECOND = '</item><item><title>Formula 1 second</title><link>https://example.com/f1/b</link>';
+
+  it.each([
+    ['cut off at the end', feed(ITEM_HEAD).replace('</channel></rss>', '')],
+    ['cut off inside a closing tag', feed(ITEM_HEAD).replace('</channel></rss>', '</')],
+    ['with an open CDATA section', feed(`${ITEM_HEAD}<description><![CDATA[cut</description>${SECOND}`)],
+    ['with an unclosed title', feed(`<title>Formula 1<link>https://example.com/f1/a</link>${SECOND}`)],
+    ['with unclosed items', '<item>'.repeat(20_000)],
+    ['that is plain text', 'Service unavailable'],
+  ])('rejects a feed %s', async (_name, body) => {
+    const { items, warn } = await parse(body);
     expect(items).toEqual([]);
     expect(warn).toHaveBeenCalledWith('[news] feed failed', expect.objectContaining({ reason: 'parse', status: 200 }));
+  });
+
+  it('accepts self-closing tags and markup inside CDATA and comments', async () => {
+    const { items } = await parse(feed(`${ITEM_HEAD}<guid isPermaLink="false"/><media:thumbnail url="https://img.example/t/" /><description><![CDATA[<p>open]]></description><!-- <b> -->`));
+    expect(items).toHaveLength(1);
   });
 });
