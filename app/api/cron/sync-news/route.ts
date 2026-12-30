@@ -19,6 +19,7 @@ import { revalidatePages } from '@/lib/cache/revalidate';
 import { fetchRawNews } from '@/lib/news/aggregate';
 import { buildStoryRows, changedStories, NEWS_RETENTION_MS } from '@/lib/news/stories';
 import { isCronAuthorized, isCronTriggerAllowed } from '@/lib/cronAuth';
+import { withCronRun } from '@/lib/cron/runRecord';
 import { getSupabaseAdmin } from '@/lib/supabase';
 import type { NewsStoryRow } from '@/types/database';
 
@@ -41,25 +42,28 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
   }
 
-  const startedAt = Date.now();
-  const errors: string[] = [];
-  let deleted = 0;
-  let stories = 0;
-  let stats: Awaited<ReturnType<typeof buildStoryRows>>['stats'] | null = null;
+  return withCronRun('sync-news', async (ctx) => {
+    const startedAt = Date.now();
+    const errors: string[] = [];
+    let deleted = 0;
+    let stories = 0;
+    let stats: Awaited<ReturnType<typeof buildStoryRows>>['stats'] | null = null;
 
-  try {
+    try {
     const db = getSupabaseAdmin();
     const cutoff = new Date(Date.now() - NEWS_RETENTION_MS).toISOString();
 
     // 1) Fetch RSS + load the stories already stored (within retention).
     const raw = await fetchRawNews();
     console.log(`[sync-news] fetched ${raw.length} articles in ${Date.now() - startedAt}ms`);
-    const { data: existingRows } = await db.from('news_stories')
+    const { data: existingRows, error: readError } = await db.from('news_stories')
       .select('*')
       .gte('published_at', cutoff);
+    // Without the stored rows every story looks new: finished briefs would be overwritten and paid for again.
+    if (readError) throw new Error(`stories read: ${readError.message}`);
 
     // 2) Cluster, pick images, rewrite what is new/changed.
-    const built = await buildStoryRows(raw, (existingRows ?? []) as NewsStoryRow[], {
+    const built = await buildStoryRows(raw, existingRows as NewsStoryRow[], {
       deadlineMs: startedAt + WORK_BUDGET_MS,
     });
     stats = built.stats;
@@ -87,7 +91,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     // Show new or changed stories on the news list, the home wire and their own pages; nothing else is dropped.
     // Every run upserts the whole 7-day window, so only a real difference counts. Expired rows leave the list
     // with the next change or its time limit.
-    const changedRows = changedStories(built.rows, (existingRows ?? []) as NewsStoryRow[]);
+    const changedRows = changedStories(built.rows, existingRows as NewsStoryRow[]);
     const changed = changedRows.length;
     const revalidated =
       changed > 0
@@ -97,6 +101,8 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
           ])
         : false;
 
+    ctx.setErrorCount(errors.length);
+    if (raw.length === 0 || (built.rows.length > 0 && stories === 0)) ctx.setOk(false);
     return NextResponse.json({
       stories,
       merged: stats.merged,
@@ -115,11 +121,13 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   } catch (err) {
     // Generic client-facing message; full detail goes to logs/Sentry (B-7).
     console.error('[cron sync-news] failed:', err);
+    ctx.setErrorCount(errors.length + 1);
     return NextResponse.json(
       { error: 'Sync failed', stories, deleted, errors, durationMs: Date.now() - startedAt },
       { status: 500 },
     );
   }
+  });
 }
 
 /** QStash schedules deliver via POST (empty body); same handler and auth as GET. */

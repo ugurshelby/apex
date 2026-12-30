@@ -74,6 +74,12 @@ const mockAfter = vi.fn<(job: () => Promise<void>) => void>();
 const mockBuildRaceStory = vi.fn<(opts: unknown) => Promise<string>>();
 const mockStoryNeedsBuild = vi.fn<(key: unknown) => Promise<boolean>>();
 
+// Run recording also goes through `after` and has its own tests (cron-run-record);
+// keep it out so the captured jobs here are only the race stories.
+vi.mock('@/lib/cron/runRecord', () => ({
+  withCronRun: (_job: string, handler: (ctx: object) => Promise<Response>) =>
+    handler({ setOk: vi.fn(), setErrorCount: vi.fn() }),
+}));
 // `after` needs a request scope; capture the job so the test can run it.
 vi.mock('next/server', async (importOriginal) => ({
   ...(await importOriginal<typeof import('next/server')>()),

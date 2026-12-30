@@ -10,7 +10,8 @@
     "anthology": "Antoloji",
     "glossary": "Sözlük",
     "more": "Daha fazla",
-    "closeMenu": "Menüyü kapat"
+    "closeMenu": "Menüyü kapat",
+    "insights": "Analiz"
   },
   "home": {
     "championshipPulse": "Şampiyona Nabzı",
@@ -82,7 +83,8 @@
     "legalMediaSources": "Görsel Kaynakları",
     "analyticsSettings": "Analitik ayarları",
     "dataCredit": "Tarihsel veri",
-    "dataSources": "Yarış verisi"
+    "dataSources": "Yarış verisi",
+    "system": "Sistem"
   },
   "common": {
     "loading": "Yükleniyor…",
@@ -233,6 +235,210 @@
       "round": "Yarış bulunamadı",
       "circuit": "Pist bulunamadı",
       "story": "Hikâye bulunamadı"
+    },
+    "page": {
+      "metaTitle": "Sistem Durumu ve Veri Hattı",
+      "metaDescription": "Apex sistem kaydı: yedi dış kaynak, ölçülen gecikmeler, 30 günlük iş dökümü ve testle kanıtlanmış yedek yolları.",
+      "eyebrow": "Sistem · 15 dk önbellek",
+      "title": "Sistem ve Veri Hattı",
+      "intro": "Yedi dış kaynağın Postgres kopyalarına nasıl aktığını, şu an ne ölçüldüğünü ve biri durduğunda ne olduğunu gösterir.",
+      "reportTime": "Rapor UTC",
+      "refreshNote": "15 dk önbellek",
+      "overall": {
+        "unmeasured": "Henüz ölçüm yok",
+        "unmeasuredDetail": "Henüz gözlem kaydı yok. Ölçülmeyen alanlar boş bırakıldı.",
+        "down": "Denetim başarısız",
+        "downDetail": "{count} denetim şu an başarısız.",
+        "late": "Gecikmeli eşitleme",
+        "lateDetail": "{count} denetim aralığın gerisinde.",
+        "partial": "Kısmi ölçüm",
+        "partialDetail": "{total} denetimden {measured} tanesi ölçüldü; diğerlerinde veri yok.",
+        "ok": "{total} denetimin tamamı geçiyor",
+        "okDetail": "İzlenen her denetim zaman penceresi içinde geçti."
+      },
+      "status": {
+        "ok": "Geçti",
+        "late": "Gecikti",
+        "down": "Başarısız",
+        "unknown": "Ölçüm yok",
+        "warn": "Hatalı"
+      },
+      "checks": {
+        "label": "İzlenen denetimler",
+        "f1": "F1 Eşitleme",
+        "news": "Haber",
+        "media": "Medya",
+        "db": "Postgres",
+        "story": "Hikâyeler",
+        "replay": "Tekrarlar"
+      },
+      "liveMode": {
+        "label": "Yarış Merkezi",
+        "live": "Canlı",
+        "replay": "Tekrar",
+        "fallback": "Yedek",
+        "packs": "{count} paket",
+        "latest": "Son {date}"
+      },
+      "pipeline": {
+        "eyebrow": "Mimari",
+        "title": "Veri Hattı ve Yedek Kademeleri",
+        "subtitle": "Postgres kopyalarına ve önbellekli sayfalara uzanan ana yazma yolu; kesikli yollar aksaklıkta devreye girer.",
+        "svgTitle": "Apex veri hattı ve yedek kademe mimarisi",
+        "svgDesc": "Yedi dış kaynak, Redis kilitli ve bütçeli işler, sınır doğrulama, Postgres kopyaları, önbellekli sayfalar ve üç kademeli kesikli yedek yolu.",
+        "legendPrimary": "Ana yol",
+        "legendFallback": "Yedek kademe",
+        "legendGuard": "Redis kilidi / bütçe",
+        "colSources": "1. Kaynaklar",
+        "colJobs": "2. İşler ve canlı",
+        "colBoundary": "3. Sınır",
+        "colStorage": "4. Kopyalar",
+        "colDelivery": "5. Sunum",
+        "guardCronLock": "Redis kilidi 60s NX",
+        "guardVertexCap": "Redis kotası 16/gün",
+        "guardLiveBudget": "Kilit 3,5s · 54/60 dk",
+        "nodeSeed": "Arşiv yükleme",
+        "nodeLiveEngine": "Canlı motor",
+        "nodeBoundaryMrdata": "MRData süzgeci",
+        "nodeBoundaryNews": "7 kelime + olgu süzgeci",
+        "nodeBoundaryLicense": "CC / PD lisans kapısı",
+        "nodeBoundaryZod": "Zod satır şemaları",
+        "nodeDbSnapshots": "f1_snapshots",
+        "nodeDbContent": "haber ve hava",
+        "nodeStorageMedia": "Depo: medya/tekrar",
+        "nodeRedisObs": "Redis durum ve metrik",
+        "nodeIsrPages": "ISR sayfalar",
+        "nodeRaceCentre": "Yarış Merkezi",
+        "fallbackTitle": "Yedek kademeleri",
+        "fallbackT1": "1. Postgres (+3g SWR)",
+        "fallbackT2": "2. Statik JSON",
+        "fallbackT3": "3. Canlı Jolpica vekili",
+        "fallbackReplay": "Canlı -> Tekrar -> Lights Out",
+        "invalidCount": "{count} reddedildi",
+        "freshCount": "{fresh}/{total} güncel"
+      },
+      "jobs": {
+        "eyebrow": "Zamanlanmış işler",
+        "title": "30 Günlük Koşu Şeridi",
+        "subtitle": "QStash işleri her koşuda tek özet yazar. Boş kutu o UTC gününde ölçüm olmadığını gösterir.",
+        "legendOk": "Geçti",
+        "legendMixed": "Karışık",
+        "legendFail": "Hata",
+        "legendEmpty": "Ölçüm yok",
+        "colJob": "İş",
+        "colInterval": "Aralık",
+        "colLastOk": "Son başarı",
+        "colDuration": "Süre",
+        "colStatus": "Durum",
+        "colStrip": "Son 30 UTC günü",
+        "failsBadge": "{count} hata",
+        "noData": "Ölçüm yok",
+        "stripAria": "{job}: 30 günde {ok} geçti, {fail} hata, {empty} ölçüm yok",
+        "dayOk": "{date}: {ok} geçti",
+        "dayMixed": "{date}: {ok} geçti, {fail} hata",
+        "dayFail": "{date}: {fail} hata",
+        "dayEmpty": "{date}: ölçüm yok",
+        "desc": {
+          "sync-f1": "Jolpica, geçici OpenF1, hava ve hikâyeler",
+          "sync-news": "RSS kümeleme ve EN/TR özet yazımı",
+          "sync-media": "Wikimedia lisans kapısı ve WebP depo",
+          "notify-sessions": "Yarış sonrası hikâye bekçisi"
+        }
+      },
+      "sources": {
+        "eyebrow": "Kaynak gecikmesi",
+        "title": "Tek Ölçekte Dış Kaynaklar",
+        "subtitle": "Son koşunun p50–p95 gecikmeleri ortak milisaniye ekseninde ve sonuç sayılarıyla.",
+        "colSource": "Kaynak",
+        "colRange": "p50 -> p95",
+        "colNumbers": "p50 / p95",
+        "colOutcomes": "tamam / http / zaman aşımı / geçersiz",
+        "noData": "Ölçüm yok",
+        "samples": "{n} istek",
+        "rangeAria": "{source}: 0–{max} ölçeğinde p50 {p50}, p95 {p95}",
+        "role": {
+          "jolpica": "Güncel sezon F1 sonuçları ve takvim",
+          "openf1": "Canlı zamanlama ve geçici seanslar",
+          "f1db": "Tarihsel arşiv yüklemesi (1950–bugün)",
+          "open-meteo": "Sıradaki yarış pisti havası",
+          "rss": "Beş motor sporları RSS akışı",
+          "llm": "Vertex -> Gemini -> Groq zinciri",
+          "wikimedia": "Lisanslı Commons fotoğrafları"
+        }
+      },
+      "storage": {
+        "eyebrow": "Dayanıklılık ve tazelik",
+        "title": "Yedek Kullanımı ve Kopya Yaşları",
+        "fallbackHeading": "Okuma yedek geçişleri",
+        "colTier": "Kademe",
+        "fallbackNote": "Kademe 1 (Postgres) sayaç yazmaz; yalnızca Kademe 2 ve 3 sayılır.",
+        "tier1Label": "Kademe 1 · Postgres",
+        "tier1Value": "Ana yol",
+        "tier2Label": "Kademe 2 · Statik JSON",
+        "tier3Label": "Kademe 3 · Canlı vekil",
+        "w24h": "24 sa",
+        "w30d": "30 gün",
+        "fallbackUnmeasured": "Yedek sayaç verisi yok (Redis ölçülmedi).",
+        "snapshotsHeading": "Kopya yaşları",
+        "colType": "Kopya",
+        "colFetched": "Son çekim",
+        "colState": "Durum",
+        "snapshotsDown": "Veritabanı denetimi başarısız; kopya yaşları okunamadı.",
+        "snapshotsUnknown": "Veritabanı ölçülmedi; kopya yaşları yok.",
+        "noSnapshot": "Kayıt yok",
+        "snapState": {
+          "fresh": "Güncel",
+          "due": "Bekliyor",
+          "late": "Gecikti",
+          "missing": "Eksik"
+        },
+        "snapType": {
+          "calendar": "Takvim",
+          "standings_drivers": "Sürücüler",
+          "standings_constructors": "Takımlar",
+          "results": "Yarış sonuçları",
+          "qualifying": "Sıralama",
+          "sprint": "Sprint",
+          "pitstops": "Pit stoplar"
+        }
+      },
+      "breaks": {
+        "eyebrow": "Kanıtlı arıza senaryoları",
+        "title": "Bir Parça Durduğunda Ne Olur",
+        "subtitle": "Kodda uygulanan ve depo testleriyle doğrulanan yedek davranışları.",
+        "colCause": "Neden",
+        "colSystem": "Sistem ne yapar",
+        "colVisitor": "Ziyaretçi ne görür",
+        "colProof": "Test kanıtı",
+        "rows": {
+          "dbFallback": {
+            "cause": "Postgres kopyası eksik, bozuk ya da 3 günden eski",
+            "system": "Önce Kademe 2 statik JSON'a, güncel sezonda Jolpica vekiline geçer; bozuk dış yanıtta eski kopyayı korur.",
+            "visitor": "Sayfalar geçerli puan ve sonuçlarla açılır; tarihsel sezonlar canlı Jolpica'ya çıkmaz."
+          },
+          "openf1Budget": {
+            "cause": "OpenF1 429 döner veya 60 istek/dk sınırına ulaşır",
+            "system": "Redis kilidiyle çağrıları birleştirir, 429'da 60 sn'ye dek bekler ve 60/dk sınırında dış çağrıyı keser.",
+            "visitor": "Kaynak sakinleşirken son geçerli sıralama ekranda kalır; istek fırtınası olmaz."
+          },
+          "llmGuard": {
+            "cause": "Yapay zekâ özeti sayı/isim uydurur veya 7+ kelime kopyalar",
+            "system": "Kopya ve olgu süzgeci EN/TR çıktıyı reddeder, sıradaki sağlayıcıyı dener ya da kaynak metni korur.",
+            "visitor": "Haber akışına yalnızca doğrulanmış başlıklar ve kaynak bağlantıları çıkar."
+          },
+          "redisDown": {
+            "cause": "Upstash Redis erişilemez veya tanımlı değil",
+            "system": "Rapor hata fırlatmadan ve sır sızdırmadan ölçüm yok döner; cron kilidi belleğe iner; ücretli LLM kapalı kalır.",
+            "visitor": "Site ve /system 200 döner; sahte sıfır yerine açık ölçüm yok etiketi görünür."
+          },
+          "mediaLicense": {
+            "cause": "Wikimedia dosyası NC, ND, GFDL, adil kullanım veya çelişkili lisans taşır",
+            "system": "Sınıflandırıcı yalnız CC BY, CC BY-SA, CC0 veya Kamu Malı kabul eder; diğerlerini indirmeden eler.",
+            "visitor": "Depoya yalnız izinli fotoğraflar girer; eksik kayıtlar tipografik kartla görünür."
+          }
+        }
+      },
+      "loadingLabel": "Sistem raporu yükleniyor…"
     }
   },
   "ui": {
@@ -1033,6 +1239,199 @@
       "storiesCount": "{total} hikâye görselinden {sourced} tanesinin kaynağı kayıtlı.",
       "storiesEmpty": "Henüz kaynağı kayıtlı hikâye görseli yok; kaynaklar doğrulandıkça bu liste dolacak.",
       "storiesListLabel": "Kaynağı kayıtlı hikâye görselleri"
+    }
+  },
+  "insights": {
+    "meta": {
+      "title": "Araç mı, Pilot mu?",
+      "description": "{seasons} Formula 1 sezonunda araç hızı ile pilot becerisini ayıran model: %90 aralıklar, takım arkadaşı zinciri ve örneklem dışı doğrulama."
+    },
+    "opening": {
+      "eyebrow": "{first}–{last} · {seasons} sezon · {races} yarış · {observations} klasman finişi",
+      "title": "Araç mı, pilot mu?",
+      "answer": "{latestDecade} finiş farklarının {latestCar} kadarını araç açıkladı (%90 aralık {latestInterval}); {earliestDecade} bu pay {earliestCar} idi ({earliestInterval})."
+    },
+    "era": {
+      "heading": "On yıllara göre finiş varyansı payları",
+      "whiskerNote": "Çubuklar: %90 aralık ({bootstrap} benzetimli yeniden kurma)",
+      "whiskerKey": "%90 aralık",
+      "seriesCar": "Araç",
+      "seriesDriver": "Pilot",
+      "seriesNoise": "Yarış günü",
+      "obsShort": "n={count}",
+      "baselineNote": "Araç payı alttan (%0), pilot payı üstten (%100) başlar; arayı yarış günü değişkenliği doldurur.",
+      "partialNote": "*{decade} sürüyor (şimdiye dek {observations} klasman finişi)",
+      "svgTitle": "On yıllara göre araç, pilot ve yarış günü varyans payları",
+      "svgDesc": "Her on yıl için %0 ile %100 arası yığılmış bantlar ve araç ile pilot paylarının %90 önyükleme aralıkları.",
+      "tableCaption": "On yıllara göre araç, pilot ve yarış günü varyans payları ile %90 aralıkları.",
+      "colDecade": "On yıl",
+      "colStatus": "Durum",
+      "colObservations": "Klasman finişi",
+      "colCar": "Araç payı (%90 aralık)",
+      "colDriver": "Pilot payı (%90 aralık)",
+      "colNoise": "Yarış günü (%90 aralık)",
+      "statusFull": "Tam on yıl",
+      "statusPartial": "Süren on yıl"
+    },
+    "skill": {
+      "eyebrow": "Pilot etkisi",
+      "title": "Herkes aynı araçta",
+      "subtitle": "Sezonluk araç hızı sabit tutulduğunda arşiv ortalamasına göre pilot beceri tahmini. Çizgiler %90 aralığı gösterir.",
+      "tabCurrent": "{season} gridi",
+      "tabAllTime": "Tüm zamanlar ilk 25",
+      "tabListAria": "Pilot sıralama grubu",
+      "overlapSummary": "%90 aralıkları örtüştüğü için {start}–{end}. sıralar güvenle ayrılamıyor.",
+      "noOverlapSummary": "Bu görünümde ardışık tüm sıralar %90 aralıklarıyla ayrılıyor.",
+      "axisAverage": "0.0 ort.",
+      "axisCaption": "Ölçek: Blom normal skor birimi (0.0 = arşiv ortalaması; tüm zamanlar listesi en az 40 klasman finişi gerektirir).",
+      "legendDot": "Nokta tahmini",
+      "legendInterval": "%90 aralık",
+      "hoverHint": "Kariyer örneklem boyutunu görmek için bir satıra odaklanın, üzerine gelin veya dokunun.",
+      "detailYears": "Yıllar",
+      "detailStarts": "Finiş",
+      "detailWins": "Galibiyet",
+      "detailInterval": "%90 aralık",
+      "detailPBest": "Gridin en iyisi olma: {pct}",
+      "detailPBestSmall": "Gridin en iyisi olma: <%1",
+      "rankHeader": "Sıra",
+      "driverHeader": "Pilot",
+      "skillHeader": "Beceri",
+      "tableCaption": "Pilot beceri tahminleri, %90 aralıklar, kariyer yılları, klasman finişleri ve galibiyetler."
+    },
+    "duel": {
+      "eyebrow": "Kafa kafaya",
+      "title": "Herhangi iki pilot",
+      "subtitle": "Bağlı ağdaki {count} pilottan ikisini seçin. Tahmin ikisini tek bir klasman yarışında eşit araçlara koyar ve aralarındaki en kısa takım arkadaşı zincirini çizer.",
+      "driverALabel": "Pilot A",
+      "driverBLabel": "Pilot B",
+      "searchPlaceholder": "Pilot adı ara…",
+      "swapLabel": "Pilotların yerini değiştir",
+      "noMatch": "Bağlı arşivde eşleşen pilot yok.",
+      "resultHeadline": "Eşit araçlarda {driverA}, klasman yarışlarının {pctA} kadarında {driverB} önünde bitirir.",
+      "equalCarsNote": "Yarış günü gürültüsü ile iki pilotun tahmin belirsizliğini (marjinal standart hatalar) birlikte içerir.",
+      "driverMeta": "{from}–{to} · {starts} finiş · {wins} galibiyet",
+      "sameDriverTitle": "Aynı pilot seçildi",
+      "sameDriverBody": "{name} kendisiyle karşılaştırıldığında oran %50 olur. Yarış olasılığı ve takım arkadaşı zinciri için ikinci bir pilot seçin.",
+      "unknownDriverTitle": "Pilot bağlı arşivde bulunamadı",
+      "unknownDriverBody": "\"{ids}\" bulunamadı. Takım arkadaşı kıyaslarıyla bağlı {count} pilottan birini seçin.",
+      "chainHeading": "En kısa takım arkadaşı zinciri",
+      "chainSteps": "{steps} takım arkadaşı halkası",
+      "chainSingleStep": "Doğrudan takım arkadaşı",
+      "noPathTitle": "Takım arkadaşı zinciri yok",
+      "noPathBody": "Klasman finişlerinde {driverA} ile {driverB} arasında takım arkadaşı zinciri bulunmuyor.",
+      "chainRacesTitle": "Takım arkadaşı olarak {races} klasman yarışı",
+      "urlHint": "Adres çubuğu seçilen çifti (?a=&b=) korur; eşleşmeyi doğrudan paylaşabilirsiniz."
+    },
+    "method": {
+      "eyebrow": "Yöntem ve şüphe",
+      "title": "Neden şüphe duyabilirsiniz?",
+      "intro": "Bir model ancak varsayımları, dışarıda bıraktığı satırlar ve daha basit kurallara yenildiği noktalar kadar dürüsttür.",
+      "formula": {
+        "heading": "Tek satırda model",
+        "blomLine": "y(i, r) = Φ⁻¹((n − sıra + 0.625) / (n + 0.25)) — r yarışında klasman finişi yapanlar içinde",
+        "words": "Her klasman finişi, yarışı bitirenler arasındaki sırasına göre normal skora çevrilir; böylece 20 araçlık bir yarışı kazanmak her dönemde aynı ölçeği taşır. Doğrusal karma model bu skoru kariyer boyu sabit pilot etkisi, sezonluk araç etkisi ve yarış günü gürültüsüne ayırır. Örneklemi dar pilot ve araçlar kısıtlı en yüksek olabilirlik (REML) ile sıfıra doğru çekilir."
+      },
+      "funnel": {
+        "heading": "Neler dışarıda bırakıldı?",
+        "summary": "{total} kaydın {excluded} tanesi dışarıda · {kept} finiş modellendi",
+        "total": "Arşivdeki tüm yarış kayıtları",
+        "notClassified": "Klasman dışı (DNF, DNS, DSQ, NC)",
+        "indy500": "Indianapolis 500 (1950–1960)",
+        "sharedDrive": "Paylaşılan araç veya yinelenen pilot kaydı",
+        "kept": "Modele giren klasman finişleri",
+        "componentNote": "Klasmana giren {drivers} pilottan {connected} tanesi {cars} araç-sezon üzerinden tek bir bağlı takım arkadaşı ağı oluşturur (dönemler arası sıralamada {dropped} kopuk pilot dışarıda kalır)."
+      },
+      "validation": {
+        "heading": "Üç referans kurala karşı örneklem dışı test",
+        "subtitle": "Sezon sezon ileri yürüyen doğrulama ({from}–{to}, {n} takım arkadaşı düellosu). Her sezon yalnızca önceki yıllarla tahmin edilir.",
+        "colMethod": "Yöntem",
+        "colAccuracy": "Doğruluk",
+        "colBrier": "Brier",
+        "colLogLoss": "Log kaybı",
+        "bestTag": "En iyi",
+        "directionNote": "Doğrulukta yüksek, Brier ve log kaybında düşük değer daha iyidir.",
+        "methods": {
+          "model": "Bu model (REML)",
+          "rawAverage": "Ham kariyer ortalaması",
+          "careerWins": "Kariyer galibiyetleri",
+          "coin": "Yazı tura (%50)"
+        },
+        "metrics": {
+          "accuracy": "doğruluk",
+          "brier": "Brier skoru",
+          "logLoss": "log kaybı"
+        },
+        "lossLine": "Kaybettiği yer: {baseline}, {metric} ölçütünde bu modeli geçiyor ({baselineVal} / {modelVal}).",
+        "winRemainder": "Olasılık kalibrasyonunun belirleyici olduğu {metrics} ölçütlerinde bu model üç referansı da geride bırakıyor.",
+        "allWinsLine": "Bu arşiv derlemesinde model doğruluk, Brier skoru ve log kaybında üç referansı da geride bırakıyor."
+      },
+      "calibration": {
+        "heading": "Kalibrasyon",
+        "subtitle": "Onluk dilimlerde tahmin edilen olasılık ile gerçekleşen takım arkadaşı galibiyet oranı. Kırmızı dikey çizgiler köşegenden sapmayı gösterir.",
+        "svgTitle": "Örneklem dışı olasılık kalibrasyon grafiği",
+        "svgDesc": "Olasılık dilimlerinde tahmin edilen ve gerçekleşen takım arkadaşı kazanma oranlarının 45 derece köşegenle kıyaslanması.",
+        "diagonalLabel": "Mükemmel",
+        "xAxis": "Tahmin edilen olasılık",
+        "yAxis": "Gerçekleşen oran",
+        "sizeNote": "Daire alanı o dilimdeki düello sayısıyla orantılıdır.",
+        "tableCaption": "Tahmin edilen olasılık ile gerçekleşen takım arkadaşı kazanma oranlarını gösteren kalibrasyon dilimleri.",
+        "colBin": "Tahmin aralığı",
+        "colCount": "Düello",
+        "colPredicted": "Tahmin",
+        "colObserved": "Gerçekleşen"
+      },
+      "limits": {
+        "heading": "Modelin görmediği şeyler",
+        "unknownDetail": "Yayımlanan veri setinde kayıtlı bir model sınırı.",
+        "items": {
+          "noAgeCurve": {
+            "title": "Yaş eğrisi yok",
+            "detail": "Her pilot tek bir kariyer ortalaması alır. Çaylaklık yılları ile kariyer sonu düşüşü aynı sayıda birleşir."
+          },
+          "retirementsIgnored": {
+            "title": "Yarış dışı kalmalar elenir",
+            "detail": "Klasmana girmeyen finişler modele alınmaz. Mekanik arızalar ile pilot kazaları aynı biçimde dışarıda kalır."
+          },
+          "noDriverCarInteraction": {
+            "title": "Pilot–araç uyumu ayrılmaz",
+            "detail": "Pilot becerisi ve araç hızı düz toplanır. Belirli bir şasinin tek bir sürüş stiline daha iyi uyması ayrı ölçülmez."
+          },
+          "teamOrders": {
+            "title": "Takım emirleri sıralamada kalır",
+            "detail": "Yer değişimleri, pit önceliği ve birinci pilot statüsü klasman sonucunun içinde kalır ve pilot temposu gibi görünür."
+          },
+          "wetNotSeparated": {
+            "title": "Kuru ve yağmurlu yarışlar ayrı değil",
+            "detail": "Yağmurlu yarışlar kuru yarışlarla aynı model ve aynı gürültü varyansı altında değerlendirilir."
+          },
+          "constructorNamesAsGiven": {
+            "title": "Üretici adları arşivdeki hâliyle",
+            "detail": "Araçlar F1DB kaydındaki sezon ve üretici kimliğine göre gruplanır; aynı üreticinin müşteri şasileri tek araç etkisini paylaşır."
+          },
+          "customerCarsByEntrant": {
+            "title": "Müşteri araçları katılımcıya göre bölünür",
+            "detail": "Müşteri şasilerini katılımcı ekibe göre ayırmak özel takımları ayrıştırır ancak küçük ekiplerde örneklemi inceltir."
+          }
+        }
+      },
+      "code": {
+        "heading": "İşi doğrudan inceleyin",
+        "links": {
+          "script": "Derleme betiği",
+          "model": "REML çözücü",
+          "data": "Yayımlanan JSON",
+          "modelTests": "Model testleri",
+          "dataTests": "Veri kontrolleri"
+        }
+      },
+      "provenance": {
+        "sourceLabel": "Kaynak",
+        "releaseLabel": "Sürüm",
+        "inputLabel": "Girdi",
+        "modelLabel": "Model",
+        "seedLabel": "Tohum"
+      },
+      "disclaimer": "Kamuya açık Formula 1 sonuçlarından üretilmiş resmi olmayan bir istatistiksel tahmindir. Klasman finişlerindeki örüntüyü ölçer; pilotlar veya takımlar hakkında kesin bir hüküm değildir."
     }
   }
 }

@@ -15,6 +15,8 @@
 
 import { DomUtils, Parser, parseDocument } from 'htmlparser2';
 import { mediaUserAgent } from '@/lib/media/http';
+import { observe, type UpstreamOutcome } from '@/lib/observe/upstream';
+import { safeFetch } from '@/lib/security/safeFetch';
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -355,13 +357,14 @@ async function imageIsReachable(url: string, signal: AbortSignal): Promise<boole
   const onParentAbort = () => ctrl.abort();
   signal.addEventListener('abort', onParentAbort);
   const timer = setTimeout(() => ctrl.abort(), IMAGE_CHECK_TIMEOUT_MS);
+  let res: Response | undefined;
   try {
     const headers = { 'User-Agent': mediaUserAgent() };
-    let res = await fetch(url, { method: 'HEAD', signal: ctrl.signal, headers });
+    res = await safeFetch(url, { method: 'HEAD', signal: ctrl.signal, headers });
     if (res.status === 405 || res.status === 501) {
       // Some CDNs reject HEAD outright — retry with a ranged GET instead of
       // downloading the full asset.
-      res = await fetch(url, {
+      res = await safeFetch(url, {
         method: 'GET',
         signal: ctrl.signal,
         headers: { ...headers, Range: 'bytes=0-2048' },
@@ -375,6 +378,8 @@ async function imageIsReachable(url: string, signal: AbortSignal): Promise<boole
   } finally {
     clearTimeout(timer);
     signal.removeEventListener('abort', onParentAbort);
+    // Only the headers matter; an unread body would keep the socket open.
+    await res?.body?.cancel().catch(() => undefined);
   }
 }
 
@@ -384,8 +389,14 @@ async function fetchRSSFeed(
   source: { name: string; rssUrl: string; baseUrl: string },
   signal: AbortSignal,
 ): Promise<RawNewsItem[]> {
+  const startedAt = Date.now();
   // One warn line per failed feed: source, reason, HTTP status (null when there was no response).
-  const fail = (reason: string, status: number | null = null): RawNewsItem[] => {
+  const fail = (
+    reason: string,
+    outcome: UpstreamOutcome,
+    status: number | null = null,
+  ): RawNewsItem[] => {
+    observe('rss', Date.now() - startedAt, outcome);
     console.warn('[news] feed failed', { source: source.name, reason, status });
     return [];
   };
@@ -397,12 +408,14 @@ async function fetchRSSFeed(
         Accept: 'application/rss+xml, application/xml, text/xml, */*',
       },
     });
-    if (!response.ok) return fail('http', response.status);
+    if (!response.ok) return fail('http', 'http_error', response.status);
 
     const xml = await response.text();
-    if (xml.trim().startsWith('<!DOCTYPE') || xml.trim().toLowerCase().startsWith('<html')) return fail('html', response.status);
+    if (xml.trim().startsWith('<!DOCTYPE') || xml.trim().toLowerCase().startsWith('<html')) {
+      return fail('html', 'invalid', response.status);
+    }
 
-    if (!isCompleteXml(xml)) return fail('parse', response.status);
+    if (!isCompleteXml(xml)) return fail('parse', 'invalid', response.status);
 
     const doc = parseDocument(xml, { xmlMode: true });
     const items = DomUtils.findAll((el) => localName(el) === 'item', doc.children);
@@ -449,9 +462,14 @@ async function fetchRSSFeed(
         publishedISO: ts ? new Date(ts).toISOString() : '',
       });
     }
+    observe('rss', Date.now() - startedAt, 'ok');
     return out;
   } catch {
-    return fail(signal.aborted ? 'timeout' : 'network', null);
+    return fail(
+      signal.aborted ? 'timeout' : 'network',
+      signal.aborted ? 'timeout' : 'http_error',
+      null,
+    );
   }
 }
 
@@ -529,7 +547,7 @@ async function isImageReachable(url: string): Promise<boolean> {
  */
 export async function probeImage(url: string): Promise<number | null> {
   try {
-    const res = await fetch(url, {
+    const res = await safeFetch(url, {
       method: 'HEAD',
       signal: AbortSignal.timeout(IMAGE_CHECK_TIMEOUT_MS),
       headers: { 'User-Agent': mediaUserAgent() },

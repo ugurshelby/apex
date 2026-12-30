@@ -190,12 +190,6 @@
     "@typescript-eslint/no-confusing-void-expression": {
       "count": 1
     },
-    "@typescript-eslint/no-redundant-type-constituents": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unsafe-assignment": {
-      "count": 1
-    },
     "@typescript-eslint/restrict-template-expressions": {
       "count": 1
     }
@@ -1529,11 +1523,6 @@
     },
     "@typescript-eslint/use-unknown-in-catch-callback-variable": {
       "count": 1
-    }
-  },
-  "tests/api-cron-guard.test.ts": {
-    "@typescript-eslint/require-await": {
-      "count": 7
     }
   },
   "tests/api-f1-season.test.ts": {

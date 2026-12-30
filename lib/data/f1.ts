@@ -63,6 +63,7 @@ import { buildSeasonHeadToHead, type TeamHeadToHead } from '@/lib/f1/headToHead'
 import { readPublicJson } from '@/lib/data/fs';
 import { isRefreshable, scheduleSnapshotRefresh } from '@/lib/data/snapshotRefresh';
 import { expirePageSoon } from '@/lib/cache/pageCache';
+import { scheduleReadTier } from '@/lib/observe/tier';
 
 /** Ergast/Jolpica envelope — kept as opaque Json; UI consumes the shape directly. */
 export type MrData = { MRData?: Record<string, unknown> } & Record<string, unknown>;
@@ -273,7 +274,10 @@ export const fetchSeasonSnapshotTyped = cache(async function fetchSeasonSnapshot
       // missing Constructors) → go live regardless of fetched_at age.
       if (isSeasonSnapshotContentInvalid(type, row.data as MrData)) {
         const live = await fetchLiveSeasonSnapshot(season, type, `${type} content-invalid`);
-        if (live) return live;
+        if (live) {
+          scheduleReadTier(3);
+          return live;
+        }
       }
       const races = await getRacesForStaleness(season);
       if (isSeasonSnapshotStale(type, row.fetched_at, races)) {
@@ -287,7 +291,10 @@ export const fetchSeasonSnapshotTyped = cache(async function fetchSeasonSnapshot
           return row.data as MrData;
         }
         const live = await fetchLiveSeasonSnapshot(season, type, `${type} stale`);
-        if (live) return live;
+        if (live) {
+          scheduleReadTier(3);
+          return live;
+        }
       }
     }
     return row.data as MrData;
@@ -297,11 +304,16 @@ export const fetchSeasonSnapshotTyped = cache(async function fetchSeasonSnapshot
   const staticJson = await readPublicJson<MrData>(
     `data/f1/${season}/${SEASON_TYPE_TO_STATIC[type]}`,
   );
-  if (hasMrData(staticJson)) return staticJson;
+  if (hasMrData(staticJson)) {
+    scheduleReadTier(2);
+    return staticJson;
+  }
 
   // 3) Jolpica proxy — live seasons only (historical must be in DB)
   if (season >= CURRENT_SEASON) {
-    return fetchLiveSeasonSnapshot(season, type, 'db empty');
+    const live = await fetchLiveSeasonSnapshot(season, type, 'db empty');
+    if (live) scheduleReadTier(3);
+    return live;
   }
 
   return null;
@@ -328,7 +340,10 @@ export async function fetchRoundSnapshot(
           return row.data as MrData;
         }
         const live = await fetchLiveRoundSnapshot(season, round, type, `${type} r${round} stale`);
-        if (live) return live;
+        if (live) {
+          scheduleReadTier(3);
+          return live;
+        }
       }
     }
     return row.data as MrData;
@@ -338,11 +353,16 @@ export async function fetchRoundSnapshot(
   const staticJson = await readPublicJson<MrData>(
     `data/f1/${season}/rounds/${round}/${type}.json`,
   );
-  if (hasMrData(staticJson)) return staticJson;
+  if (hasMrData(staticJson)) {
+    scheduleReadTier(2);
+    return staticJson;
+  }
 
   // 3) Jolpica proxy — live only
   if (season >= CURRENT_SEASON) {
-    return fetchLiveRoundSnapshot(season, round, type, 'db empty');
+    const live = await fetchLiveRoundSnapshot(season, round, type, 'db empty');
+    if (live) scheduleReadTier(3);
+    return live;
   }
 
   return null;

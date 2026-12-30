@@ -50,6 +50,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     withI18n({ url: `${base}/machinery`, lastModified: now, changeFrequency: 'monthly', priority: 0.6 }, '/machinery'),
     withI18n({ url: `${base}/anthology`, lastModified: now, changeFrequency: 'weekly', priority: 0.8 }, '/anthology'),
     withI18n({ url: `${base}/tech-glossary`, lastModified: now, changeFrequency: 'monthly', priority: 0.5 }, '/tech-glossary'),
+    withI18n({ url: `${base}/system`, lastModified: now, changeFrequency: 'hourly', priority: 0.6 }, '/system'),
+    withI18n({ url: `${base}/insights`, lastModified: now, changeFrequency: 'weekly', priority: 0.8 }, '/insights'),
     withI18n({ url: `${base}/about`, lastModified: now, changeFrequency: 'yearly', priority: 0.3 }, '/about'),
     withI18n({ url: `${base}/media-sources`, lastModified: now, changeFrequency: 'monthly', priority: 0.3 }, '/media-sources'),
   ];

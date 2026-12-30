@@ -36,7 +36,7 @@ export function HeaderNav() {
 
   return (
     <div
-      className="mx-auto w-full max-w-[var(--container-max)] px-[var(--nav-g)] [--nav-g:1.25rem] lg:[--nav-g:2rem] xl:[--nav-g:2.5rem]"
+      className="mx-auto w-full max-w-[var(--container-max)] px-[var(--nav-g)] [--nav-g:1.25rem] lg:[--nav-g:2rem] xl:[--nav-g:1.75rem] 2xl:[--nav-g:2.5rem]"
     >
       {/* xl+: single row — edge | left pages | APEX | right pages | edge (language) */}
       <div
@@ -130,7 +130,7 @@ function NavSlots({ slots, style }: { slots: (NavItem | null)[]; style: CSSPrope
               onMouseEnter={() => router.prefetch(item.href)}
               aria-current={isNavItemActive(pathname, item.href) ? 'page' : undefined}
               className={[
-                'group relative flex h-full w-full items-center justify-center whitespace-nowrap px-1 text-[11.5px] font-semibold uppercase tracking-[0.14em] transition-colors duration-200',
+                'group relative flex h-full w-full items-center justify-center whitespace-nowrap px-1 text-[11.5px] font-semibold uppercase tracking-[0.14em] xl:tracking-[0.05em] 2xl:tracking-[0.14em] transition-colors duration-200',
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent',
                 isNavItemActive(pathname, item.href) ? 'text-accent' : 'text-text-mid hover:text-text-hi',
               ].join(' ')}

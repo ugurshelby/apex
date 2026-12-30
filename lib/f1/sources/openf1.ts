@@ -20,6 +20,7 @@
  */
 
 import { parseOpenF1Credentials } from '@/lib/env';
+import { observe, type UpstreamOutcome } from '@/lib/observe/upstream';
 import { OpenF1RestrictedError } from './openf1Errors';
 
 const OPENF1_BASE = 'https://api.openf1.org/v1';
@@ -155,6 +156,15 @@ async function openf1Fetch<T>(
       ctrl.abort();
     }, timeoutMs);
 
+    const attemptStart = Date.now();
+    let observed = false;
+    const recordAttempt = (outcome: UpstreamOutcome) => {
+      if (!observed) {
+        observed = true;
+        observe('openf1', Date.now() - attemptStart, outcome);
+      }
+    };
+
     try {
       const res = await fetch(urlString, {
         signal: ctrl.signal,
@@ -170,11 +180,13 @@ async function openf1Fetch<T>(
       lastStatus = res.status;
       if (res.status === 404) {
         void res.body?.cancel();
+        recordAttempt('ok');
         return [];
       }
 
       if (res.status === 401) {
         void res.body?.cancel();
+        recordAttempt('http_error');
         // A stale token gets one refresh; otherwise clear only if unchanged and surface OpenF1's lock.
         if (token && !refreshedAfter401) {
           refreshedAfter401 = true;
@@ -193,6 +205,7 @@ async function openf1Fetch<T>(
 
       if (res.status === 429 || res.status >= 500) {
         void res.body?.cancel();
+        recordAttempt('http_error');
         if (attempt === maxRetries) {
           const err = new Error(`OpenF1 ${String(res.status)} for ${path}`) as Error & { status?: number };
           err.status = res.status;
@@ -206,6 +219,7 @@ async function openf1Fetch<T>(
 
       if (!res.ok) {
         void res.body?.cancel();
+        recordAttempt('http_error');
         const err = new Error(`OpenF1 ${String(res.status)} for ${path}`) as Error & {
           status?: number;
           nonRetryable?: boolean;
@@ -215,9 +229,21 @@ async function openf1Fetch<T>(
         throw err;
       }
 
-      const body: unknown = await res.json();
-      return Array.isArray(body) ? (body as T[]) : [];
+      let body: unknown;
+      try {
+        body = await res.json();
+      } catch (parseErr) {
+        recordAttempt('invalid');
+        throw parseErr;
+      }
+      if (!Array.isArray(body)) {
+        recordAttempt('invalid');
+        return [];
+      }
+      recordAttempt('ok');
+      return body as T[];
     } catch (err) {
+      recordAttempt(ctrl.signal.aborted ? 'timeout' : 'http_error');
       if (err instanceof OpenF1RestrictedError) throw err;
       const typedErr = err as { status?: number; nonRetryable?: boolean };
       if (typedErr.status === 429 || typedErr.nonRetryable) throw err;

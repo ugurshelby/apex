@@ -106,10 +106,24 @@ function LiveIcon({ className }: IconProps) {
   );
 }
 
+function InsightsIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden {...STROKE}>
+      <path d="M4 7h6.5M14.5 7H20" />
+      <circle cx="12.5" cy="7" r="2" />
+      <path d="M4 12h3M11 12h9" />
+      <circle cx="9" cy="12" r="2" />
+      <path d="M4 17h9.5M17.5 17H20" />
+      <circle cx="15.5" cy="17" r="2" />
+    </svg>
+  );
+}
+
 const ICONS: Record<NavIconKey, (props: IconProps) => React.JSX.Element> = {
   home: HomeIcon,
   live: LiveIcon,
   season: SeasonIcon,
+  insights: InsightsIcon,
   drivers: DriversIcon,
   anthology: AnthologyIcon,
   teams: TeamsIcon,

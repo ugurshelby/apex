@@ -7,15 +7,21 @@ import { reopenConsent } from '@/lib/consent';
 
 const YEAR = new Date().getFullYear();
 
-const EXPLORE_LINKS: { href: string; navKey: 'live' | 'season' | 'grid' | 'circuits' | 'machinery' | 'news' | 'anthology' | 'glossary'; fallback: string }[] = [
-  { href: '/live', navKey: 'live', fallback: 'Live' },
-  { href: '/season', navKey: 'season', fallback: 'Season' },
-  { href: '/grid', navKey: 'grid', fallback: 'Grid' },
-  { href: '/circuits', navKey: 'circuits', fallback: 'Circuits' },
-  { href: '/machinery', navKey: 'machinery', fallback: 'Machinery' },
-  { href: '/news', navKey: 'news', fallback: 'News' },
-  { href: '/anthology', navKey: 'anthology', fallback: 'Anthology' },
-  { href: '/tech-glossary', navKey: 'glossary', fallback: 'Tech Glossary' },
+type ExploreLink =
+  | { href: string; source: 'nav'; key: 'live' | 'season' | 'insights' | 'grid' | 'circuits' | 'machinery' | 'news' | 'anthology' | 'glossary' }
+  | { href: string; source: 'footer'; key: 'system' };
+
+const EXPLORE_LINKS: ExploreLink[] = [
+  { href: '/live', source: 'nav', key: 'live' },
+  { href: '/season', source: 'nav', key: 'season' },
+  { href: '/insights', source: 'nav', key: 'insights' },
+  { href: '/grid', source: 'nav', key: 'grid' },
+  { href: '/circuits', source: 'nav', key: 'circuits' },
+  { href: '/machinery', source: 'nav', key: 'machinery' },
+  { href: '/news', source: 'nav', key: 'news' },
+  { href: '/anthology', source: 'nav', key: 'anthology' },
+  { href: '/tech-glossary', source: 'nav', key: 'glossary' },
+  { href: '/system', source: 'footer', key: 'system' },
 ];
 
 const LEGAL_LINKS: { href: string; footerKey: 'legalAbout' | 'legalMediaSources'; fallback: string }[] = [
@@ -60,7 +66,7 @@ export function SiteFooter() {
                 href={l.href}
                 className="label-caps inline-flex min-h-8 items-center text-text-mid transition-colors hover:text-text-hi"
               >
-                {displayUpper(tNav(l.navKey), locale)}
+                {displayUpper(l.source === 'nav' ? tNav(l.key) : tFooter(l.key), locale)}
               </Link>
             ))}
           </nav>

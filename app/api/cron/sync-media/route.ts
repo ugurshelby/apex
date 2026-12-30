@@ -15,6 +15,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { isCronAuthorized, isCronTriggerAllowed } from '@/lib/cronAuth';
+import { withCronRun } from '@/lib/cron/runRecord';
 import { isMissingMediaTables } from '@/lib/media/errors';
 import { isMediaEntityType, isValidMediaKey } from '@/lib/media/keys';
 import { runMediaSync } from '@/lib/media/sync';
@@ -48,30 +49,35 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
   }
 
-  try {
-    const only = parseOnly(req.nextUrl.searchParams.get('only'));
-    const report = await runMediaSync({
-      budgetMs: WORK_BUDGET_MS,
-      only,
-      skipDiscovery: only !== undefined,
-      log: (m) => console.log(`[sync-media] ${m}`),
-    });
-    console.log(
-      `[sync-media] resolved=${report.resolved} unchanged=${report.unchanged} missing=${report.missing} errors=${report.errors} due=${report.due} stopped=${report.stopReason ?? 'no'} in ${report.durationMs}ms`,
-    );
-    // New images show on current-season and machinery pages now; archive pages pick them up when they expire.
-    if (report.resolved > 0) revalidatePages('sync-media', [CACHE_TAGS.currentSeason, CACHE_TAGS.media]);
-    return NextResponse.json(report);
-  } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    // Migration not applied yet: stay inert (200) so the hourly workflow is not red until the owner applies it.
-    if (isMissingMediaTables(message)) {
-      console.warn('[sync-media] skipped: media tables are not migrated yet');
-      return NextResponse.json({ skipped: true, reason: 'media tables not migrated yet' });
+  return withCronRun('sync-media', async (ctx) => {
+    try {
+      const only = parseOnly(req.nextUrl.searchParams.get('only'));
+      const report = await runMediaSync({
+        budgetMs: WORK_BUDGET_MS,
+        only,
+        skipDiscovery: only !== undefined,
+        log: (m) => console.log(`[sync-media] ${m}`),
+      });
+      console.log(
+        `[sync-media] resolved=${report.resolved} unchanged=${report.unchanged} missing=${report.missing} errors=${report.errors} due=${report.due} stopped=${report.stopReason ?? 'no'} in ${report.durationMs}ms`,
+      );
+      // New images show on current-season and machinery pages now; archive pages pick them up when they expire.
+      if (report.resolved > 0) revalidatePages('sync-media', [CACHE_TAGS.currentSeason, CACHE_TAGS.media]);
+      ctx.setErrorCount(report.errors);
+      return NextResponse.json(report);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      // Migration not applied yet: stay inert (200) so the hourly workflow is not red until the owner applies it.
+      if (isMissingMediaTables(message)) {
+        console.warn('[sync-media] skipped: media tables are not migrated yet');
+        ctx.setOk(false);
+        return NextResponse.json({ skipped: true, reason: 'media tables not migrated yet' });
+      }
+      console.error('[sync-media] failed:', message);
+      ctx.setErrorCount(1);
+      return NextResponse.json({ error: 'sync-media failed' }, { status: 500 });
     }
-    console.error('[sync-media] failed:', message);
-    return NextResponse.json({ error: 'sync-media failed' }, { status: 500 });
-  }
+  });
 }
 
 /** QStash schedules deliver via POST (empty body); same handler and auth as GET. */

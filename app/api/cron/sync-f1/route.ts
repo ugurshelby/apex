@@ -28,6 +28,7 @@ import { after, NextRequest, NextResponse } from 'next/server';
 import { CACHE_TAGS } from '@/lib/cache/pageCache';
 import { revalidatePages } from '@/lib/cache/revalidate';
 import { isCronAuthorized, isCronTriggerAllowed } from '@/lib/cronAuth';
+import { withCronRun } from '@/lib/cron/runRecord';
 import { CURRENT_SEASON, isRaceWeekend, getLiveOrNextRace, raceStartMs, type CalendarRace } from '@/lib/f1Calendar';
 import { getCircuitFacts } from '@/data/circuits/facts';
 import { fetchLiveCircuitWeather, circuitLocationFromCalendar, fetchTimeZoneForCoords } from '@/lib/data/circuits';
@@ -98,16 +99,18 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
   }
 
-  const startedAt = Date.now();
-  const stats: IngestStats = { upserted: 0, skipped: 0, errors: [] };
+  const searchParams = req.nextUrl.searchParams;
+  const scopeParam = searchParams.get('scope');
+  if (scopeParam !== null && scopeParam !== 'live' && scopeParam !== 'season') {
+    return NextResponse.json({ error: 'Invalid scope' }, { status: 400 });
+  }
+  const forcedScope: 'live' | 'season' | null = scopeParam;
 
-  try {
-    const searchParams = req.nextUrl.searchParams;
-    const scopeParam = searchParams.get('scope');
-    if (scopeParam !== null && scopeParam !== 'live' && scopeParam !== 'season') {
-      return NextResponse.json({ error: 'Invalid scope' }, { status: 400 });
-    }
-    const forcedScope: 'live' | 'season' | null = scopeParam;
+  return withCronRun('sync-f1', async (ctx) => {
+    const startedAt = Date.now();
+    const stats: IngestStats = { upserted: 0, skipped: 0, errors: [] };
+
+    try {
 
     // 1) Fetch calendar to determine race-weekend status
     const calendarData = await fetchCalendar(CURRENT_SEASON);
@@ -353,7 +356,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
           .delete()
           .eq('season', CURRENT_SEASON)
           .neq('round', round);
-      } else {
+      } else if (hasRaces(calendarData)) {
         // Season over, nothing live/upcoming — no forward-looking forecast to keep.
         await db.from('circuit_weather').delete().eq('season', CURRENT_SEASON);
       }
@@ -423,6 +426,8 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     const changed = wrote || (stats.changed ?? 0) > 0 || forcedScope === 'season';
     const revalidated = changed ? revalidatePages('sync-f1', [CACHE_TAGS.currentSeason]) : false;
 
+    ctx.setErrorCount(stats.errors.length);
+    if (stats.errors.length > 0 && stats.upserted === 0) ctx.setOk(false);
     return NextResponse.json({
       source: 'jolpica',
       scope,
@@ -442,6 +447,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     if ((stats.changed ?? 0) > 0) revalidatePages('sync-f1', [CACHE_TAGS.currentSeason]);
     // Generic client-facing message; full detail goes to logs/Sentry (B-7).
     console.error('[cron sync-f1] failed:', err);
+    ctx.setErrorCount(stats.errors.length + 1);
     return NextResponse.json(
       {
         error: 'Sync failed',
@@ -453,6 +459,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       { status: 500 },
     );
   }
+  });
 }
 
 /** QStash schedules deliver via POST (empty body); same handler and auth as GET. */

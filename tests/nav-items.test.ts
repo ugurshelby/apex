@@ -1,3 +1,5 @@
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import {
   HOME_ITEM,
@@ -9,6 +11,7 @@ import {
   isNavItemActive,
   type NavItem,
 } from '@/components/layout/nav-items';
+import { NavIcon } from '@/components/layout/NavIcons';
 
 /** Navigation layout invariants (see docs/design/apex-component-rules.md §1). */
 
@@ -25,7 +28,22 @@ describe('nav rank model', () => {
     for (const p of NAV_PAGES_BY_RANK) {
       expect(p.key, p.href).toBeTruthy();
       expect(p.icon, p.href).toBeTruthy();
+      if (p.icon) {
+        const svg = renderToStaticMarkup(React.createElement(NavIcon, { icon: p.icon }));
+        expect(svg, p.href).toContain('<svg');
+      }
     }
+  });
+
+  it('places insights at rank 3 (immediately after season)', () => {
+    expect(NAV_PAGES_BY_RANK.at(1)?.key).toBe('season');
+    expect(NAV_PAGES_BY_RANK.at(2)).toMatchObject({
+      href: '/insights',
+      key: 'insights',
+      label: 'Insights',
+      icon: 'insights',
+    });
+    expect(NAV_PAGES_BY_RANK).toHaveLength(9);
   });
 });
 
@@ -78,6 +96,8 @@ describe('isNavItemActive', () => {
 
   it('matches a page and its sub-routes but not a lookalike prefix', () => {
     expect(isNavItemActive('/tr/season/2010', '/season')).toBe(true);
+    expect(isNavItemActive('/insights', '/insights')).toBe(true);
+    expect(isNavItemActive('/tr/insights', '/insights')).toBe(true);
     expect(isNavItemActive('/news', '/news')).toBe(true);
     expect(isNavItemActive('/newsletter', '/news')).toBe(false);
   });

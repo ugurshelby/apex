@@ -10,7 +10,8 @@
     "anthology": "Anthology",
     "glossary": "Glossary",
     "more": "More",
-    "closeMenu": "Close menu"
+    "closeMenu": "Close menu",
+    "insights": "Insights"
   },
   "home": {
     "championshipPulse": "Championship Pulse",
@@ -82,7 +83,8 @@
     "legalMediaSources": "Media & Attributions",
     "analyticsSettings": "Analytics settings",
     "dataCredit": "Historical data",
-    "dataSources": "Race data"
+    "dataSources": "Race data",
+    "system": "System"
   },
   "common": {
     "loading": "Loading…",
@@ -233,6 +235,210 @@
       "round": "Round not found",
       "circuit": "Circuit not found",
       "story": "Story not found"
+    },
+    "page": {
+      "metaTitle": "System Status & Data Pipeline",
+      "metaDescription": "Live architecture ledger for Apex: seven upstream sources, measured latencies, 30-day job runs, and verified fallback paths.",
+      "eyebrow": "System · 15 min cache",
+      "title": "System & Data Pipeline",
+      "intro": "How seven external sources sync into Postgres snapshots, what is measured now, and what happens when one fails.",
+      "reportTime": "Report UTC",
+      "refreshNote": "15 min cache",
+      "overall": {
+        "unmeasured": "No live measurements yet",
+        "unmeasuredDetail": "No telemetry recorded yet. Unmeasured fields stay blank.",
+        "down": "Check failing",
+        "downDetail": "{count, plural, one {# check failing} other {# checks failing}}.",
+        "late": "Delayed sync",
+        "lateDetail": "{count, plural, one {# check behind schedule} other {# checks behind schedule}}.",
+        "partial": "Partially measured",
+        "partialDetail": "{measured} of {total} checks measured; others have no data yet.",
+        "ok": "{total} of {total} checks passing",
+        "okDetail": "Every tracked check passed within its schedule window."
+      },
+      "status": {
+        "ok": "Pass",
+        "late": "Late",
+        "down": "Failing",
+        "unknown": "No data",
+        "warn": "Errors"
+      },
+      "checks": {
+        "label": "Tracked checks",
+        "f1": "F1 Sync",
+        "news": "News Sync",
+        "media": "Media Sync",
+        "db": "Postgres",
+        "story": "Stories",
+        "replay": "Replays"
+      },
+      "liveMode": {
+        "label": "Race Centre",
+        "live": "Live",
+        "replay": "Replay",
+        "fallback": "Fallback",
+        "packs": "{count} packs",
+        "latest": "Latest {date}"
+      },
+      "pipeline": {
+        "eyebrow": "Architecture",
+        "title": "Pipeline & Fallback Ladder",
+        "subtitle": "Primary write path into Postgres snapshots and cached pages; dashed paths take over when a dependency fails.",
+        "svgTitle": "Apex data pipeline and fallback architecture",
+        "svgDesc": "Seven upstream sources flow through scheduled jobs, Redis locks and budgets, boundary checks, and Postgres snapshots to cached pages, with a three-tier dashed fallback ladder.",
+        "legendPrimary": "Primary path",
+        "legendFallback": "Fallback ladder",
+        "legendGuard": "Redis lock / budget",
+        "colSources": "1. Sources",
+        "colJobs": "2. Jobs & live",
+        "colBoundary": "3. Boundary",
+        "colStorage": "4. Snapshots",
+        "colDelivery": "5. Delivery",
+        "guardCronLock": "Redis lock 60s NX",
+        "guardVertexCap": "Redis cap 16/d",
+        "guardLiveBudget": "Lock 3.5s · 54/60 rpm",
+        "nodeSeed": "Archive seed",
+        "nodeLiveEngine": "Live engine",
+        "nodeBoundaryMrdata": "MRData guards",
+        "nodeBoundaryNews": "7-word + fact guard",
+        "nodeBoundaryLicense": "CC / PD license gate",
+        "nodeBoundaryZod": "Zod row schemas",
+        "nodeDbSnapshots": "f1_snapshots",
+        "nodeDbContent": "news & weather",
+        "nodeStorageMedia": "Storage: media/replay",
+        "nodeRedisObs": "Redis state & obs",
+        "nodeIsrPages": "ISR pages",
+        "nodeRaceCentre": "Race Centre",
+        "fallbackTitle": "Fallback ladder",
+        "fallbackT1": "1. Postgres (+3d SWR)",
+        "fallbackT2": "2. Static JSON",
+        "fallbackT3": "3. Live Jolpica proxy",
+        "fallbackReplay": "Live -> Replay -> Lights Out",
+        "invalidCount": "{count} rejected",
+        "freshCount": "{fresh}/{total} fresh"
+      },
+      "jobs": {
+        "eyebrow": "Scheduled jobs",
+        "title": "30-Day Execution Strip",
+        "subtitle": "QStash jobs record one summary per run. A hollow cell means no measurement on that UTC day.",
+        "legendOk": "Pass",
+        "legendMixed": "Mixed",
+        "legendFail": "Fail",
+        "legendEmpty": "No data",
+        "colJob": "Job",
+        "colInterval": "Interval",
+        "colLastOk": "Last success",
+        "colDuration": "Duration",
+        "colStatus": "State",
+        "colStrip": "Last 30 UTC days",
+        "failsBadge": "{count} fails",
+        "noData": "No measurement",
+        "stripAria": "{job}: {ok} pass, {fail} fail, {empty} unmeasured days in 30d",
+        "dayOk": "{date}: {ok} ok",
+        "dayMixed": "{date}: {ok} ok, {fail} fail",
+        "dayFail": "{date}: {fail} fail",
+        "dayEmpty": "{date}: no measurement",
+        "desc": {
+          "sync-f1": "Jolpica, OpenF1 provisional, weather & stories",
+          "sync-news": "RSS clustering & EN/TR brief rewrite",
+          "sync-media": "Wikimedia license gate & WebP storage",
+          "notify-sessions": "Post-race story watchdog"
+        }
+      },
+      "sources": {
+        "eyebrow": "Upstream latency",
+        "title": "Sources on One Scale",
+        "subtitle": "Latest run p50–p95 latency on one shared millisecond axis, with outcome counts.",
+        "colSource": "Source",
+        "colRange": "p50 -> p95",
+        "colNumbers": "p50 / p95",
+        "colOutcomes": "ok / http / timeout / invalid",
+        "noData": "No measurement",
+        "samples": "{n} req",
+        "rangeAria": "{source}: p50 {p50}, p95 {p95} on 0–{max} scale",
+        "role": {
+          "jolpica": "Current-season F1 results & calendar",
+          "openf1": "Live timing & provisional sessions",
+          "f1db": "Historical archive seed (1950–now)",
+          "open-meteo": "Next-race circuit weather",
+          "rss": "Five motorsport RSS feeds",
+          "llm": "Vertex -> Gemini -> Groq chain",
+          "wikimedia": "Licensed Commons photography"
+        }
+      },
+      "storage": {
+        "eyebrow": "Resilience & freshness",
+        "title": "Fallback Use & Snapshot Ages",
+        "fallbackHeading": "Read-tier fallback hits",
+        "colTier": "Tier",
+        "fallbackNote": "Tier 1 (Postgres) writes zero counters; only Tier 2 and Tier 3 hits are counted.",
+        "tier1Label": "Tier 1 · Postgres",
+        "tier1Value": "Primary",
+        "tier2Label": "Tier 2 · Static JSON",
+        "tier3Label": "Tier 3 · Live proxy",
+        "w24h": "24 h",
+        "w30d": "30 d",
+        "fallbackUnmeasured": "No fallback data (Redis unmeasured).",
+        "snapshotsHeading": "Snapshot ages",
+        "colType": "Snapshot",
+        "colFetched": "Last fetched",
+        "colState": "State",
+        "snapshotsDown": "Database check failed; snapshot ages unavailable.",
+        "snapshotsUnknown": "Database unmeasured; snapshot ages unavailable.",
+        "noSnapshot": "No row stored",
+        "snapState": {
+          "fresh": "Fresh",
+          "due": "Due",
+          "late": "Late",
+          "missing": "Missing"
+        },
+        "snapType": {
+          "calendar": "Calendar",
+          "standings_drivers": "Driver standings",
+          "standings_constructors": "Constructor standings",
+          "results": "Race results",
+          "qualifying": "Qualifying",
+          "sprint": "Sprint",
+          "pitstops": "Pit stops"
+        }
+      },
+      "breaks": {
+        "eyebrow": "Verified failure modes",
+        "title": "When Something Breaks",
+        "subtitle": "Behaviours confirmed in code and pinned by repository tests.",
+        "colCause": "Cause",
+        "colSystem": "System does",
+        "colVisitor": "Visitor sees",
+        "colProof": "Test proof",
+        "rows": {
+          "dbFallback": {
+            "cause": "Postgres snapshot missing, invalid, or >3d stale",
+            "system": "Falls back to Tier 2 static JSON, then Tier 3 Jolpica proxy (current season); keeps stale DB row if upstream is malformed.",
+            "visitor": "Pages still load with valid standings and results; historical seasons never hit live Jolpica."
+          },
+          "openf1Budget": {
+            "cause": "OpenF1 returns HTTP 429 or hits 60 req/min cap",
+            "system": "Coalesces callers behind a Redis lock, backs off up to 60 s on 429, and stops upstream calls at 60/min with a budget flag.",
+            "visitor": "Last valid timing remains visible while upstream cools down; no request storms."
+          },
+          "llmGuard": {
+            "cause": "AI rewrite invents a number/name or copies 7+ words",
+            "system": "Copy and headline fact guards reject EN/TR output, retry the next provider, or keep source copy.",
+            "visitor": "Only verified headlines with source links appear on the news wire."
+          },
+          "redisDown": {
+            "cause": "Upstash Redis is unreachable or unconfigured",
+            "system": "Report returns unknown without throwing or leaking secrets; cron lock uses memory; paid LLM cap fails closed.",
+            "visitor": "Site and /system stay HTTP 200 with honest unmeasured labels."
+          },
+          "mediaLicense": {
+            "cause": "Wikimedia file has NC, ND, GFDL, fair-use, or conflicting license",
+            "system": "Classifier admits only CC BY, CC BY-SA, CC0, or Public Domain and rejects non-free files before download.",
+            "visitor": "Only cleared, attributed photos enter storage; missing items use typographic cards."
+          }
+        }
+      },
+      "loadingLabel": "Loading system report…"
     }
   },
   "ui": {
@@ -1033,6 +1239,199 @@
       "storiesCount": "{sourced} of {total} story images have a recorded source.",
       "storiesEmpty": "No story image has a recorded source yet; this list grows as sources are verified.",
       "storiesListLabel": "Story images with a recorded source"
+    }
+  },
+  "insights": {
+    "meta": {
+      "title": "Car or Driver?",
+      "description": "Separating car speed from driver skill across {seasons} Formula 1 seasons, with 90% intervals, teammate chains, and out-of-sample checks."
+    },
+    "opening": {
+      "eyebrow": "{first}–{last} · {seasons} seasons · {races} races · {observations} classified finishes",
+      "title": "Car or driver?",
+      "answer": "In the {latestDecade}, the car accounted for {latestCar} of classified finish differences (90% interval {latestInterval}), compared with {earliestCar} ({earliestInterval}) in the {earliestDecade}."
+    },
+    "era": {
+      "heading": "Share of finish variance by decade",
+      "whiskerNote": "Whiskers: 90% interval ({bootstrap} simulated refits)",
+      "whiskerKey": "90% interval",
+      "seriesCar": "Car",
+      "seriesDriver": "Driver",
+      "seriesNoise": "Race day",
+      "obsShort": "n={count}",
+      "baselineNote": "Car is anchored at the bottom (0%) and driver at the top (100%); race-day variation fills the middle.",
+      "partialNote": "*{decade} in progress ({observations} classified finishes so far)",
+      "svgTitle": "Decade breakdown of car, driver, and race-day variance shares",
+      "svgDesc": "Stacked bands from 0% to 100% per decade with 90% bootstrap interval whiskers for car and driver shares.",
+      "tableCaption": "Variance shares by decade with 90% bootstrap intervals for car, driver, and race-day variation.",
+      "colDecade": "Decade",
+      "colStatus": "Status",
+      "colObservations": "Classified finishes",
+      "colCar": "Car share (90% interval)",
+      "colDriver": "Driver share (90% interval)",
+      "colNoise": "Race day (90% interval)",
+      "statusFull": "Full decade",
+      "statusPartial": "Partial decade"
+    },
+    "skill": {
+      "eyebrow": "Driver effect",
+      "title": "Everyone in the same car",
+      "subtitle": "Estimated driver skill above or below the archive average, holding car-season speed constant. Bars show 90% intervals.",
+      "tabCurrent": "{season} grid",
+      "tabAllTime": "All-time top 25",
+      "tabListAria": "Driver ranking group",
+      "overlapSummary": "Because 90% intervals overlap, ranks {start}–{end} cannot be separated with confidence.",
+      "noOverlapSummary": "Every adjacent rank in this view is separated by its 90% interval.",
+      "axisAverage": "0.0 avg",
+      "axisCaption": "Scale: Blom normal score units (0.0 = archive average driver; all-time list requires at least 40 classified finishes).",
+      "legendDot": "Point estimate",
+      "legendInterval": "90% interval",
+      "hoverHint": "Focus, hover, or tap any driver row to inspect career sample size.",
+      "detailYears": "Years",
+      "detailStarts": "Finishes",
+      "detailWins": "Wins",
+      "detailInterval": "90% interval",
+      "detailPBest": "Best on grid: {pct}",
+      "detailPBestSmall": "Best on grid: <1%",
+      "rankHeader": "Rk",
+      "driverHeader": "Driver",
+      "skillHeader": "Skill",
+      "tableCaption": "Driver skill estimates with 90% intervals, career years, classified finishes, and wins."
+    },
+    "duel": {
+      "eyebrow": "Head-to-head",
+      "title": "Any two drivers",
+      "subtitle": "Pick any two of the {count} connected drivers. The estimate puts them in equal cars for one classified race and traces the shortest teammate chain between them.",
+      "driverALabel": "Driver A",
+      "driverBLabel": "Driver B",
+      "searchPlaceholder": "Search driver name…",
+      "swapLabel": "Swap drivers",
+      "noMatch": "No matching driver in the connected archive.",
+      "resultHeadline": "In equal cars, {driverA} finishes ahead of {driverB} in {pctA} of classified races.",
+      "equalCarsNote": "Includes race-day variance and both drivers’ estimation uncertainty (marginal standard errors).",
+      "driverMeta": "{from}–{to} · {starts} finishes · {wins} wins",
+      "sameDriverTitle": "Same driver selected",
+      "sameDriverBody": "{name} against {name} is a 50/50 split. Pick a second driver to compare race odds and teammate links.",
+      "unknownDriverTitle": "Driver not found in the connected archive",
+      "unknownDriverBody": "Could not find \"{ids}\". Choose from the {count} drivers linked by teammate comparisons.",
+      "chainHeading": "Shortest teammate chain",
+      "chainSteps": "{steps} teammate links",
+      "chainSingleStep": "Direct teammates",
+      "noPathTitle": "No teammate chain",
+      "noPathBody": "No chain of classified teammate finishes connects {driverA} and {driverB}.",
+      "chainRacesTitle": "{races} classified races as teammates",
+      "urlHint": "The URL keeps your selected pair (?a=&b=) so any match-up can be shared directly."
+    },
+    "method": {
+      "eyebrow": "Method & skepticism",
+      "title": "Why you may doubt it",
+      "intro": "A model is only as honest as its assumptions, its dropped rows, and the places where simpler rules beat it.",
+      "formula": {
+        "heading": "The model in one line",
+        "blomLine": "y(i, r) = Φ⁻¹((n − rank + 0.625) / (n + 0.25)) among classified finishers in race r",
+        "words": "Each classified finish is converted to a normal score from its order among finishers, so winning a 20-car race carries the same scale in every era. A linear mixed model splits that score into a career-long driver effect, a car-in-season effect, and race-day noise. Drivers and cars with thin samples are pulled toward zero by restricted maximum likelihood (REML)."
+      },
+      "funnel": {
+        "heading": "What was left out",
+        "summary": "{excluded} of {total} results excluded · {kept} modelled",
+        "total": "All race entries in archive",
+        "notClassified": "Not classified (DNF, DNS, DSQ, NC)",
+        "indy500": "Indianapolis 500 (1950–1960)",
+        "sharedDrive": "Shared car or repeated driver entry",
+        "kept": "Classified finishes fitted",
+        "componentNote": "{connected} of {drivers} classified drivers sit in one connected teammate network across {cars} car-seasons ({dropped} isolated drivers excluded from cross-era rankings)."
+      },
+      "validation": {
+        "heading": "Out-of-sample check against three baselines",
+        "subtitle": "Season-by-season walk-forward test ({from}–{to}, {n} teammate duels). Each season is predicted using only prior years.",
+        "colMethod": "Method",
+        "colAccuracy": "Accuracy",
+        "colBrier": "Brier",
+        "colLogLoss": "Log loss",
+        "bestTag": "Best",
+        "directionNote": "Higher accuracy is better. Lower Brier score and log loss are better.",
+        "methods": {
+          "model": "This model (REML)",
+          "rawAverage": "Raw career average",
+          "careerWins": "Career wins",
+          "coin": "Coin flip (50/50)"
+        },
+        "metrics": {
+          "accuracy": "accuracy",
+          "brier": "Brier score",
+          "logLoss": "log loss"
+        },
+        "lossLine": "Where it loses: {baseline} beats this model on {metric} ({baselineVal} vs {modelVal}).",
+        "winRemainder": "This model leads all three baselines on {metrics}, where probability calibration matters.",
+        "allWinsLine": "This model leads all three baselines on accuracy, Brier score, and log loss on this archive build."
+      },
+      "calibration": {
+        "heading": "Calibration",
+        "subtitle": "Predicted chance vs actual teammate win rate across decile bins. Vertical accent ticks show error from the diagonal.",
+        "svgTitle": "Out-of-sample probability calibration plot",
+        "svgDesc": "Predicted win probability against observed teammate win rate across probability bins compared with the 45-degree diagonal.",
+        "diagonalLabel": "Perfect",
+        "xAxis": "Predicted chance",
+        "yAxis": "Observed win rate",
+        "sizeNote": "Circle area scales with the number of duels in each bin.",
+        "tableCaption": "Calibration bins comparing predicted teammate win probability against observed win rate.",
+        "colBin": "Predicted range",
+        "colCount": "Duels",
+        "colPredicted": "Predicted",
+        "colObserved": "Observed"
+      },
+      "limits": {
+        "heading": "What the model ignores",
+        "unknownDetail": "Recorded as a known model limitation in the published dataset.",
+        "items": {
+          "noAgeCurve": {
+            "title": "No age curve",
+            "detail": "Every driver gets one career-long skill estimate. Rookie learning years and late-career decline are averaged into the same number."
+          },
+          "retirementsIgnored": {
+            "title": "Retirements dropped",
+            "detail": "Unclassified finishes are removed before fitting. Mechanical failures and driver crashes vanish alike."
+          },
+          "noDriverCarInteraction": {
+            "title": "No driver–car fit",
+            "detail": "Driver skill and car speed simply add up. A chassis that uniquely suits one driving style is not modelled separately."
+          },
+          "teamOrders": {
+            "title": "Team orders stay in the order",
+            "detail": "Swapped positions, preferred pit strategy, and number-one status remain baked into classified finishes and look like driver pace."
+          },
+          "wetNotSeparated": {
+            "title": "Dry and wet pooled together",
+            "detail": "Rain races share the same model and noise variance as dry grands prix."
+          },
+          "constructorNamesAsGiven": {
+            "title": "Constructor names as archived",
+            "detail": "Cars are grouped by season and constructor ID as recorded in F1DB; customer chassis under the same constructor share one car effect."
+          },
+          "customerCarsByEntrant": {
+            "title": "Customer cars split by entrant",
+            "detail": "Separating customer entries by entrant isolates privateer teams, but leaves thinner samples for small operations."
+          }
+        }
+      },
+      "code": {
+        "heading": "Inspect the work",
+        "links": {
+          "script": "Build script",
+          "model": "REML solver",
+          "data": "Published JSON",
+          "modelTests": "Model tests",
+          "dataTests": "Data checks"
+        }
+      },
+      "provenance": {
+        "sourceLabel": "Source",
+        "releaseLabel": "Release",
+        "inputLabel": "Input",
+        "modelLabel": "Model",
+        "seedLabel": "Seed"
+      },
+      "disclaimer": "Unofficial statistical estimate derived from public Formula 1 results. It describes patterns in classified finishes, not a verdict on drivers or teams."
     }
   }
 }

@@ -8,6 +8,8 @@
  * Retry/backoff mirrors the pattern from old-versions/sync-f1-snapshots.mjs.
  */
 
+import { observe } from '@/lib/observe/upstream';
+
 export interface MRData {
   MRData: Record<string, unknown>;
 }
@@ -42,6 +44,7 @@ export async function fetchJolpica(path: string): Promise<MRData> {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), REQUEST_TIMEOUT_MS);
 
+    const attemptStart = Date.now();
     let res: Response;
     try {
       res = await fetch(url, {
@@ -50,6 +53,7 @@ export async function fetchJolpica(path: string): Promise<MRData> {
       });
     } catch (err) {
       clearTimeout(timer);
+      observe('jolpica', Date.now() - attemptStart, ctrl.signal.aborted ? 'timeout' : 'http_error');
       if (attempt === MAX_RETRIES) throw new Error(`Jolpica network error for ${path}: ${String(err)}`);
       // Exponential backoff + random jitter to avoid thundering-herd when
       // multiple serverless containers retry at the exact same millisecond.
@@ -62,9 +66,13 @@ export async function fetchJolpica(path: string): Promise<MRData> {
       clearTimeout(timer);
     }
 
-    if (res.status === 404) return { MRData: {} };
+    if (res.status === 404) {
+      observe('jolpica', Date.now() - attemptStart, 'ok');
+      return { MRData: {} };
+    }
 
     if (res.status === 429 || res.status >= 500) {
+      observe('jolpica', Date.now() - attemptStart, 'http_error');
       // Jitter prevents coordinated retry storms across warm instances.
       const jitter = Math.random() * 500;
       const backoff = FETCH_DELAY_MS * 2 ** attempt + jitter;
@@ -73,9 +81,20 @@ export async function fetchJolpica(path: string): Promise<MRData> {
       continue;
     }
 
-    if (!res.ok) throw new Error(`Jolpica ${res.status} for ${path}`);
+    if (!res.ok) {
+      observe('jolpica', Date.now() - attemptStart, 'http_error');
+      throw new Error(`Jolpica ${res.status} for ${path}`);
+    }
 
-    return res.json() as Promise<MRData>;
+    try {
+      const json: unknown = await res.json();
+      const valid = Boolean(json && typeof json === 'object' && 'MRData' in json);
+      observe('jolpica', Date.now() - attemptStart, valid ? 'ok' : 'invalid');
+      return json as MRData;
+    } catch (err) {
+      observe('jolpica', Date.now() - attemptStart, 'invalid');
+      throw err;
+    }
   }
 
   throw new Error(`Jolpica exhausted retries for ${path}`);

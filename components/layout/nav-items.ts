@@ -2,6 +2,7 @@ export type NavItemKey =
   | 'home'
   | 'live'
   | 'season'
+  | 'insights'
   | 'grid'
   | 'circuits'
   | 'machinery'
@@ -22,6 +23,7 @@ export type NavIconKey =
   | 'home'
   | 'live'
   | 'season'
+  | 'insights'
   | 'drivers'
   | 'anthology'
   | 'teams'
@@ -40,6 +42,7 @@ export type NavIconKey =
 export const NAV_PAGES_BY_RANK: NavItem[] = [
   { href: '/live', label: 'Live', key: 'live', icon: 'live' },
   { href: '/season', label: 'Season', key: 'season', icon: 'season' },
+  { href: '/insights', label: 'Insights', key: 'insights', icon: 'insights' },
   { href: '/grid', label: 'Grid', key: 'grid', icon: 'drivers' },
   { href: '/news', label: 'News', key: 'news', icon: 'news' },
   { href: '/circuits', label: 'Circuits', key: 'circuits', icon: 'circuits' },

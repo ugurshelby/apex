@@ -12,6 +12,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { isCronAuthorized, isCronTriggerAllowed } from '@/lib/cronAuth';
+import { withCronRun } from '@/lib/cron/runRecord';
 import { CURRENT_SEASON, type CalendarRace } from '@/lib/f1Calendar';
 import { fetchCalendar } from '@/lib/f1/sources/jolpica';
 import { CACHE_TAGS } from '@/lib/cache/pageCache';
@@ -81,31 +82,34 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
   }
 
-  const startedAt = Date.now();
+  return withCronRun('notify-sessions', async (ctx) => {
+    const startedAt = Date.now();
 
-  try {
-    const now = Date.now();
-    const db = getSupabaseAdmin() as unknown as WatchdogDb;
-    const { races, source: calendarSource } = await loadCalendarRaces(db);
+    try {
+      const now = Date.now();
+      const db = getSupabaseAdmin() as unknown as WatchdogDb;
+      const { races, source: calendarSource } = await loadCalendarRaces(db);
 
-    // Watchdog (Faz 21.10): verify recently finished races have a race_stories row
-    // (at most one retry per round per hour; never fails the cron run).
-    const watch = await watchMissingRaceStories({ season: CURRENT_SEASON, races, now });
-    if (watch.retried.length > watch.missing.length) revalidatePages('notify-sessions', [CACHE_TAGS.currentSeason]);
+      // Watchdog (Faz 21.10): verify recently finished races have a race_stories row
+      // (at most one retry per round per hour; never fails the cron run).
+      const watch = await watchMissingRaceStories({ season: CURRENT_SEASON, races, now });
+      if (watch.retried.length > watch.missing.length) revalidatePages('notify-sessions', [CACHE_TAGS.currentSeason]);
 
-    return NextResponse.json({
-      ok: true,
-      calendarSource,
-      racesChecked: races.length,
-      durationMs: Date.now() - startedAt,
-    });
-  } catch (err) {
-    console.error('[cron notify-sessions] failed:', err);
-    return NextResponse.json(
-      { error: 'Watchdog check failed', durationMs: Date.now() - startedAt },
-      { status: 500 },
-    );
-  }
+      return NextResponse.json({
+        ok: true,
+        calendarSource,
+        racesChecked: races.length,
+        durationMs: Date.now() - startedAt,
+      });
+    } catch (err) {
+      console.error('[cron notify-sessions] failed:', err);
+      ctx.setErrorCount(1);
+      return NextResponse.json(
+        { error: 'Watchdog check failed', durationMs: Date.now() - startedAt },
+        { status: 500 },
+      );
+    }
+  });
 }
 
 /** QStash schedules deliver via POST (empty body); same handler and auth as GET. */
