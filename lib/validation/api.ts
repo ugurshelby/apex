@@ -1,3 +1,4 @@
+import { CURRENT_SEASON, F1_SEASON_MIN } from '@/lib/f1Calendar';
 import { z } from 'zod';
 import { isMediaEntityType, MEDIA_KEY_PATTERN, MEDIA_MAX_KEYS_PER_REQUEST } from '@/lib/media/keys';
 import type { MediaEntityType } from '@/lib/media/types';
@@ -32,7 +33,11 @@ export const f1SeasonQuery = z.strictObject({
   path: z
     .string()
     .transform((raw) => raw.trim().replace(/^\/+/, ''))
-    .pipe(z.string().regex(F1_SEASON_PATH_WHITELIST)),
+    .pipe(z.string().regex(F1_SEASON_PATH_WHITELIST))
+    .refine(path => {
+      const season = Number(path.slice(0, 4));
+      return season >= F1_SEASON_MIN && season <= CURRENT_SEASON;
+    }),
 });
 
 export type F1SeasonQuery = z.infer<typeof f1SeasonQuery>;

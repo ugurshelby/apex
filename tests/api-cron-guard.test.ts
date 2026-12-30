@@ -8,6 +8,7 @@
  * routes in a loop.
  */
 
+import { readdirSync } from 'node:fs';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 
@@ -23,14 +24,14 @@ vi.mock('@/lib/supabase', () => ({
 // sync-f1 hits Jolpica before it touches the DB, so stub the upstream too —
 // otherwise an authorized call would make a real network request and hang.
 vi.mock('@/lib/f1/sources/jolpica', () => ({
-  fetchCalendar: async () => {
+  fetchCalendar: () => {
     throw new Error('stubbed: no upstream in tests');
   },
-  fetchDriverStandings: async () => ({}),
-  fetchConstructorStandings: async () => ({}),
-  fetchResults: async () => ({}),
-  fetchQualifying: async () => ({}),
-  fetchSprint: async () => ({}),
+  fetchDriverStandings: () => Promise.resolve({}),
+  fetchConstructorStandings: () => Promise.resolve({}),
+  fetchResults: () => Promise.resolve({}),
+  fetchQualifying: () => Promise.resolve({}),
+  fetchSprint: () => Promise.resolve({}),
   hasRaces: () => false,
   hasDriverStandings: () => false,
   hasConstructorStandings: () => false,
@@ -41,22 +42,24 @@ vi.mock('@/lib/f1/sources/jolpica', () => ({
 
 // sync-news hits RSS feeds the same way.
 vi.mock('@/lib/news/aggregate', () => ({
-  aggregate: async () => {
+  fetchRawNews: () => {
     throw new Error('stubbed: no upstream in tests');
   },
 }));
 
-function request(authorization?: string): NextRequest {
+vi.mock('@/lib/media/sync', () => ({
+  runMediaSync: () => { throw new Error('stubbed: no media sync'); },
+}));
+
+function request(name: string, authorization?: string): NextRequest {
   const headers = new Headers();
   if (authorization) headers.set('authorization', authorization);
-  return new NextRequest('http://localhost/api/cron/sync-f1', { headers });
+  return new NextRequest('http://localhost/api/cron/' + name, { headers });
 }
 
-const ROUTES = [
-  ['sync-f1', '@/app/api/cron/sync-f1/route'],
-  ['sync-news', '@/app/api/cron/sync-news/route'],
-  ['notify-sessions', '@/app/api/cron/notify-sessions/route'],
-] as const;
+const ROUTES = readdirSync('app/api/cron', { withFileTypes: true })
+  .filter(entry => entry.isDirectory())
+  .map(({ name }) => [name, '@/app/api/cron/' + name + '/route'] as const);
 
 /** Cached handlers — sync-f1 cold import is heavy; auth tests reuse the same module. */
 const cachedHandlers = new Map<string, (req: NextRequest) => Promise<Response>>();
@@ -81,6 +84,8 @@ async function freshRoute(path: string): Promise<(req: NextRequest) => Promise<R
   return mod.GET;
 }
 
+it('discovers cron handlers', () => { expect(ROUTES.length).toBeGreaterThan(0); });
+
 beforeAll(async () => {
   for (const [, path] of ROUTES) {
     await routeHandler(path);
@@ -88,6 +93,8 @@ beforeAll(async () => {
 }, 60_000);
 
 beforeEach(() => {
+  vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
+  vi.stubEnv('UPSTASH_REDIS_REST_URL', undefined);
   process.env.CRON_SECRET = SECRET;
   delete process.env.CRON_SECRET_KEY;
   // Silence the routes' own error logging on the paths that do run.
@@ -96,48 +103,50 @@ beforeEach(() => {
 
 afterEach(() => {
   delete process.env.CRON_SECRET;
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
   vi.restoreAllMocks();
 });
 
-describe.each(ROUTES)('/api/cron/%s — auth gate', (_name, path) => {
+describe.each(ROUTES)('/api/cron/%s — auth gate', (name, path) => {
   it('rejects a request with no Authorization header', async () => {
     const GET = await routeHandler(path);
-    const res = await GET(request());
+    const res = await GET(request(name));
     expect(res.status).toBe(401);
     await expect(res.json()).resolves.toEqual({ error: 'Unauthorized' });
   });
 
   it('rejects a wrong secret', async () => {
     const GET = await routeHandler(path);
-    const res = await GET(request('Bearer wrong-secret'));
+    const res = await GET(request(name, 'Bearer wrong-secret'));
     expect(res.status).toBe(401);
   });
 
   it('rejects a bare token without the Bearer scheme', async () => {
     const GET = await routeHandler(path);
-    const res = await GET(request(SECRET));
+    const res = await GET(request(name, SECRET));
     expect(res.status).toBe(401);
   });
 
   it('fails closed when no secret is configured at all', async () => {
     delete process.env.CRON_SECRET;
     const GET = await routeHandler(path);
-    const res = await GET(request('Bearer anything'));
+    const res = await GET(request(name, 'Bearer anything'));
     expect(res.status).toBe(401);
   });
 });
 
-describe.each(ROUTES)('/api/cron/%s — trigger throttle', (_name, path) => {
+describe.each(ROUTES)('/api/cron/%s — trigger throttle', (name, path) => {
   it('throttles a second authorized call within the interval', async () => {
     const GET = await freshRoute(path);
 
     // First authorized call gets past the guard. It will fail downstream (the
     // Supabase mock throws), but that's fine — we only care that it wasn't a 429.
-    const first = await GET(request(`Bearer ${SECRET}`));
+    const first = await GET(request(name, `Bearer ${SECRET}`));
     expect(first.status).not.toBe(429);
     expect(first.status).not.toBe(401);
 
-    const second = await GET(request(`Bearer ${SECRET}`));
+    const second = await GET(request(name, `Bearer ${SECRET}`));
     expect(second.status).toBe(429);
     await expect(second.json()).resolves.toEqual({ error: 'Too many requests' });
   }, 15_000);
@@ -146,12 +155,12 @@ describe.each(ROUTES)('/api/cron/%s — trigger throttle', (_name, path) => {
     const GET = await freshRoute(path);
 
     for (let i = 0; i < 5; i++) {
-      const res = await GET(request('Bearer wrong'));
+      const res = await GET(request(name, 'Bearer wrong'));
       expect(res.status).toBe(401);
     }
 
     // The throttle is still unspent, so a legitimate call goes through.
-    const authorized = await GET(request(`Bearer ${SECRET}`));
+    const authorized = await GET(request(name, `Bearer ${SECRET}`));
     expect(authorized.status).not.toBe(429);
   }, 15_000);
 });

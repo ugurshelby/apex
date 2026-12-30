@@ -24,7 +24,6 @@ const CIRCUIT_ID_TO_SVG: Record<string, string> = {
   shanghai: 'cn-2004.svg',
   suzuka: 'jp-1962.svg',
   miami: 'us-2022.svg',
-  imola: 'it-1922.svg',
   monaco: 'mc-1929.svg',
   villeneuve: 'ca-1978.svg',
   catalunya: 'es-1991.svg',

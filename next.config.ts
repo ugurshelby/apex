@@ -13,7 +13,7 @@ const withNextIntl = createNextIntlPlugin('./i18n/request.ts');
 
 const SECURITY_HEADERS = [
   { key: 'Content-Security-Policy', value: CSP },
-  { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+  // CSP frame-ancestors permits the portfolio embed across origins.
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },

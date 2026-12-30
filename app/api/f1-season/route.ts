@@ -1,5 +1,14 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { CURRENT_SEASON } from '@/lib/f1Calendar';
+import {
+  hasConstructorStandings,
+  hasDriverStandings,
+  hasPitStops,
+  hasQualifyingResults,
+  hasRaces,
+  hasResults,
+  hasSprintResults,
+} from '@/lib/f1/sources/jolpica';
 import { applyRateLimit } from '@/lib/rateLimit';
 import { getSupabaseClient } from '@/lib/supabase';
 import type { SnapshotType } from '@/types/database';
@@ -15,9 +24,9 @@ import { f1SeasonQuery, hasUnknownKeys, searchParamsToObject } from '@/lib/valid
  *
  * Read strategy (snapshot-first):
  *   1. Parse path → (season, round, snapshotType).
- *   2. If a matching row exists in f1_snapshots → return it immediately.
+ *   2. If a fresh matching row exists in f1_snapshots → return it immediately.
  *      Upstream API is never called; Jolpica outages are invisible to the user.
- *   3. If no snapshot → fetch Jolpica and return the live response.
+ *   3. If no fresh snapshot → fetch Jolpica and return the live response.
  *   4. If Jolpica also fails (timeout / 5xx) → return whatever stale snapshot
  *      we have, or the upstream error if we have nothing.
  *
@@ -101,15 +110,15 @@ const RATE_LIMIT_MAX_REQUESTS = 60;
 
 /**
  * Fetch a snapshot from f1_snapshots for the given (season, round, type).
- * Returns the `data` JSON field if found, null otherwise.
+ * Returns the payload and fetch time if found, null otherwise.
  */
-async function fetchSnapshot(parsed: ParsedPath): Promise<unknown | null> {
+async function fetchSnapshot(parsed: ParsedPath): Promise<{ data: unknown; fetched_at: string } | null> {
   if (!parsed.type) return null; // unrecognised type — skip DB
   try {
     // Public read: the anon client under RLS, never the service role.
     const db = getSupabaseClient();
     const query = db.from('f1_snapshots')
-      .select('data')
+      .select('data, fetched_at')
       .eq('season', parsed.season)
       .eq('type', parsed.type);
 
@@ -118,15 +127,30 @@ async function fetchSnapshot(parsed: ParsedPath): Promise<unknown | null> {
         ? query.eq('round', parsed.round)
         : query.is('round', null);
 
-    const { data, error } = await finalQuery.maybeSingle();
+    const { data, error } = await finalQuery.order('fetched_at', { ascending: false }).limit(1).maybeSingle();
     if (error || !data) return null;
-    return data.data ?? null;
+    return data.data == null ? null : data;
   } catch {
     return null;
   }
 }
 
 // ── Route handler ───────────────────────────────────────────────────────────
+
+type RowCheck = typeof hasRaces;
+const ROW_CHECKS = new Map<SnapshotType, RowCheck>([
+  ['calendar', hasRaces],
+  ['standings_drivers', hasDriverStandings],
+  ['standings_constructors', hasConstructorStandings],
+  ['results', hasResults],
+  ['qualifying', hasQualifyingResults],
+  ['sprint', hasSprintResults],
+  ['pitstops', hasPitStops],
+]);
+
+function hasRows(type: SnapshotType, data: Parameters<RowCheck>[0]): boolean {
+  return ROW_CHECKS.get(type)?.(data) ?? true;
+}
 
 export async function GET(req: NextRequest): Promise<NextResponse> {
   // Only `path` is a valid query param — reject anything else to keep the cache key clean.
@@ -163,19 +187,21 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   const parsed = parsePath(path);
 
   // ── 1) Snapshot-first read ──────────────────────────────────────────────
-  // If the DB already has this data, return it without hitting Jolpica.
-  // Keeps historical/completed data available even during API outages.
-  if (parsed) {
-    const snapshot = await fetchSnapshot(parsed);
-    if (snapshot !== null) {
-      return NextResponse.json(snapshot, {
-        status: 200,
-        headers: {
-          'Cache-Control': cacheControl,
-          'X-Data-Source': 'snapshot',
-        },
-      });
-    }
+  // Historical rows are immutable. Refresh current data after the five-minute cache window.
+  const snapshot = parsed ? await fetchSnapshot(parsed) : null;
+  if (snapshot && (season !== CURRENT_SEASON || Date.parse(snapshot.fetched_at) > Date.now() - 300_000)) {
+    return NextResponse.json(snapshot.data, {
+      headers: { 'Cache-Control': cacheControl, 'X-Data-Source': 'snapshot' },
+    });
+  }
+
+  function staleResponse(data: unknown) {
+    return NextResponse.json(data, {
+      headers: {
+        'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300',
+        'X-Data-Source': 'snapshot-stale',
+      },
+    });
   }
 
   // ── 2) Live Jolpica fetch ───────────────────────────────────────────────
@@ -192,31 +218,23 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     });
 
     if (res.status === 404) {
+      if (snapshot) return staleResponse(snapshot.data);
       return NextResponse.json({ MRData: {} }, { status: 200, headers: { 'Cache-Control': cacheControl } });
     }
     if (!res.ok) {
       // ── 3) Stale-snapshot fallback on upstream error ──────────────────
       // If Jolpica returns 5xx/429 and we have any snapshot for this path,
       // serve it as stale rather than returning an error to the client.
-      if (parsed) {
-        const stale = await fetchSnapshot(parsed);
-        if (stale !== null) {
-          return NextResponse.json(stale, {
-            status: 200,
-            headers: {
-              'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300',
-              'X-Data-Source': 'snapshot-stale',
-            },
-          });
-        }
-      }
+      if (snapshot) return staleResponse(snapshot.data);
       return NextResponse.json(
         { error: `Upstream ${res.status}` },
         { status: 502 },
       );
     }
 
-    const data = await res.json();
+    const data = (await res.json()) as Parameters<RowCheck>[0];
+    // Jolpica answers 200 with an empty table until it publishes: keep the row we already have.
+    if (snapshot && parsed?.type && !hasRows(parsed.type, data)) return staleResponse(snapshot.data);
     return NextResponse.json(data, {
       status: 200,
       headers: {
@@ -229,18 +247,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     const isTimeout = msg.toLowerCase().includes('abort');
 
     // ── 3) Stale-snapshot fallback on network/timeout error ───────────
-    if (parsed) {
-      const stale = await fetchSnapshot(parsed);
-      if (stale !== null) {
-        return NextResponse.json(stale, {
-          status: 200,
-          headers: {
-            'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300',
-            'X-Data-Source': 'snapshot-stale',
-          },
-        });
-      }
-    }
+    if (snapshot) return staleResponse(snapshot.data);
 
     return NextResponse.json({ error: 'Proxy fetch failed' }, { status: isTimeout ? 504 : 502 });
   } finally {

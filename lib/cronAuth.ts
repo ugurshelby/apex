@@ -151,6 +151,7 @@ export async function isCronTriggerAllowed(
       // SET <key> 1 NX EX <ttl> — atomic; only the first container succeeds.
       const res = await fetch(`${url}/set/${encodeURIComponent(lockKey)}/1/nx/ex/${ttlSeconds}`, {
         method: 'GET',
+        signal: AbortSignal.timeout(2000),
         headers: { Authorization: `Bearer ${token}` },
       });
 

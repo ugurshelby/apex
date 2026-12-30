@@ -14,6 +14,8 @@ describe('f1-icons', () => {
   });
 
   it('circuitIconSrc resolves the MIT-licensed track outline', () => {
+    expect(icons.circuitIconSrc('imola')).toBeNull();
+    expect(icons.circuitIconSrc('monza')).toBe('/circuits/it-1922.svg');
     expect(icons.circuitIconSrc('monaco')).toBe('/circuits/mc-1929.svg');
     expect(icons.circuitIconSrc('sepang')).toBe('/circuits/my-1999.svg');
     expect(icons.circuitIconSrc('unknown-circuit')).toBeNull();
