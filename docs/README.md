@@ -1,7 +1,7 @@
 # Apex — Dokümantasyon Dizini
 
 > **Pusula:** [`docs/vision/apex-vision.md`](vision/apex-vision.md)
-> Apex, Formula 1'i yalnızca anlık sonuçlardan ibaret görmeyen; tarihini, teknik dinamiklerini, araçlarını ve insan hikâyelerini bir araya getiren bağımsız, kâr amacı gütmeyen bir arşiv ve canlı veri sitesidir.
+> Apex, Formula 1 verisi üzerine kurulmuş, bağımsız ve ticari olmayan bir sistem tasarımı ve veri orkestrasyonu vitrinidir.
 
 ---
 
@@ -22,6 +22,8 @@ Bir belge kodla çelişirse belge düzeltilir ya da silinir.
 docs/
 ├── README.md                              # Bu dosya
 ├── PRODUCT.md                             # Proje ve ürün özeti
+├── index.html                             # GitHub Pages mühendislik notları giriş sayfası
+├── site/                                  # Mühendislik notları statik betik, stil ve veri dosyaları
 ├── vision/
 │   ├── apex-vision.md                     # Vizyon ve kapsam
 │   └── technical.md                       # Kısa teknik özet
@@ -31,7 +33,7 @@ docs/
 │   └── tokens.json                        # app/globals.css token'larının aynası
 └── reference/
     ├── apex-reference.md                  # Yaşayan sistem referansı ve ölçüm tabanı
-    ├── mimari.md                          # Backend mimarisi ve veri akışı
+    ├── mimari.md                          # Backend mimarisi, modüller ve veri akışı
     ├── media-sistemi.md                   # Medya sistemi: kaynak, lisans kapısı, API
     ├── muhendislik-dersleri.md            # Yaşanmış mühendislik dersleri ve çözümleri
     ├── guvenlik-durum-tespiti.md          # Güvenlik durum tespiti
@@ -43,7 +45,7 @@ docs/
 
 ## 3. Kurallar
 
-- **Kök dizin:** yalnızca `README.md` ve `LICENSE` belge olarak kökte durur; diğer belgeler `docs/` altındadır.
+- **Kök dizin:** yalnızca [`README.md`](../README.md), [`README.tr.md`](../README.tr.md) ve [`LICENSE`](../LICENSE) belge olarak kökte durur; diğer belgeler `docs/` altındadır.
 - **Yaşam döngüsü:** geçerliliğini yitiren raporlar temizlenir; tarihsel kayıt git geçmişidir.
 - **Tazelik:** bir değişiklik bir belgeyi yanlış hâle getiriyorsa belge aynı commit'te güncellenir.
 - **Bağlantılar:** iç bağlantılar göreli yazılır ve kırık bağlantı bırakılmaz.

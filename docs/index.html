@@ -1,0 +1,1064 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Engineering notes for Apex: multi-source Formula 1 data orchestration, failure models, security controls, and measured limits."
+    />
+    <title>Apex — Engineering Notes</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./site/style.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main" data-i18n="skipLink">Skip to main content</a>
+
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="wordmark" href="#top">
+          <span class="wordmark-mark" aria-hidden="true"></span>
+          <span class="wordmark-name">APEX</span>
+        </a>
+        <nav class="topnav" aria-label="Sections">
+          <a href="#cut-a-wire" data-i18n="navCutWire">Cut a wire</a>
+          <a href="#car-or-driver" data-i18n="navCarDriver">Car or driver</a>
+          <a href="#case-notes" data-i18n="navCases">Case notes</a>
+          <a href="#security" data-i18n="navSecurity">Security</a>
+          <a href="#limits" data-i18n="navLimits">Limits</a>
+          <a href="#run-and-licences" data-i18n="navRun">Run &amp; licences</a>
+          <button
+            id="lang-toggle"
+            class="lang-toggle"
+            type="button"
+            aria-pressed="false"
+            aria-label="Switch language to Turkish"
+          >
+            TR
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main" class="page">
+      <!-- 1. Opening + Exhibit A side by side -->
+      <section id="top" class="opening-band" aria-labelledby="hero-heading">
+        <div>
+          <p class="eyebrow eyebrow--accent" data-i18n="heroEyebrow">APEX / ENGINEERING NOTES</p>
+          <h1 id="hero-heading" class="hero-title" data-i18n="heroTitle">
+            Six external feeds, one predictable read path.
+          </h1>
+          <p class="hero-summary" data-i18n="heroSummary">
+            Apex is a Formula 1 data system built to keep Jolpica, F1DB, OpenF1, Open-Meteo, RSS,
+            and Wikimedia Commons coherent behind Postgres snapshots, Redis single-flight locks, and
+            deterministic fallbacks—never exposing an upstream outage to the browser.
+          </p>
+
+          <div class="hero-links">
+            <a class="primary-link" href="https://apex-blond-alpha.vercel.app" data-i18n="heroLiveLink">
+              Live deployment
+            </a>
+            <a class="secondary-link" href="https://github.com/ugurshelby/apex" data-i18n="heroSourceLink">
+              Source on GitHub
+            </a>
+          </div>
+
+          <dl class="ledger">
+            <div class="ledger-row">
+              <dt data-i18n="metaStackLabel">Runtime</dt>
+              <dd data-i18n="metaStackVal">Next.js 16 App Router · React 19 · TypeScript · Tailwind 4</dd>
+            </div>
+            <div class="ledger-row">
+              <dt data-i18n="metaInfraLabel">Data &amp; state</dt>
+              <dd data-i18n="metaInfraVal">
+                Supabase Postgres (RLS) · Upstash Redis &amp; QStash · Supabase Storage
+              </dd>
+            </div>
+            <div class="ledger-row">
+              <dt data-i18n="metaRoutesLabel">API surface</dt>
+              <dd data-i18n="metaRoutesVal">
+                7 route handlers (4 signed crons, f1-season, live-timing, media)
+              </dd>
+            </div>
+            <div class="ledger-row">
+              <dt data-i18n="metaBoundaryLabel">Browser boundary</dt>
+              <dd data-i18n="metaBoundaryVal">
+                0 direct browser calls to Jolpica, OpenF1, RSS, or Wikimedia
+              </dd>
+            </div>
+          </dl>
+        </div>
+
+        <!-- 2. Exhibit A: Cut a wire -->
+        <section id="cut-a-wire" class="exhibit-panel" aria-labelledby="exhibit-a-heading">
+          <p class="eyebrow" data-i18n="exhibitAEyebrow">EXHIBIT A · INTERACTIVE MODEL</p>
+          <h2 id="exhibit-a-heading" class="exhibit-title" data-i18n="exhibitATitle">Cut a wire</h2>
+          <p class="exhibit-desc" data-i18n="exhibitADesc">
+            Switch off upstream, Postgres, or Redis—or send a malformed response—to trace which tier
+            answers, what reaches the visitor, and what gets refused.
+          </p>
+
+          <fieldset class="control-group">
+            <legend class="control-legend" data-i18n="scenarioLegend">Request path</legend>
+            <div class="scenario-bar" role="radiogroup" aria-label="Request path">
+              <button
+                type="button"
+                class="scenario-btn"
+                role="radio"
+                aria-checked="true"
+                data-scenario="current"
+                data-i18n="scenarioCurrent"
+              >
+                Current season (RSC)
+              </button>
+              <button
+                type="button"
+                class="scenario-btn"
+                role="radio"
+                aria-checked="false"
+                data-scenario="archive"
+                data-i18n="scenarioArchive"
+              >
+                Archive season (1950–prev)
+              </button>
+              <button
+                type="button"
+                class="scenario-btn"
+                role="radio"
+                aria-checked="false"
+                data-scenario="live"
+                data-i18n="scenarioLive"
+              >
+                Live timing (/api/live-timing)
+              </button>
+            </div>
+          </fieldset>
+
+          <fieldset class="control-group">
+            <legend class="control-legend" data-i18n="wiresLegend">Inject faults</legend>
+            <div class="wire-list">
+              <button type="button" class="wire-toggle" aria-pressed="false" data-wire="upstreamDown">
+                <span data-i18n="wireUpstream">Upstream API down</span>
+                <span class="wire-state">HEALTHY</span>
+              </button>
+              <button type="button" class="wire-toggle" aria-pressed="false" data-wire="dbDown">
+                <span data-i18n="wireDb">Postgres (Supabase) down</span>
+                <span class="wire-state">HEALTHY</span>
+              </button>
+              <button type="button" class="wire-toggle" aria-pressed="false" data-wire="redisDown">
+                <span data-i18n="wireRedis">Upstash Redis down</span>
+                <span class="wire-state">HEALTHY</span>
+              </button>
+              <button type="button" class="wire-toggle" aria-pressed="false" data-wire="malformed">
+                <span data-i18n="wireMalformed">Malformed upstream payload</span>
+                <span class="wire-state">HEALTHY</span>
+              </button>
+            </div>
+            <div class="wire-actions">
+              <button id="wire-reset" type="button" class="text-btn" data-i18n="wireReset">
+                Restore all wires
+              </button>
+            </div>
+          </fieldset>
+
+          <div id="wire-output" aria-live="polite">
+            <dl class="trace-summary">
+              <div class="trace-kv">
+                <dt>Answering tier</dt>
+                <dd>Tier 1 — Supabase f1_snapshots</dd>
+              </div>
+              <div class="trace-kv">
+                <dt>Path status</dt>
+                <dd><span class="status-pill status-pill--ok">NOMINAL</span></dd>
+              </div>
+              <div class="trace-kv">
+                <dt>Cache lifetime</dt>
+                <dd>ISR tag apex-current-season · max 86,400s (bounded by next session)</dd>
+              </div>
+              <div class="trace-kv">
+                <dt>Degraded flags</dt>
+                <dd>none</dd>
+              </div>
+            </dl>
+            <div class="trace-block">
+              <h3 class="trace-subheading">Step-by-step evaluation</h3>
+              <ol class="step-list">
+                <li class="step-item">
+                  <span class="step-name">Tier 1 · Postgres</span>
+                  <span class="step-outcome step-outcome--hit">HIT</span>
+                  <span class="step-detail">
+                    Fresh current-season MRData row returned from f1_snapshots (anon client under RLS).
+                  </span>
+                </li>
+                <li class="step-item">
+                  <span class="step-name">Tier 2 · Static JSON</span>
+                  <span class="step-outcome">SKIPPED</span>
+                  <span class="step-detail">Not read when Tier 1 answers.</span>
+                </li>
+                <li class="step-item">
+                  <span class="step-name">Tier 3 · Jolpica proxy</span>
+                  <span class="step-outcome">SKIPPED</span>
+                  <span class="step-detail">Not called while Postgres holds a fresh, content-valid snapshot.</span>
+                </li>
+                <li class="step-item">
+                  <span class="step-name">Redis · Observability / RL</span>
+                  <span class="step-outcome step-outcome--hit">HIT</span>
+                  <span class="step-detail">
+                    Tier 1 reads never write fallback counters; rate limiter uses Redis sliding window.
+                  </span>
+                </li>
+              </ol>
+            </div>
+            <div class="trace-block">
+              <h3 class="trace-subheading">Source files modelled</h3>
+              <div class="ref-links">
+                <a href="https://github.com/ugurshelby/apex/blob/main/lib/data/f1.ts">lib/data/f1.ts</a>
+                <a href="https://github.com/ugurshelby/apex/blob/main/lib/cache/pageCache.ts">lib/cache/pageCache.ts</a>
+                <a href="https://github.com/ugurshelby/apex/blob/main/lib/observe/tier.ts">lib/observe/tier.ts</a>
+                <a href="https://github.com/ugurshelby/apex/blob/main/app/api/f1-season/route.ts">app/api/f1-season/route.ts</a>
+              </div>
+            </div>
+          </div>
+
+          <p class="model-footnote" data-i18n="exhibitANote">
+            Client-side pure-function model mirroring server logic in lib/data/f1.ts,
+            lib/live/engine.ts, and lib/live/store.ts. Truth table covered by tests/pages-site.test.ts.
+          </p>
+        </section>
+      </section>
+
+      <!-- 3. Exhibit B: Car or driver? -->
+      <section id="car-or-driver" class="band" aria-labelledby="exhibit-b-heading">
+        <div class="band-rail">
+          <p class="eyebrow" data-i18n="exhibitBEyebrow">EXHIBIT B · MIXED-EFFECTS MODEL</p>
+          <h2 id="exhibit-b-heading" class="band-title" data-i18n="exhibitBTitle">Car or driver?</h2>
+          <p class="band-intro" data-i18n="exhibitBIntro">
+            Every figure below is read at runtime from the trimmed F1DB variance-decomposition
+            dataset (Blom normal scores + REML mixed-effects fit across the largest connected
+            teammate component).
+          </p>
+          <p class="code-caption">
+            <a href="https://github.com/ugurshelby/apex/blob/main/lib/insights/model.ts">lib/insights/model.ts</a>
+            ·
+            <a href="https://github.com/ugurshelby/apex/blob/main/lib/insights/schema.ts">lib/insights/schema.ts</a>
+            ·
+            <a href="https://github.com/ugurshelby/apex/blob/main/data/insights/driver-car.json">data/insights/driver-car.json</a>
+          </p>
+        </div>
+
+        <div class="band-body">
+          <div id="exhibit-b-root">
+            <p class="noscript-note">
+              Interactive era chart and teammate shortest-path explorer require JavaScript to read
+              the trimmed dataset at <code>./site/data/driver-car.json</code> (generated from
+              <a href="https://github.com/ugurshelby/apex/blob/main/data/insights/driver-car.json">data/insights/driver-car.json</a>
+              using
+              <a href="https://github.com/ugurshelby/apex/blob/main/scripts/build-pages-data.ts">scripts/build-pages-data.ts</a>).
+              No model figures are hardcoded in the page copy.
+            </p>
+            <p class="honest-note">
+              <strong data-i18n="exhibitBHonestLabel">What the model gets wrong</strong>
+              <span data-i18n="exhibitBHonestText">
+                It drops every unclassified finish (hiding both mechanical failure and driver
+                error), assumes flat career skill with no age curve, ignores team orders and wet
+                races, and separates customer machinery only where entrant records exist.
+              </span>
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Six short case notes -->
+      <section id="case-notes" class="band" aria-labelledby="cases-heading">
+        <div class="band-rail">
+          <p class="eyebrow" data-i18n="casesEyebrow">SECTION 02 · SIX CASE NOTES</p>
+          <h2 id="cases-heading" class="band-title" data-i18n="casesTitle">
+            Problems, trade-offs, and code that survived
+          </h2>
+          <p class="band-intro" data-i18n="casesIntro">
+            Six concrete engineering problems from the repository: what failed or could fail, what
+            was chosen, what that choice costs, and the exact file and test that enforce it.
+          </p>
+        </div>
+
+        <div class="band-body">
+          <div class="case-list">
+            <!-- Case 01 -->
+            <article class="case-note">
+              <h3 class="case-title" data-i18n="c1Title">
+                01 · Single-flight live polling under a 60 req/min cap
+              </h3>
+              <dl class="case-grid">
+                <div class="case-row">
+                  <dt data-i18n="labelProblem">Problem</dt>
+                  <dd data-i18n="c1Problem">
+                    OpenF1 enforces 60 req/min on its Sponsor tier while serverless functions fan out
+                    across multiple warm instances during a race.
+                  </dd>
+                </div>
+                <div class="case-row">
+                  <dt data-i18n="labelFailure">What went wrong / could</dt>
+                  <dd data-i18n="c1Failure">
+                    Concurrent visitors trigger parallel upstream refreshes across instances, blowing
+                    the 60 req/min limit into cascading 429s—or caching a cold-start failure at the
+                    CDN as { live: false }.
+                  </dd>
+                </div>
+                <div class="case-row">
+                  <dt data-i18n="labelDecision">Decision</dt>
+                  <dd data-i18n="c1Decision">
+                    Coordinate instances through L1 memory (&lt; 2s) + Upstash Redis
+                    (apex:live:state:v2 EX 120) behind a non-deleting expiry lock (SET apex:live:lock
+                    NX PX 3500), in-process inflight coalescing, and a rolling 60s call log capped at
+                    54 soft / 60 hard req/min. On Redis failure, cadence doubles automatically.
+                  </dd>
+                </div>
+                <div class="case-row">
+                  <dt data-i18n="labelCost">What it costs</dt>
+                  <dd data-i18n="c1Cost">
+                    A lock-holder that crashes mid-fetch adds up to 3.5s of extra lag (locks expire
+                    rather than release), and a Redis outage cuts update frequency in half.
+                  </dd>
+                </div>
+                <div class="case-row">
+                  <dt data-i18n="labelProof">Proof</dt>
+                  <dd class="case-proof">
+                    <a href="https://github.com/ugurshelby/apex/blob/main/lib/live/engine.ts">lib/live/engine.ts</a>
+                    <a href="https://github.com/ugurshelby/apex/blob/main/lib/live/store.ts">lib/live/store.ts</a>
+                    <a href="https://github.com/ugurshelby/apex/blob/main/lib/live/cadence.ts">lib/live/cadence.ts</a>
+                    <a href="https://github.com/ugurshelby/apex/blob/main/tests/live-engine.test.ts">tests/live-engine.test.ts</a>
+                    <a href="https://github.com/ugurshelby/apex/blob/main/tests/live-budget.test.ts">tests/live-budget.test.ts</a>
+                  </dd>
+                </div>
+              </dl>
+              <pre class="code-excerpt"><code>    const reserveGroupBudget = (group: LiveGroup, estimatedCalls: number): boolean =&gt; {
+      if (callLog.length + estimatedCalls &gt; BUDGET_HARD_CAP) {
+        budget.exhausted = true;
+        return false;
+      }
+      if (callLog.length + estimatedCalls &gt; BUDGET_SOFT_CAP &amp;&amp; group !== 'fast') {
+        return false;
+      }
+      return true;
+    };</code></pre>
+              <p class="code-caption">lib/live/engine.ts:207–216</p>
+            </article>
+
+            <!-- Case 02 -->
+            <article class="case-note">
+              <h3 class="case-title" data-i18n="c2Title">
+                02 · Bit-packed binary replay motion outside React
+              </h3>
+              <dl class="case-grid">
+                <div class="case-row">
+                  <dt data-i18n="labelProblem">Problem</dt>
+                  <dd data-i18n="c2Problem">
+                    Replaying 20 cars across a two-hour race at 2 Hz with smooth 60 fps motion
+                    without shipping multi-megabyte JSON or running 60 React renders per second.
+                  </dd>
+                </div>
+                <div class="case-row">
+                  <dt data-i18n="labelFailure">What went wrong / could</dt>
+                  <dd data-i18n="c2Failure">
+                    JSON (x, y) streams bloat payloads; putting high-frequency car coordinates or
+                    player.t into React state stalls main-thread frames and drains battery in
+                    background tabs.
+                  </dd>
+                </div>
+                <div class="case-row">
+                  <dt data-i18n="labelDecision">Decision</dt>
+                  <dd data-i18n="c2Decision">
+                    Pack every car sample into one little-endian Uint16 (APXM v1: 14-byte header,
+                    14-bit progress 0..16383, bit 14 DRS, bit 15 off-line, 0xFFFF missing with
+                    collision guard) mapped through a 2048-entry arc-length LUT. replayStateAt(pack,
+                    t) is a pure function reusing lib/live/merge.ts; TrackCanvas draws inside one
+                    requestAnimationFrame loop that pauses when hidden or off-screen and drops to
+                    1 Hz under reduced motion.
+                  </dd>
+                </div>
+                <div class="case-row">
+                  <dt data-i18n="labelCost">What it costs</dt>
+                  <dd data-i18n="c2Cost">
+                    Cars follow a 1D centerline (lateral overtaking lines and pit geometry collapse
+                    into the off-line bit) and binary chunks cannot be eyeballed like plain JSON.
+                  </dd>
+                </div>
+                <div class="case-row">
+                  <dt data-i18n="labelProof">Proof</dt>
+                  <dd class="case-proof">
+                    <a href="https://github.com/ugurshelby/apex/blob/main/lib/replay/motionCodec.ts">lib/replay/motionCodec.ts</a>
+                    <a href="https://github.com/ugurshelby/apex/blob/main/lib/replay/track.ts">lib/replay/track.ts</a>
+                    <a href="https://github.com/ugurshelby/apex/blob/main/lib/replay/stateAt.ts">lib/replay/stateAt.ts</a>
+                    <a href="https://github.com/ugurshelby/apex/blob/main/components/race/TrackCanvas.tsx">components/race/TrackCanvas.tsx</a>
+                    <a href="https://github.com/ugurshelby/apex/blob/main/tests/replay-motion-codec.test.ts">tests/replay-motion-codec.test.ts</a>
+                    <a href="https://github.com/ugurshelby/apex/blob/main/tests/replay-engine-core.test.ts">tests/replay-engine-core.test.ts</a>
+                  </dd>
+                </div>
+              </dl>
+              <pre class="code-excerpt"><code>export function encodeMotionValue(sample: MotionSampleFlags | null, allowDrs: boolean): number {
+  if (!sample || !Number.isFinite(sample.progress)) return MOTION_MISSING;
+  const wrapped = ((sample.progress % 1) + 1) % 1;
+  const quantized = Math.min(PROGRESS_MAX, Math.max(0, Math.round(wrapped * PROGRESS_MAX)));
+  let packed = quantized &amp; PROGRESS_MASK;
+  if (allowDrs &amp;&amp; sample.drs) packed |= BIT_DRS;
+  if (sample.offLine) packed |= BIT_OFFLINE;
+  // Guard against accidental 0xFFFF collision (quantized === 0x3FFF &amp;&amp; drs &amp;&amp; offLine).
+  if (packed === MOTION_MISSING) packed = (PROGRESS_MAX - 1) | BIT_DRS | BIT_OFFLINE;
+  return packed;
+}</code></pre>
+              <p class="code-caption">lib/replay/motionCodec.ts:46–56</p>
+            </article>
+
+            <!-- Case 03 -->
+            <article class="case-note">
+              <h3 class="case-title" data-i18n="c3Title">
+                03 · NULLs in a Postgres UNIQUE constraint &amp; TOCTOU races
+              </h3>
+              <dl class="case-grid">
+                <div class="case-row">
+                  <dt data-i18n="labelProblem">Problem</dt>
+                  <dd data-i18n="c3Problem">
+                    f1_snapshots stores both round-level rows (round = 1..99) and season-level rows
+                    (round IS NULL for calendar and standings) in one table.
+                  </dd>
+                </div>
+                <div class="case-row">
+                  <dt data-i18n="labelFailure">What went wrong / could</dt>
+                  <dd data-i18n="c3Failure">
+                    PostgreSQL UNIQUE(season, round, type) treats every NULL as distinct, so
+                    .upsert() silently duplicated calendar and standings rows. Switching to
+                    update-then-insert created a TOCTOU race where two concurrent containers both
+                    updated 0 rows and collided on insert.
+                  </dd>
+                </div>
+                <div class="case-row">
+                  <dt data-i18n="labelDecision">Decision</dt>
+                  <dd data-i18n="c3Decision">
+                    Add a partial unique index on (season, type) WHERE round IS NULL and invert the
+                    write path to atomic INSERT-first: catch unique violation 23505 and fall back to
+                    UPDATE.
+                  </dd>
+                </div>
+                <div class="case-row">
+                  <dt data-i18n="labelCost">What it costs</dt>
+                  <dd data-i18n="c3Cost">
+                    Once a season row exists, every refresh pays two round-trips (an expected 23505
+                    then UPDATE), and round === null stays a separate code path from round upserts.
+                  </dd>
+                </div>
+                <div class="case-row">
+                  <dt data-i18n="labelProof">Proof</dt>
+                  <dd class="case-proof">
+                    <a href="https://github.com/ugurshelby/apex/blob/main/lib/f1Ingest.ts">lib/f1Ingest.ts</a>
+                    <a href="https://github.com/ugurshelby/apex/blob/main/supabase/migrations/20260606000001_partial_unique_index.sql">supabase/migrations/20260606000001_partial_unique_index.sql</a>
+                    <a href="https://github.com/ugurshelby/apex/blob/main/tests/f1-season-snapshot.test.ts">tests/f1-season-snapshot.test.ts</a>
+                    <a href="https://github.com/ugurshelby/apex/blob/main/tests/sync-f1-idempotent.test.ts">tests/sync-f1-idempotent.test.ts</a>
+                  </dd>
+                </div>
+              </dl>
+              <pre class="code-excerpt"><code>    // Unique violation (23505) → another container just inserted; update instead.
+    const pgCode = (insertError as { code?: string }).code;
+    if (pgCode !== '23505') {
+      throw new Error(`upsertF1Snapshot(${season},${round},${type}): ${insertError.message}`);
+    }
+
+    const { error: updateError } = await db.from('f1_snapshots')
+      .update({ data: row.data, source: row.source, fetched_at: row.fetched_at })
+      .eq('season', season)
+      .is('round', null)
+      .eq('type', type);</code></pre>
+              <p class="code-caption">lib/f1Ingest.ts:101–111</p>
+            </article>
+
+            <!-- Case 04 -->
+            <article class="case-note">
+              <h3 class="case-title" data-i18n="c4Title">
+                04 · Facts-hash compare-and-swap &amp; deterministic guard on LLM text
+              </h3>
+              <dl class="case-grid">
+                <div class="case-row">
+                  <dt data-i18n="labelProblem">Problem</dt>
+                  <dd data-i18n="c4Problem">
+                    Post-race stories and bilingual RSS summaries run on overlapping crons and
+                    external LLM providers that can arrive out of order, hallucinate numbers, or copy
+                    publisher phrasing.
+                  </dd>
+                </div>
+                <div class="case-row">
+                  <dt data-i18n="labelFailure">What went wrong / could</dt>
+                  <dd data-i18n="c4Failure">
+                    A delayed provisional OpenF1 build could overwrite a final Jolpica story;
+                    post-race penalties could leave stale prose published; an LLM could invent a lap
+                    count or copy a source sentence verbatim.
+                  </dd>
+                </div>
+                <div class="case-row">
+                  <dt data-i18n="labelDecision">Decision</dt>
+                  <dd data-i18n="c4Decision">
+                    Hash canonical sorted-key facts JSON with SHA-256 and gate race_stories writes
+                    with .eq("facts_hash", expectedHash) plus source_final = false compare-and-swap—
+                    changed facts drop the old narrative, and provisional runs cannot overwrite final
+                    rows. News rewrites reject any draft sharing 7+ consecutive words with a source
+                    (copiesSource) or containing any number or known driver/team name absent from the
+                    sources (headlineFactsInSources).
+                  </dd>
+                </div>
+                <div class="case-row">
+                  <dt data-i18n="labelCost">What it costs</dt>
+                  <dd data-i18n="c4Cost">
+                    Documented blind spot in factGuard.ts: swapping subject and object ("Russell
+                    leads Antonelli" vs "Antonelli leads Russell") still passes when both names
+                    appear in the source; strict matching also rejects valid unit conversions.
+                  </dd>
+                </div>
+                <div class="case-row">
+                  <dt data-i18n="labelProof">Proof</dt>
+                  <dd class="case-proof">
+                    <a href="https://github.com/ugurshelby/apex/blob/main/lib/pulse/buildStory.ts">lib/pulse/buildStory.ts</a>
+                    <a href="https://github.com/ugurshelby/apex/blob/main/lib/news/factGuard.ts">lib/news/factGuard.ts</a>
+                    <a href="https://github.com/ugurshelby/apex/blob/main/lib/news/rewrite.ts">lib/news/rewrite.ts</a>
+                    <a href="https://github.com/ugurshelby/apex/blob/main/tests/pulse-build-story.test.ts">tests/pulse-build-story.test.ts</a>
+                    <a href="https://github.com/ugurshelby/apex/blob/main/tests/news-rewrite-guard.test.ts">tests/news-rewrite-guard.test.ts</a>
+                  </dd>
+                </div>
+              </dl>
+              <pre class="code-excerpt"><code>    if (write.action === 'replace') {
+      let query = db
+        .from('race_stories')
+        .update({ ...write.row, generated_at: new Date().toISOString() })
+        .eq('season', key.season)
+        .eq('round', key.round)
+        .eq('session', key.session)
+        .eq('facts_hash', write.expectedHash); // compare-and-set: only over the row that was read
+      // A provisional build must not land over a row that turned final in the meantime.
+      if (!write.row.source_final) query = query.eq('source_final', false);
+      const { data, error } = await query.select('round');</code></pre>
+              <p class="code-caption">lib/pulse/buildStory.ts:346–356</p>
+            </article>
+
+            <!-- Case 05 -->
+            <article class="case-note">
+              <h3 class="case-title" data-i18n="c5Title">
+                05 · Schedule quota as a unit test &amp; signed cron routes
+              </h3>
+              <dl class="case-grid">
+                <div class="case-row">
+                  <dt data-i18n="labelProblem">Problem</dt>
+                  <dd data-i18n="c5Problem">
+                    GitHub Actions scheduled workflows dropped most runs on a quiet repo (measured
+                    median gap ~5 h for a 10-minute job), while moving to Upstash QStash free tier
+                    introduces a 1,000 messages/day quota (retries included) and public cron
+                    endpoints that must fail closed.
+                  </dd>
+                </div>
+                <div class="case-row">
+                  <dt data-i18n="labelFailure">What went wrong / could</dt>
+                  <dd data-i18n="c5Failure">
+                    A quiet schedule tweak could exhaust daily quota; forwarding a static secret puts
+                    credentials inside scheduler payloads; a signature for one route could be
+                    replayed against another.
+                  </dd>
+                </div>
+                <div class="case-row">
+                  <dt data-i18n="labelDecision">Decision</dt>
+                  <dd data-i18n="c5Decision">
+                    Verify Upstash-Signature HS256 JWTs in lib/cronAuth.ts (timingSafeEqual, issuer
+                    Upstash, exp/nbf ±30s, SHA-256 body hash, and exact sub pathname equality),
+                    backed by a distributed Redis SET NX EX trigger throttle.
+                    tests/qstash-schedules.test.ts fails CI if worst-case daily messages (168 vs 108
+                    normal) exceed 60% of the 1,000/day quota, if a target route lacks
+                    isCronAuthorized(req), or if timeouts exceed maxDuration + 30s.
+                  </dd>
+                </div>
+                <div class="case-row">
+                  <dt data-i18n="labelCost">What it costs</dt>
+                  <dd data-i18n="c5Cost">
+                    runsPerDay intentionally rejects non-minute/hour cron fields rather than
+                    guessing, and editing lib/cron/qstashSchedules.ts requires running npm run
+                    qstash:sync to update live schedules.
+                  </dd>
+                </div>
+                <div class="case-row">
+                  <dt data-i18n="labelProof">Proof</dt>
+                  <dd class="case-proof">
+                    <a href="https://github.com/ugurshelby/apex/blob/main/lib/cronAuth.ts">lib/cronAuth.ts</a>
+                    <a href="https://github.com/ugurshelby/apex/blob/main/lib/cron/qstashSchedules.ts">lib/cron/qstashSchedules.ts</a>
+                    <a href="https://github.com/ugurshelby/apex/blob/main/tests/cronAuth.test.ts">tests/cronAuth.test.ts</a>
+                    <a href="https://github.com/ugurshelby/apex/blob/main/tests/qstash-schedules.test.ts">tests/qstash-schedules.test.ts</a>
+                  </dd>
+                </div>
+              </dl>
+              <pre class="code-excerpt"><code>  let subPath: string;
+  try {
+    subPath = new URL(payload.sub ?? '').pathname.replace(/\/+$/, '');
+  } catch {
+    return false;
+  }
+  if (subPath !== input.pathname.replace(/\/+$/, '')) return false;
+
+  const bodyHash = createHash('sha256').update(input.body ?? '', 'utf8').digest('base64url');
+  return (payload.body ?? '').replace(/=+$/, '') === bodyHash.replace(/=+$/, '');</code></pre>
+              <p class="code-caption">lib/cronAuth.ts:87–96</p>
+            </article>
+
+            <!-- Case 06 -->
+            <article class="case-note">
+              <h3 class="case-title" data-i18n="c6Title">
+                06 · Licence allow-list &amp; SSRF-hardened image re-encoding
+              </h3>
+              <dl class="case-grid">
+                <div class="case-row">
+                  <dt data-i18n="labelProblem">Problem</dt>
+                  <dd data-i18n="c6Problem">
+                    Driver, team, car, and circuit pages need real photography without hotlinking
+                    external servers, serving restricted licences, or exposing serverless functions
+                    to SSRF, pixel bombs, or SVG XSS.
+                  </dd>
+                </div>
+                <div class="case-row">
+                  <dt data-i18n="labelFailure">What went wrong / could</dt>
+                  <dd data-i18n="c6Failure">
+                    A block-list misses odd NC/ND tags; following redirects automatically can hop off
+                    Wikimedia onto private IPs; a lying Content-Length or 100 MP image OOMs the
+                    function.
+                  </dd>
+                </div>
+                <div class="case-row">
+                  <dt data-i18n="labelDecision">Decision</dt>
+                  <dd data-i18n="c6Decision">
+                    Allow-list only CC BY, CC BY-SA, CC0, and Public Domain in classifyLicense
+                    (everything else rejected on doubt). downloadImage checks upload.wikimedia.org /
+                    thumb.wikimedia.org on every manual redirect hop (max 3), streams through
+                    readCapped (12 MiB hard ceiling), sniffs magic bytes (JPEG/PNG/WebP only—never
+                    SVG), and re-encodes WebP variants via Sharp with limitInputPixels: 60_000_000.
+                    Separate safeFetch blocks private/reserved IPv4 &amp; IPv6 CIDRs and pins the
+                    resolved IP on a fresh socket.
+                  </dd>
+                </div>
+                <div class="case-row">
+                  <dt data-i18n="labelCost">What it costs</dt>
+                  <dd data-i18n="c6Cost">
+                    Entities without an allow-listed Wikimedia file render placeholders instead of
+                    press photos, and image ingestion spends cron time and Supabase Storage space.
+                  </dd>
+                </div>
+                <div class="case-row">
+                  <dt data-i18n="labelProof">Proof</dt>
+                  <dd class="case-proof">
+                    <a href="https://github.com/ugurshelby/apex/blob/main/lib/media/license.ts">lib/media/license.ts</a>
+                    <a href="https://github.com/ugurshelby/apex/blob/main/lib/media/process.ts">lib/media/process.ts</a>
+                    <a href="https://github.com/ugurshelby/apex/blob/main/lib/security/safeFetch.ts">lib/security/safeFetch.ts</a>
+                    <a href="https://github.com/ugurshelby/apex/blob/main/tests/media-license.test.ts">tests/media-license.test.ts</a>
+                    <a href="https://github.com/ugurshelby/apex/blob/main/tests/media-process.test.ts">tests/media-process.test.ts</a>
+                    <a href="https://github.com/ugurshelby/apex/blob/main/tests/safe-fetch.test.ts">tests/safe-fetch.test.ts</a>
+                  </dd>
+                </div>
+              </dl>
+              <pre class="code-excerpt"><code>  for (let hop = 0; hop &lt;= MAX_DOWNLOAD_REDIRECTS; hop++) {
+    if (!isAllowedDownloadUrl(current)) {
+      throw new MediaHttpError(`download host not allowed: ${current}`, null, false);
+    }
+    const r = await throttledFetch(current, {
+      ...opts,
+      accept: 'image/*',
+      timeoutMs: opts.timeoutMs ?? 30_000,
+      redirect: 'manual',
+    });
+    if (r.status &lt; 300 || r.status &gt;= 400) {
+      res = r;</code></pre>
+              <p class="code-caption">lib/media/process.ts:93–104</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. Security -->
+      <section id="security" class="band" aria-labelledby="sec-heading">
+        <div class="band-rail">
+          <p class="eyebrow" data-i18n="secEyebrow">SECTION 03 · SECURITY CONTROLS</p>
+          <h2 id="sec-heading" class="band-title" data-i18n="secTitle">Threat, control, proof</h2>
+          <p class="band-intro" data-i18n="secIntro">
+            Only controls implemented and verified in the repository. No planned mitigations are
+            listed here.
+          </p>
+        </div>
+
+        <div class="band-body">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col" data-i18n="secColThreat">Threat</th>
+                  <th scope="col" data-i18n="secColControl">Control in code</th>
+                  <th scope="col" data-i18n="secColProof">Proof</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="table-threat" data-i18n="sec1Threat">
+                    Unauthorised cron triggers &amp; cross-route signature replay
+                  </td>
+                  <td data-i18n="sec1Control">
+                    Fail-closed isCronAuthorized verifies constant-time Bearer secret or
+                    Upstash-Signature HS256 JWT (issuer, exp/nbf ±30s, SHA-256 body hash, exact sub
+                    pathname match); Redis SET NX EX trigger throttle prevents rapid re-runs.
+                  </td>
+                  <td class="table-proof">
+                    <a href="https://github.com/ugurshelby/apex/blob/main/lib/cronAuth.ts">lib/cronAuth.ts</a>
+                    <a href="https://github.com/ugurshelby/apex/blob/main/tests/cronAuth.test.ts">tests/cronAuth.test.ts</a>
+                    <a href="https://github.com/ugurshelby/apex/blob/main/tests/api-cron-guard.test.ts">tests/api-cron-guard.test.ts</a>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="table-threat" data-i18n="sec2Threat">
+                    SSRF &amp; DNS rebinding on server-side HTTP fetches
+                  </td>
+                  <td data-i18n="sec2Control">
+                    /api/f1-season restricts path to F1_SEASON_PATH_WHITELIST on hardcoded
+                    ERGAST_BASE; media download checks Wikimedia host allow-list on every manual
+                    redirect hop; safeFetch blocks non-public IPv4/IPv6 CIDRs, rejects numeric IPv4
+                    spellings, strips cross-origin headers, and pins resolved IPs on fresh sockets.
+                  </td>
+                  <td class="table-proof">
+                    <a href="https://github.com/ugurshelby/apex/blob/main/app/api/f1-season/route.ts">app/api/f1-season/route.ts</a>
+                    <a href="https://github.com/ugurshelby/apex/blob/main/lib/security/safeFetch.ts">lib/security/safeFetch.ts</a>
+                    <a href="https://github.com/ugurshelby/apex/blob/main/tests/safe-fetch.test.ts">tests/safe-fetch.test.ts</a>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="table-threat" data-i18n="sec3Threat">
+                    Pixel bombs, lying Content-Length &amp; SVG script payloads
+                  </td>
+                  <td data-i18n="sec3Control">
+                    Streaming 12 MiB hard cap (readCapped), magic-byte sniffing (JPEG/PNG/WebP only),
+                    Sharp WebP re-encoding with 60 MP input pixel ceiling (strips EXIF), and
+                    next/image remotePatterns locked to our own Supabase media bucket.
+                  </td>
+                  <td class="table-proof">
+                    <a href="https://github.com/ugurshelby/apex/blob/main/lib/media/process.ts">lib/media/process.ts</a>
+                    <a href="https://github.com/ugurshelby/apex/blob/main/next.config.ts">next.config.ts</a>
+                    <a href="https://github.com/ugurshelby/apex/blob/main/tests/media-process.test.ts">tests/media-process.test.ts</a>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="table-threat" data-i18n="sec4Threat">
+                    Public database writes &amp; internal diagnostic leakage
+                  </td>
+                  <td data-i18n="sec4Control">
+                    Separate anon (RLS SELECT only) and service-role clients (getSupabaseAdmin throws
+                    if service key is absent—no silent anon fallback); REVOKE ALL + column-level
+                    GRANT SELECT on media_assets hides last_error, attempts, and rejected_files.
+                  </td>
+                  <td class="table-proof">
+                    <a href="https://github.com/ugurshelby/apex/blob/main/lib/supabase.ts">lib/supabase.ts</a>
+                    <a href="https://github.com/ugurshelby/apex/blob/main/supabase/migrations/20261006000001_media_assets.sql">20261006000001_media_assets.sql</a>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="table-threat" data-i18n="sec5Threat">
+                    Public route scraping &amp; spoofed X-Forwarded-For bypass
+                  </td>
+                  <td data-i18n="sec5Control">
+                    Upstash Redis sliding-window rate limits per route with in-memory fallback;
+                    prefers platform x-real-ip or rightmost x-forwarded-for hop; missing IP headers
+                    share a single fallback:unknown bucket at 1/5 normal capacity.
+                  </td>
+                  <td class="table-proof">
+                    <a href="https://github.com/ugurshelby/apex/blob/main/lib/rateLimit.ts">lib/rateLimit.ts</a>
+                    <a href="https://github.com/ugurshelby/apex/blob/main/tests/rateLimit.test.ts">tests/rateLimit.test.ts</a>
+                    <a href="https://github.com/ugurshelby/apex/blob/main/tests/rate-limit-routes.test.ts">tests/rate-limit-routes.test.ts</a>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="table-threat" data-i18n="sec6Threat">
+                    LLM spend runaway &amp; hallucinated or copied news text
+                  </td>
+                  <td data-i18n="sec6Control">
+                    Fail-closed Redis UTC daily call cap on paid Vertex AI tier
+                    (VERTEX_DAILY_CALL_CAP = 16), 25s request timeouts, per-field character caps,
+                    7-word shingle copy rejection, and number/name fact guard against source text.
+                  </td>
+                  <td class="table-proof">
+                    <a href="https://github.com/ugurshelby/apex/blob/main/lib/news/rewrite.ts">lib/news/rewrite.ts</a>
+                    <a href="https://github.com/ugurshelby/apex/blob/main/lib/news/factGuard.ts">lib/news/factGuard.ts</a>
+                    <a href="https://github.com/ugurshelby/apex/blob/main/tests/news-rewrite-limits.test.ts">tests/news-rewrite-limits.test.ts</a>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="table-threat" data-i18n="sec7Threat">
+                    Error text, secret name, or internal route leak via health view
+                  </td>
+                  <td data-i18n="sec7Control">
+                    getSystemReport parses its entire output through nested z.strictObject schemas
+                    (SystemReportSchema); unexpected keys, stacks, env names, IPs, and route paths
+                    cannot serialize.
+                  </td>
+                  <td class="table-proof">
+                    <a href="https://github.com/ugurshelby/apex/blob/main/lib/health/report.ts">lib/health/report.ts</a>
+                    <a href="https://github.com/ugurshelby/apex/blob/main/tests/system-report.test.ts">tests/system-report.test.ts</a>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="table-threat" data-i18n="sec8Threat">
+                    Silent secret misconfiguration &amp; test-fixture leak in production
+                  </td>
+                  <td data-i18n="sec8Control">
+                    Zod boot validation rejects whitespace-only secrets, requires symmetric
+                    credential pairs, freezes config objects, logs variable names only (never
+                    values), and unconditionally disables LIVE_SOURCE=replay in production.
+                  </td>
+                  <td class="table-proof">
+                    <a href="https://github.com/ugurshelby/apex/blob/main/lib/env.ts">lib/env.ts</a>
+                    <a href="https://github.com/ugurshelby/apex/blob/main/lib/env.server.ts">lib/env.server.ts</a>
+                    <a href="https://github.com/ugurshelby/apex/blob/main/tests/env.test.ts">tests/env.test.ts</a>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="table-threat" data-i18n="sec9Threat">
+                    XSS, clickjacking, MIME sniffing &amp; unvalidated query parameters
+                  </td>
+                  <td data-i18n="sec9Control">
+                    Single-source CSP, HSTS preload, COOP same-origin, nosniff, Permissions-Policy,
+                    poweredByHeader: false, and strict Zod query schemas (z.strictObject) rejecting
+                    unknown keys with HTTP 400.
+                  </td>
+                  <td class="table-proof">
+                    <a href="https://github.com/ugurshelby/apex/blob/main/lib/security/csp.ts">lib/security/csp.ts</a>
+                    <a href="https://github.com/ugurshelby/apex/blob/main/lib/validation/api.ts">lib/validation/api.ts</a>
+                    <a href="https://github.com/ugurshelby/apex/blob/main/tests/csp.test.ts">tests/csp.test.ts</a>
+                    <a href="https://github.com/ugurshelby/apex/blob/main/tests/validation-api.test.ts">tests/validation-api.test.ts</a>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. Limits and what is not done -->
+      <section id="limits" class="band" aria-labelledby="limits-heading">
+        <div class="band-rail">
+          <p class="eyebrow" data-i18n="limitsEyebrow">SECTION 04 · LIMITS &amp; OPEN WORK</p>
+          <h2 id="limits-heading" class="band-title" data-i18n="limitsTitle">
+            What is not done or carries a trade-off
+          </h2>
+          <p class="band-intro" data-i18n="limitsIntro">
+            Known gaps verified directly in the repository rather than papered over.
+          </p>
+        </div>
+
+        <div class="band-body">
+          <ul class="limits-list">
+            <li>
+              <h3 class="limit-title" data-i18n="lim1Title">
+                1,699 suppressed ESLint findings across 233 files
+              </h3>
+              <p class="limit-body" data-i18n="lim1Body">
+                eslint-suppressions.json holds legacy strict-type and security-plugin findings
+                (largest buckets: 455 restrict-template-expressions, 245 detect-object-injection, 203
+                no-unnecessary-condition). New code must pass eslint --max-warnings=0 and
+                suppressions may only shrink, but existing debt remains.
+              </p>
+              <p class="code-caption">
+                <a href="https://github.com/ugurshelby/apex/blob/main/eslint-suppressions.json">eslint-suppressions.json</a>
+                ·
+                <a href="https://github.com/ugurshelby/apex/blob/main/eslint.config.mjs">eslint.config.mjs</a>
+              </p>
+            </li>
+            <li>
+              <h3 class="limit-title" data-i18n="lim2Title">
+                script-src still includes 'unsafe-inline'
+              </h3>
+              <p class="limit-body" data-i18n="lim2Body">
+                lib/security/csp.ts allows 'unsafe-inline' scripts because ISR/static Next.js pages
+                cannot attach per-request cryptographic nonces to Next's inline bootstrap scripts
+                without making every cached page dynamic. Moving to strict nonce CSP requires dynamic
+                rendering or edge nonce rewriting.
+              </p>
+              <p class="code-caption">
+                <a href="https://github.com/ugurshelby/apex/blob/main/lib/security/csp.ts">lib/security/csp.ts</a>
+              </p>
+            </li>
+            <li>
+              <h3 class="limit-title" data-i18n="lim3Title">
+                56 anthology story images lack verified source records
+              </h3>
+              <p class="limit-body" data-i18n="lim3Body">
+                Every entry in data/stories/image-credits.ts (56 static PNGs under public/stories/)
+                is currently marked status: "unverified" (legacy Canva exports and raw web files
+                without recorded author/licence metadata). Unlike the Wikimedia media pipeline, these
+                still await source verification or replacement.
+              </p>
+              <p class="code-caption">
+                <a href="https://github.com/ugurshelby/apex/blob/main/data/stories/image-credits.ts">data/stories/image-credits.ts</a>
+                ·
+                <a href="https://github.com/ugurshelby/apex/blob/main/tests/story-images.test.ts">tests/story-images.test.ts</a>
+              </p>
+            </li>
+            <li>
+              <h3 class="limit-title" data-i18n="lim4Title">
+                No automated browser E2E failure suite yet
+              </h3>
+              <p class="limit-body" data-i18n="lim4Body">
+                Resilience paths (upstream timeouts, malformed payloads, Redis degradation, stale
+                fallback) are covered by Vitest unit and route tests, but there is no e2e/ Playwright
+                fault-injection suite in the repository yet to assert degraded UI rendering in a real
+                browser.
+              </p>
+              <p class="code-caption">
+                <a href="https://github.com/ugurshelby/apex/blob/main/tests/f1-read-fallback.test.ts">tests/f1-read-fallback.test.ts</a>
+                ·
+                <a href="https://github.com/ugurshelby/apex/blob/main/tests/live-engine.test.ts">tests/live-engine.test.ts</a>
+              </p>
+            </li>
+            <li>
+              <h3 class="limit-title" data-i18n="lim5Title">
+                Semantic limits of the guards and statistical model
+              </h3>
+              <p class="limit-body" data-i18n="lim5Body">
+                lib/news/factGuard.ts checks token presence, not syntax—it cannot detect a swapped
+                subject and object when both names appear in the source. lib/insights/model.ts drops
+                unclassified finishes, assumes no driver age curve, and ignores wet races and team
+                orders. Without paid OpenF1 credentials, live sessions return the explicit
+                restricted state.
+              </p>
+              <p class="code-caption">
+                <a href="https://github.com/ugurshelby/apex/blob/main/lib/news/factGuard.ts">lib/news/factGuard.ts</a>
+                ·
+                <a href="https://github.com/ugurshelby/apex/blob/main/lib/insights/model.ts">lib/insights/model.ts</a>
+                ·
+                <a href="https://github.com/ugurshelby/apex/blob/main/lib/f1/sources/openf1Errors.ts">lib/f1/sources/openf1Errors.ts</a>
+              </p>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- 7. Run, Data sources, Independence -->
+      <section id="run-and-licences" class="band" aria-labelledby="run-heading">
+        <div class="band-rail">
+          <p class="eyebrow" data-i18n="runEyebrow">SECTION 05 · LOCAL RUN &amp; LICENCES</p>
+          <h2 id="run-heading" class="band-title" data-i18n="runTitle">
+            Run locally, data sources, and independence
+          </h2>
+        </div>
+
+        <div class="band-body">
+          <div class="run-block">
+            <h3 class="sub-heading" data-i18n="runSubheading">Local setup</h3>
+            <p class="run-prose" data-i18n="runIntro">
+              Requires Node 24.x (see package.json engines). Optional services degrade gracefully:
+              without Redis keys rate limits and locks run in-memory; without LLM keys news keeps
+              source text; without OpenF1 credentials live sessions show the restricted state.
+            </p>
+            <pre class="code-excerpt"><code>git clone https://github.com/ugurshelby/apex.git
+cd apex
+npm install
+cp .env.example .env.local   # set NEXT_PUBLIC_SUPABASE_URL &amp; NEXT_PUBLIC_SUPABASE_ANON_KEY
+npm run dev
+
+# Verification gates
+npm test                     # Vitest unit &amp; route tests
+npm run typecheck            # tsc --noEmit
+npm run lint                 # eslint --max-warnings=0</code></pre>
+            <p class="code-caption">
+              <a href="https://github.com/ugurshelby/apex/blob/main/.env.example">.env.example</a>
+              ·
+              <a href="https://github.com/ugurshelby/apex/blob/main/package.json">package.json</a>
+            </p>
+          </div>
+
+          <div class="run-block">
+            <h3 class="sub-heading" data-i18n="licSubheading">Data sources &amp; licences</h3>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th scope="col" data-i18n="licColSource">Source</th>
+                    <th scope="col" data-i18n="licColScope">Used for</th>
+                    <th scope="col" data-i18n="licColLicence">Licence / terms</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="table-threat">
+                      <a href="https://github.com/f1db/f1db">F1DB</a>
+                    </td>
+                    <td data-i18n="licF1dbScope">
+                      Historical seasons (1950–present), archive index, driver–car dataset
+                    </td>
+                    <td class="num-col">CC BY 4.0</td>
+                  </tr>
+                  <tr>
+                    <td class="table-threat">
+                      <a href="https://api.jolpi.ca/ergast/f1">Jolpica F1</a>
+                    </td>
+                    <td data-i18n="licJolpicaScope">
+                      Current-season calendar, standings, qualifying, results &amp; pit-stop snapshots
+                    </td>
+                    <td class="num-col">CC BY-NC-SA 4.0</td>
+                  </tr>
+                  <tr>
+                    <td class="table-threat">
+                      <a href="https://openf1.org">OpenF1</a>
+                    </td>
+                    <td data-i18n="licOpenf1Scope">
+                      In-session live timing, race control, circuit pole laps &amp; replay packs
+                    </td>
+                    <td class="num-col">CC BY-NC-SA 4.0</td>
+                  </tr>
+                  <tr>
+                    <td class="table-threat">
+                      <a href="https://open-meteo.com">Open-Meteo</a>
+                    </td>
+                    <td data-i18n="licOpenMeteoScope">
+                      Circuit weather forecasts (cron-ingested into Postgres)
+                    </td>
+                    <td data-i18n="licOpenMeteoLic">Open-Meteo non-commercial API terms</td>
+                  </tr>
+                  <tr>
+                    <td class="table-threat">
+                      <a href="https://commons.wikimedia.org">Wikimedia Commons</a>
+                    </td>
+                    <td data-i18n="licWikimediaScope">
+                      Driver, team, car &amp; circuit photography (re-encoded to WebP)
+                    </td>
+                    <td data-i18n="licWikimediaLic">
+                      CC BY / CC BY-SA / CC0 / Public Domain allow-list only
+                    </td>
+                  </tr>
+                  <tr>
+                    <td class="table-threat">RSS feeds</td>
+                    <td data-i18n="licRssScope">
+                      Paddock news clustering &amp; original summaries with publisher links
+                    </td>
+                    <td data-i18n="licRssLic">
+                      Original publisher attribution &amp; direct source link on every item
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="indep-box">
+            <h3 class="sub-heading" data-i18n="indepHeading">Independence &amp; non-commercial notice</h3>
+            <p data-i18n="indepBody">
+              Apex is an independent, unofficial, non-commercial engineering project. It is not
+              affiliated with or endorsed by Formula 1, Formula One Licensing B.V., the FIA, or any
+              team, driver, circuit, or sponsor. Formula 1, F1, FIA, Grand Prix, and all team,
+              driver, and circuit names belong to their respective owners and appear solely for
+              descriptive and historical context.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <footer class="site-footer" data-i18n="footerNote">
+        Static engineering notes · zero third-party requests, zero web fonts, zero cookies.
+      </footer>
+    </main>
+
+    <script type="module" src="./site/site.js"></script>
+  </body>
+</html>

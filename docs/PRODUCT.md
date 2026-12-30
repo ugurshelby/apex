@@ -2,7 +2,7 @@
 
 > **Amaç:** Bu dokümanın temel amacı projenin resmi tanıtım (product showcase & overview) belgesi olmaktır.  
 > **Bakım Kuralı:** Her `docs refinement` veya `docs freshness sweep` gibi dokümantasyon yenileme/güncelleme prosedürünün ardından bu doküman da güncellenmeli ve güncel tutulmalıdır. Böylece mimari, arayüz veya vizyoner kararlar bu dokümanda daima taze kalır.  
-> **Temel Pusula:** Bu projenin temel vizyon ve misyon belgesi [`docs/vision/apex-vision.md`](vision/apex-vision.md) dökümanıdır; tüm çalışmalar bu vizyon çerçevesinde yürütülür.
+> **Temel Pusula:** Bu projenin temel vizyon ve misyon belgesi [`docs/vision/apex-vision.md`](vision/apex-vision.md) dokümanıdır; tüm çalışmalar bu vizyon çerçevesinde yürütülür.
 
 ## Register
 
@@ -10,13 +10,13 @@ product
 
 ## Users
 
-Birincil kitle: teknik işe alım uzmanları ve mühendislik ekipleri. Siteyi bir sistem tasarımı örneği olarak inceler; çoğu birkaç dakika ayırır ve canlı yarış ekranına, sistem görünümüne ve kaynak koda bakar.
+Birincil kitle: teknik işe alım uzmanları ve mühendislik ekipleri. Siteyi bir sistem tasarımı örneği olarak inceler; çoğu birkaç dakika ayırır ve Canlı Yarış / Tekrar ekranına (`/live`), herkese açık sistem sağlığı görünümüne (`/system`), pilot/araç ayrıştırma analizine (`/insights`) ve kaynak koda bakar.
 
 İkincil kitle: Formula 1 takipçileri ve veri meraklıları. Sezonu, pilot ve takım performansını, pistleri ve sporun tarihini masaüstünde derinlemesine ya da mobilde hızlıca inceler. Vitrin, onların gerçekten kullanabildiği dolu bir ürün üzerinde durur.
 
 ## Product Purpose
 
-Apex, Formula 1 verisi üzerine kurulmuş bir sistem tasarımı ve veri orkestrasyonu vitrinidir (engineering showcase). Çoklu dış veri kaynağını (Jolpica, F1DB, OpenF1, Open-Meteo, RSS, Groq/Gemini) kesintisiz, tutarlı ve deterministik yedek kademeleriyle, saat mekanizması gibi birlikte çalıştırır ve bunu kanıtlar: canlı seans yokken bile çalışan Canlı Yarış / Tekrar ekranı, herkese açık sistem sağlığı görünümü ve hata senaryolarını sınayan uçtan uca testler. Resmî olmayan, ticari olmayan, telif konusunda hassas bir projedir; ticari bir son kullanıcı ürünü ya da trafik hedefleyen bir medya portalı değildir.
+Apex, Formula 1 verisi üzerine kurulmuş bir sistem tasarımı ve veri orkestrasyonu vitrinidir (engineering showcase). Çoklu dış veri kaynağını (Jolpica, F1DB, OpenF1, Open-Meteo, Wikimedia Commons, RSS, Vertex AI / Gemini / Groq) kesintisiz, tutarlı ve deterministik yedek kademeleriyle birlikte çalıştırır ve bunu kanıtlar: canlı seans yokken bile çalışan Canlı Yarış / Tekrar ekranı (`/live`), gerçek cron, kaynak gecikmesi ve yedek okumalarını gösteren herkese açık sistem sağlığı görünümü (`/system`), karma model analizi (`/insights`) ve yedek yolları ile güvenlik korumalarını doğrulayan Vitest birim/bileşen testleri. Hata enjeksiyonunu tarayıcıda sınayan Playwright uçtan uca (E2E) test paketi planlıdır, henüz kurulmamıştır. Resmî olmayan, ticari olmayan, telif konusunda hassas bir projedir; ticari bir son kullanıcı ürünü ya da trafik hedefleyen bir medya portalı değildir.
 
 ## Brand Personality
 
