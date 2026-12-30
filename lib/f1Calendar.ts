@@ -24,12 +24,21 @@ function sessionLabel(id: string, fallback: string, locale?: string): string {
 /** Earliest season we backfill (F1DB historical seed lower bound). */
 export const F1_SEASON_MIN = 1950;
 
+/** Month (UTC, 0-based) in which the next season takes over: March, when racing starts again. */
+const SEASON_ROLLOVER_MONTH = 2;
+
 /**
- * Current season, derived from the clock — never hardcoded.
- * The F1 season aligns with the calendar year; before the first race the
- * standings of the new year are simply empty, which the UI tolerates.
+ * Season shown at a given moment. January and February still belong to the finished season:
+ * the new one has no results and often no published calendar yet, so rolling over at New Year
+ * would replace full pages with empty ones.
  */
-export const CURRENT_SEASON: number = new Date().getUTCFullYear();
+export function seasonAt(date: Date): number {
+  const year = date.getUTCFullYear();
+  return date.getUTCMonth() < SEASON_ROLLOVER_MONTH ? year - 1 : year;
+}
+
+/** Current season, derived from the clock — never hardcoded. */
+export const CURRENT_SEASON: number = seasonAt(new Date());
 
 /** Last season with DRS; the 2026 regulations removed it (OpenF1 2026 returns `drs: null`). */
 export const DRS_LAST_SEASON = 2025;
